@@ -31,6 +31,8 @@ jobs:
         run: node tools/phone-link-test.js
       - name: IPTV movie sources (M3U, Xtream Codes)
         run: node tools/iptv-sources-test.js
+      - name: LG webOS phone setup page
+        run: node tools/webos/phone-setup-test.js
       - name: LG webOS package
         run: node tools/webos/build-ipk.js --out /tmp/assistv.ipk
       - name: Translations

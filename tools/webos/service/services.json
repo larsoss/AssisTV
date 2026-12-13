@@ -1,0 +1,9 @@
+{
+    "id": "io.github.indoor25.assistv.service",
+    "description": "AssisTV: set up the playlist from a phone (local web page while the QR code is shown)",
+    "services": [
+        {
+            "name": "io.github.indoor25.assistv.service"
+        }
+    ]
+}

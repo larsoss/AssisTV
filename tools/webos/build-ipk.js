@@ -21,6 +21,9 @@ const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
 const APP_ID = 'io.github.indoor25.assistv';
+// JS-сервис приложения (Node на телевизоре): страница «Instellen met telefoon», tools/webos/service
+const SERVICE_ID = APP_ID + '.service';
+const SERVICE_FILES = ['services.json', 'package.json', 'service.js', 'phone-setup.js'];
 const root = path.resolve(__dirname, '..', '..');
 
 function arg(name) {
@@ -183,13 +186,18 @@ function main() {
         // 5) ipk
         const appBase = './usr/palm/applications/' + APP_ID;
         const pkgBase = './usr/palm/packages/' + APP_ID;
+        const svcBase = './usr/palm/services/' + SERVICE_ID;
         const packageinfo = Buffer.from(JSON.stringify({
-            app: [APP_ID], id: APP_ID, loc_name: 'AssisTV', package_format_version: 2, vendor: 'AssisTV', version
+            app: APP_ID, id: APP_ID, loc_name: 'AssisTV', package_format_version: 2, vendor: 'AssisTV', version,
+            services: [SERVICE_ID]
         }, null, 4));
-        const dirs = ['./usr', './usr/palm', './usr/palm/applications', appBase, './usr/palm/packages', pkgBase]
-            .map(name => ({ name, dir: true }));
-        const data = tarGz(dirs.slice(0, 4).concat(treeEntries(stage, appBase), dirs.slice(4),
-            [{ name: pkgBase + '/packageinfo.json', data: packageinfo }]));
+        const svcDir = path.join(__dirname, 'service');
+        const svcFiles = SERVICE_FILES.map(f => ({ name: svcBase + '/' + f, data: fs.readFileSync(path.join(svcDir, f)) }));
+        const d = name => ({ name, dir: true });
+        const data = tarGz([d('./usr'), d('./usr/palm'), d('./usr/palm/applications'), d(appBase)]
+            .concat(treeEntries(stage, appBase),
+                [d('./usr/palm/services'), d(svcBase)], svcFiles,
+                [d('./usr/palm/packages'), d(pkgBase), { name: pkgBase + '/packageinfo.json', data: packageinfo }]));
         let size = 0;
         (function sum(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) sum(f); else size += fs.statSync(f).size; } })(stage);
         const control = tarGz([{ name: './control', data: Buffer.from([

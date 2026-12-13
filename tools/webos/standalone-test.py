@@ -41,6 +41,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
         self.send_response(206); self.send_header("Content-Type",self.guess_type(path)); self.send_header("Accept-Ranges","bytes")
         self.send_header("Content-Range",f"bytes {a}-{b}/{size}"); self.send_header("Content-Length",str(b-a+1)); self.end_headers()
         with open(path,"rb") as f: f.seek(a); self.wfile.write(f.read(b-a+1))
+socketserver.ThreadingTCPServer.allow_reuse_address = True
 srv=socketserver.ThreadingTCPServer(("127.0.0.1",PORT),functools.partial(Q,directory=STAGE))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 ok=True; errors=[]

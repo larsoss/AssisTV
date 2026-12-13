@@ -647,6 +647,26 @@ function showToast(text, kind = 'ok', ms = 4000) {
     showToast._t = setTimeout(() => el.classList.add('hidden'), ms);
 }
 
+/**
+ * Свой плейлист с телефона (LG): QR страницы сервиса приложения. Пароль на телефон не уходит — пустой
+ * пароль в форме значит «оставить прежний» (config.keepPass). Получили — сохраняем и грузим, как после
+ * «Сохранить» в Настройках.
+ */
+function openPhoneSetup() {
+    const own = CONFIG.own || {};
+    PhoneSetupUI.open({ type: own.type || 'm3u', name: own.name, url: own.url, user: own.user, epg: own.epg, hasPass: !!own.pass }, config => {
+        const patch = { ownType: config.type, ownName: config.name, ownUrl: config.url, ownUser: config.user, ownEpg: config.epg };
+        if (!config.keepPass) patch.ownPass = config.pass;
+        SettingsUI.saveValues(patch);
+        setTimeout(() => {
+            PhoneSetupUI.close();
+            SettingsUI.close();
+            if (WizardUI.isOpen()) WizardUI.close();
+            reloadFromSettings(SettingsUI.getStored(), true, null);
+        }, 1500);
+    });
+}
+
 /** SettingsUI onSave. Часы применяются всегда; аддон/MQTT переподключаются, только если менялись их
  *  адреса — иначе смена положения часов переключала бы канал.
  *  Итог показывается всплывающим сообщением: логов на TV нет. */
@@ -1781,7 +1801,10 @@ async function main() {
         onLanguage: (lang) => { SettingsUI.saveValues({ language: lang }); location.reload(); },
         onAddress: wizardAddress,
         // без HA: сразу Настройки на «Свой плейлист»; сохранили — старт на нём (reloadFromSettings)
-        onNoAddon: () => { WizardUI.close(); SettingsUI.open(CONFIG_DEFAULTS, { focus: 'ownType', note: I18n.t('wizard.noAddonNote') }); },
+        onNoAddon: () => {
+            WizardUI.close();
+            SettingsUI.open(CONFIG_DEFAULTS, { focus: PhoneSetupUI.available() ? 'ownPhone' : 'ownType', note: I18n.t('wizard.noAddonNote') });
+        },
         onExit: () => ExitDialogUI.open()
     });
     PlaylistDialogUI.init(document.getElementById('playlist-dialog'), { onSettings: () => openSettings() });
@@ -1828,8 +1851,10 @@ async function main() {
     SettingsUI.init(document.getElementById('settings-view'), {
         onSave: reloadFromSettings,
         getInfo: settingsInfo,
-        onAbout: () => AboutUI.open(appVersion())
+        onAbout: () => AboutUI.open(appVersion()),
+        onPhoneSetup: openPhoneSetup
     });
+    PhoneSetupUI.init(document.getElementById('phone-setup-view'));
     AboutUI.init(document.getElementById('about-view'));
 
     // Register channel-change listeners before the first playChannel() call below,
@@ -2110,6 +2135,12 @@ async function main() {
             if (WizardUI.isOpen() && !ExitDialogUI.isOpen()) {
                 if (name === 'wantsLongEnter') return false;
                 WizardUI.handleKey(name);
+                return;
+            }
+            // «Instellen met telefoon» (LG): OK или RETURN — закрыть
+            if (PhoneSetupUI.isOpen()) {
+                if (name === 'wantsLongEnter') return false;
+                if (name === 'onEnter' || name === 'onBack') PhoneSetupUI.close();
                 return;
             }
             // «О программе» поверх Настроек: OK или RETURN — закрыть, остальное не нужно

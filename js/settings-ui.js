@@ -24,8 +24,11 @@ const SettingsUI = (() => {
         return [
             // Переключатели ◄► — без экранной клавиатуры
             { key: 'language', label: I18n.t('settings.language'), type: 'choice', section: I18n.t('settings.sectionLanguage'), options: languageOptions() },
-            // свой плейлист — без HA (js/own-playlist.js)
-            { key: 'ownType', label: I18n.t('settings.ownType'), type: 'choice', section: I18n.t('settings.sectionOwn'), options: [
+            // свой плейлист — без HA (js/own-playlist.js); на LG — ещё и с телефона по QR (js/phone-setup-ui.js)
+            onPhoneSetup && typeof PhoneSetupUI !== 'undefined' && PhoneSetupUI.available()
+                ? { key: 'ownPhone', label: I18n.t('settings.ownPhone'), type: 'button', section: I18n.t('settings.sectionOwn'), onClick: () => onPhoneSetup() }
+                : null,
+            { key: 'ownType', label: I18n.t('settings.ownType'), type: 'choice', options: [
                 { value: '', label: I18n.t('settings.ownOff') }, { value: 'm3u', label: 'M3U' },
                 { value: 'xtream', label: 'Xtream Codes' }
             ] },
@@ -44,7 +47,11 @@ const SettingsUI = (() => {
                 { value: 'off', label: I18n.t('settings.clockOff') }
             ] },
             { key: 'timeOffset', label: I18n.t('settings.timeOffset'), type: 'choice', options: offsetOptions() }
-        ];
+        ].filter(Boolean).map((f, i, all) => {
+            // заголовок «Свой плейлист» — над первой строкой раздела (кнопки телефона может не быть)
+            if (f.key === 'ownType' && !all.some(x => x.key === 'ownPhone')) f.section = I18n.t('settings.sectionOwn');
+            return f;
+        });
     }
     let FIELDS = [];
 
@@ -68,6 +75,7 @@ const SettingsUI = (() => {
     let onSave = () => {};
     let onAbout = null;
     let getInfo = () => [];
+    let onPhoneSetup = null;
     let inputs = {};       // key -> <input> или, для переключателей, <div class="settings-choice">
     let choiceValues = {}; // key -> текущее значение переключателя
     let focusables = [];   // поля и кнопки в порядке на экране
@@ -115,6 +123,7 @@ const SettingsUI = (() => {
         onSave = opts.onSave || onSave;
         onAbout = opts.onAbout || null;
         getInfo = opts.getInfo || getInfo;
+        onPhoneSetup = opts.onPhoneSetup || null;
     }
 
     function section(text) {
@@ -153,6 +162,13 @@ const SettingsUI = (() => {
         FIELDS.forEach(f => {
             if (f.section) section(f.section);
             let input;
+            if (f.type === 'button') {
+                input = button(f.label, f.onClick);
+                input.classList.add('settings-btn-inline');
+                addRow('', input);
+                inputs[f.key] = input;
+                return;
+            }
             if (f.type === 'choice') {
                 input = document.createElement('div');
                 input.className = 'settings-choice';
@@ -355,6 +371,7 @@ const SettingsUI = (() => {
     }
 
     return {
+        getStored: loadStored,
         init, open, close, toggle, isOpen, moveFocus, activateFocused, changeValue,
         isEditing, stopEditing, getEffectiveConfig, saveValues, languageOptions
     };

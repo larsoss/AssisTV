@@ -4,7 +4,7 @@ import json, subprocess, sys, time, threading, http.server, functools, socketser
 from playwright.sync_api import sync_playwright
 
 STAGE = sys.argv[1]
-PORT = 8765
+PORT = 8791
 
 import os, re
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -28,6 +28,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             f.seek(start); self.wfile.write(f.read(end - start + 1))
 
 handler = functools.partial(Quiet, directory=STAGE)
+socketserver.ThreadingTCPServer.allow_reuse_address = True
 srv = socketserver.ThreadingTCPServer(("127.0.0.1", PORT), handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -48,7 +49,8 @@ with sync_playwright() as p:
     check(not errors, "no page errors at startup " + json.dumps(errors[:3]))
     check(pg.evaluate("window.ASSISTV_PLATFORM") == "webos", "platform flag")
     check(pg.evaluate("document.getElementById('av-player').tagName") == "VIDEO", "av-player is <video>")
-    check(pg.evaluate("tizen.application.getCurrentApplication().appInfo.version") == "1.4.10", "app version from build")
+    want = json.load(open(STAGE + "/appinfo.json"))["version"]
+    check(pg.evaluate("tizen.application.getCurrentApplication().appInfo.version") == want, "app version from build")
 
     # play a channel through the real Player module
     pg.evaluate("""() => {

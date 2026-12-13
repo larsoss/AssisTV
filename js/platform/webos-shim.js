@@ -43,6 +43,34 @@
         }
     }
 
+    /** Voor andere modules (js/phone-setup-ui.js): Luna-aanroep; subscribe → {cancel()} om op te zeggen. */
+    window.AssisTVWebOS = {
+        call: function (uri, params, cb, subscribe) {
+            var bridge = null;
+            try {
+                if (typeof window.PalmServiceBridge !== 'function') throw new Error('no_bridge');
+                bridge = new window.PalmServiceBridge();
+                bridge.onservicecallback = function (msg) {
+                    var r = {};
+                    try { r = JSON.parse(msg); } catch (e) { /* leeg */ }
+                    if (cb) cb(r);
+                };
+                bridge.call(uri, JSON.stringify(params || {}));
+                if (subscribe) keep.push(bridge);
+            } catch (e) {
+                if (cb) setTimeout(function () { cb({ returnValue: false, errorText: String(e.message || e) }); }, 0);
+            }
+            return {
+                cancel: function () {
+                    if (!bridge) return;
+                    try { bridge.cancel(); } catch (e) { /* al weg */ }
+                    keep = keep.filter(function (b) { return b !== bridge; });
+                    bridge = null;
+                }
+            };
+        }
+    };
+
     function store(key, value) {
         try {
             if (value === undefined) return localStorage.getItem(key);

@@ -52,3 +52,12 @@ The TV then reads channels, guide, movies and series itself (`js/own-playlist.js
 `js/vod-sources/m3u.js|xtream.js`). On first start the wizard offers "Without Home Assistant". With an
 add-on address as well, the add-on's playlists come next to the own one and the HA features (voice, card,
 MQTT, power-on) are added. `python3 tools/webos/standalone-test.py <stage>` checks this path.
+
+## Set up with a phone (QR)
+
+Settings → Own playlist → **Set up with phone (QR)** (also offered by the wizard's "Without Home Assistant").
+The package brings a small webOS JS service (`tools/webos/service`, Node 8+) that serves a form on the home
+network **only while the QR screen is open** (ports 8823–8826, random token in the address, 10-minute limit).
+The phone sends M3U or Xtream details; the TV saves them and loads the playlist. The stored password is
+never sent back to the phone — an empty password field keeps it. Tests: `node tools/webos/phone-setup-test.js`
+(the page) and `python3 tools/webos/phone-setup-ui-test.py <stage>` (the TV screen, fake service).

@@ -1,0 +1,7 @@
+{
+    "name": "io.github.indoor25.assistv.service",
+    "version": "1.0.0",
+    "description": "AssisTV phone setup service (webOS JS service, Node 8+)",
+    "main": "service.js",
+    "license": "GPL-3.0"
+}

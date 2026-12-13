@@ -59,6 +59,7 @@ html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: t
 .settings-actions { display: flex; gap: 24px; margin-top: 40px; }
 .settings-btn { padding: 16px 28px; background: #333; border-radius: 6px; font-size: 24px; }
 .settings-btn.focused { background: #2f7bff; }
+.settings-btn-inline { display: inline-block; }
 
 #osd-video { font-size: 16px; opacity: 0.6; }
 
@@ -187,6 +188,19 @@ body.home-open #clock, body.home-open #clock.left { left: auto; right: var(--hom
 .pairing-step { font-size: 32px; color: #ccc; margin: 14px 0; }
 .pairing-code { font-size: 140px; font-weight: bold; letter-spacing: 16px; margin: 40px 0; color: #fff; font-variant-numeric: tabular-nums; }
 .pairing-keys { font-size: 26px; color: #888; margin-top: 30px; }
+/* «Instellen met telefoon» (js/phone-setup-ui.js, LG) — поверх Настроек */
+#phone-setup-view { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 35%, #16263d 0%, #070b12 70%); display: flex; align-items: center; justify-content: center; z-index: 90; }
+.phone-setup-box { width: 1560px; display: flex; justify-content: space-between; align-items: center; }
+.phone-setup-text { width: 900px; }
+.phone-setup-title { font-size: 60px; font-weight: bold; margin-bottom: 30px; }
+.phone-setup-steps { font-size: 32px; line-height: 1.5; color: #cfd6e0; white-space: pre-line; margin-bottom: 30px; }
+.phone-setup-url { font-size: 28px; color: #18bcf2; margin-bottom: 24px; }
+.phone-setup-status { font-size: 32px; color: #aab4c0; min-height: 44px; }
+.phone-setup-status.ok { color: #6fdc8c; }
+.phone-setup-status.error { color: #ff7b7b; }
+.phone-setup-keys { font-size: 24px; color: #8b97a6; margin-top: 40px; }
+.phone-setup-qr { width: 520px; height: 520px; padding: 24px; box-sizing: border-box; background: #fff; border-radius: 24px; }
+.phone-setup-qr svg { width: 100%; height: 100%; display: block; }
 /* «О программе» (js/about-ui.js) — поверх Настроек */
 #about-view { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 35%, #16263d 0%, #070b12 70%); display: flex; align-items: center; justify-content: center; z-index: 89; }
 .about-box { width: 1500px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }

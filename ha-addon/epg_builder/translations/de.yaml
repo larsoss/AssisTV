@@ -1,7 +1,7 @@
 configuration:
   playlists:
     name: Playlists
-    description: "M3U-Playlists (Sender): Name und URL. Film- und Serienquellen werden auf der Add-on-Seite im Bereich „Plugins“ eingerichtet."
+    description: "Playlists. Typ wählen: m3u — M3U-Link einfügen; xtream (Xtream Codes / Xtream API) — Serveradresse (http://host:port), Benutzername und Passwort. Beide liefern Sender sowie Filme und Serien. Ohne Typ: nur Sender, wie bisher."
   epg_urls:
     name: Quellen des Programmführers (XMLTV)
     description: Ein oder mehrere Links auf .xml oder .xml.gz. Bei Konflikten gewinnt der obere.

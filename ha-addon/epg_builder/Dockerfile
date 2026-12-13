@@ -13,7 +13,7 @@ COPY card ./card
 COPY web ./web
 # shared/ — копии js/channel-name.js, js/m3u-parser.js, js/xmltv-parser.js, js/channel-match.js, js/vod-sources.js,
 # js/i18n.js и lang/ из плеера; кладёт сюда ha-addon/deploy.ps1 перед копированием аддона на Pi.
-# Плагины-источники в образ не входят: их ставят со страницы аддона (plugins.js).
+# Встроенные источники фильмов — shared/vod-sources (m3u, xtream); остальные плагины ставят со страницы аддона (plugins.js).
 COPY shared ./shared
 
 # Живых данных с тремя источниками EPG ~220 МБ, при обновлении рядом лежит прежний EPG — пик ~470 МБ. Без предела куча V8 росла

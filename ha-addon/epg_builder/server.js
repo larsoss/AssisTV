@@ -77,6 +77,8 @@ const TV_CHANNELS_FILE = path.join(DATA_DIR, 'tv-channels.json');
 // ручные привязки каналов к EPG со страницы аддона: { "<имя в плейлисте>": "<epgId>" | "-" (без программы) }
 const MAPPING_FILE = path.join(DATA_DIR, 'manual_map.json');
 const DEFAULT_APP_ID = 'TzIptvPl01.IPTVTizen';
+// плеер на LG webOS (tools/webos/build-ipk.js); такой телевизор сам сообщает platform: 'webos' при регистрации
+const WEBOS_APP_ID = 'io.github.indoor25.assistv';
 // ответы iptv/request читаются вслух: больше трёх названий превращаются в минуту озвучки
 const VOICE_RESULTS = 3;
 // родительский контроль (parental.js): PIN и группы меняются только через панель HA — ingress приходит с этого адреса; INGRESS_IP — для проверки на компьютере
@@ -104,18 +106,56 @@ function readMapping() {
  * взлетит, поддержан и запасной вид — строки "Имя = url" (как manual_map). Разделитель — первый
  * " = ": в url знак = встречается (query), а в portal:: ссылке — нет пробелов вокруг него.
  */
+// id источников фильмов, которые аддон заводит сам из плейлистов type: m3u / xtream (у плагинов — с 100)
+const AUTO_VOD_BASE = 1000;
+
+/**
+ * Плейлист нового вида — {name, type: m3u|xtream, url, username?, password?}:
+ *   m3u    — url = ссылка M3U: каналы + фильмы и сериалы из той же ссылки (встроенный плагин m3u);
+ *   xtream — url = сервер, логин и пароль: каналы (get.php, m3u_plus в HLS) + фильмы и сериалы через
+ *            player_api.php (встроенный плагин xtream).
+ * Без type — как раньше: только каналы (или строка источника тип::…). Логин и пароль в адрес источника
+ * кладутся закодированными (encodeURIComponent): ';' и ']' в пароле сломали бы разбор тип::[k:v]url.
+ */
+function playlistEntries(p, i, name) {
+    const type = String(p.type || '').toLowerCase();
+    const url = String(p.url || '').trim();
+    if (!url) return [];
+    if (type === 'xtream') {
+        const server = url.replace(/\/+$/, '').replace(/\/(player_api|get)\.php.*$/i, '');
+        const user = String(p.username || '').trim();
+        const pass = String(p.password || '');
+        if (!user || !pass) return [];
+        const live = `${server}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=m3u8`;
+        return [
+            { id: i, name, url: live, kind: 'tv', type },
+            { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type,
+                url: VodSources.makeUrl('xtream', server, { username: encodeURIComponent(user), password: encodeURIComponent(pass) }) }
+        ];
+    }
+    if (type === 'm3u') {
+        return [
+            { id: i, name, url, kind: 'tv', type },
+            { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type, url: VodSources.makeUrl('m3u', url, {}) }
+        ];
+    }
+    return [{ id: i, name, url, kind: isSourceUrl(url) ? 'vod' : 'tv' }];
+}
+
 function parsePlaylists(list) {
-    return (list || []).map((p, i) => {
-        let name, url;
+    const out = [];
+    (list || []).forEach((p, i) => {
+        let item = {};
         if (typeof p === 'string') {
             const idx = p.indexOf(' = ');
-            if (idx > 0) { name = p.slice(0, idx); url = p.slice(idx + 3); } else url = p;
+            item = idx > 0 ? { name: p.slice(0, idx), url: p.slice(idx + 3) } : { url: p };
         } else if (p) {
-            name = p.name; url = p.url;
+            item = p;
         }
-        url = String(url || '').trim();
-        return { id: i, name: String(name || '').trim() || tr('page.playlistN', { n: i + 1 }), url, kind: isSourceUrl(url) ? 'vod' : 'tv' };
-    }).filter(p => p.url);
+        const name = String(item.name || '').trim() || tr('page.playlistN', { n: i + 1 });
+        playlistEntries(item, i, name).forEach(e => out.push(e));
+    });
+    return out;
 }
 
 function readOptions() {
@@ -521,6 +561,7 @@ const pairing = createPairing({ log });
 
 function touchTv(t, model, ip, body) {
     if (model) t.model = model;
+    if (body.platform === 'webos' || body.platform === 'tizen') t.platform = body.platform;
     t.ip = ip;
     t.lastSeen = new Date().toISOString();
     if (body.app_version) t.appVersion = String(body.app_version);
@@ -550,11 +591,13 @@ function tvForDuid(duid, model, ip) {
 async function registerTv(body, ip) {
     let duid = String(body.duid || '').trim();
     let model = String(body.model || '').trim();
-    if (!duid || !model) {
+    // у LG нет REST на :8001 — модель приходит от плеера, id — постоянный installId
+    if ((!duid || !model) && body.platform !== 'webos') {
         const rest = await tvRestInfo(ip);
         duid = duid || rest.duid || String(body.installId || '').trim();
         model = model || rest.model;
     }
+    if (!duid) duid = String(body.installId || '').trim();
     if (!duid) throw new Error('нет duid');
     const newPlayer = !!body.pairing;
     let t = Object.values(tvs).find(x => x.duid === duid);
@@ -678,7 +721,12 @@ function updateCardData() {
 function tvTarget(id) {
     const t = tvs[id];
     if (!t) throw new Error('unknown tv');
-    return { host: t.ip, remote: t.remote_entity || '', player: t.media_player || '' };
+    return { host: t.ip, remote: t.remote_entity || '', player: t.media_player || '', platform: t.platform === 'webos' ? 'webos' : 'tizen' };
+}
+
+/** Какое приложение запускать на этом телевизоре. */
+function appIdFor(target) {
+    return target.platform === 'webos' ? WEBOS_APP_ID : DEFAULT_APP_ID;
 }
 
 /** Сущности media_player/remote из HA — для выпадающих списков на странице аддона. */
@@ -706,6 +754,18 @@ async function haEntities() {
  */
 async function launchTvApp(target, appId) {
     if (!/^[\w.]+$/.test(appId)) return { ok: false, app: appId, error: 'bad_app_id' };
+    if (target.platform === 'webos') {
+        // LG: через интеграцию webOS TV в HA (webostv.command → system.launcher/launch)
+        if (!target.player) return { ok: false, app: appId, error: 'no_media_player' };
+        try {
+            await haService('webostv', 'command', { entity_id: target.player, command: 'system.launcher/launch', payload: { id: appId } });
+            log(`TV ${target.host}: запущено приложение ${appId} (webOS)`);
+            return { ok: true, app: appId };
+        } catch (err) {
+            log(`TV ${target.host}: не удалось запустить ${appId} (webOS): ${err.message}`);
+            return { ok: false, app: appId, error: err.message };
+        }
+    }
     const url = `http://${target.host}:8001/api/v2/applications/${appId}`;
     try {
         const res = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(8000) });
@@ -727,7 +787,28 @@ async function launchTvApp(target, appId) {
  */
 const powerBusy = new Set();
 
-async function tvPowerState(host) {
+async function haState(entity) {
+    const res = await fetch(`http://supervisor/core/api/states/${encodeURIComponent(entity)}`, {
+        headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}` },
+        signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) throw new Error(`HA state ${entity}: HTTP ${res.status}`);
+    return (await res.json()).state;
+}
+
+/** 'on' | 'standby' | null (не отвечает). target — из tvTarget; LG — по состоянию media_player в HA. */
+async function tvPowerState(target) {
+    if (target.platform === 'webos') {
+        if (!target.player) return null;
+        try {
+            const st = await haState(target.player);
+            if (!st || st === 'unavailable' || st === 'unknown') return null;
+            return st === 'off' ? 'standby' : 'on';
+        } catch (e) {
+            return null;
+        }
+    }
+    const host = target.host;
     try {
         const res = await fetch(`http://${host}:8001/api/v2/`, { signal: AbortSignal.timeout(4000) });
         const d = await res.json();
@@ -750,15 +831,44 @@ async function haService(domain, service, data) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 
+/** LG: media_player.turn_on интеграции webOS TV (Wake-on-LAN или своя автоматизация «включить»), ждём 'on'. */
+async function webosPowerOn(target) {
+    if (!target.player) return { ok: false, error: 'no_media_player' };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        if (await tvPowerState(target) === 'on') {
+            log(`TV ${target.host}: включён${attempt > 1 ? ' (попытка ' + (attempt - 1) + ')' : ' уже'}`);
+            return { ok: true, state: 'on', attempts: attempt - 1 };
+        }
+        log(`TV ${target.host}: media_player.turn_on (webOS, попытка ${attempt})`);
+        await haService('media_player', 'turn_on', { entity_id: target.player }).catch(e => log(e.message));
+        for (let i = 0; i < 12; i++) {
+            await sleep(1000);
+            if (await tvPowerState(target) === 'on') {
+                log(`TV ${target.host}: включился (попытка ${attempt})`);
+                // интеграции нужно пару секунд, чтобы снова подключиться к TV, иначе запуск приложения теряется
+                await sleep(3000);
+                return { ok: true, state: 'on', attempts: attempt };
+            }
+        }
+    }
+    return { ok: false, state: await tvPowerState(target), error: 'not_turned_on' };
+}
+
 async function tvPowerOn(target) {
     if (powerBusy.has(target.host)) return { ok: false, error: 'busy' };
+    if (target.platform === 'webos') {
+        powerBusy.add(target.host);
+        try { return await webosPowerOn(target); }
+        catch (err) { log(`TV ${target.host}: ошибка включения: ${err.message}`); return { ok: false, error: err.message }; }
+        finally { powerBusy.delete(target.host); }
+    }
     powerBusy.add(target.host);
     try {
         // Сразу после выключения TV ещё рвёт websocket с HA, и первый KEY_POWER пропадает (замерено: нажали
         // через 10 с после выкл — сработала только вторая попытка). Поэтому повторяем часто: пробуждение
         // до 'on' занимает ~4 с, интервал 6 с не даёт второму нажатию выключить уже просыпающийся TV.
         for (let attempt = 1; attempt <= 6; attempt++) {
-            const state = await tvPowerState(target.host);
+            const state = await tvPowerState(target);
             if (state === 'on') {
                 log(`TV ${target.host}: включён${attempt > 1 ? ' (попытка ' + (attempt - 1) + ')' : ' уже'}`);
                 return { ok: true, state: 'on', attempts: attempt - 1 };
@@ -774,13 +884,13 @@ async function tvPowerOn(target) {
             }
             for (let i = 0; i < 6; i++) {
                 await sleep(1000);
-                if (await tvPowerState(target.host) === 'on') {
+                if (await tvPowerState(target) === 'on') {
                     log(`TV ${target.host}: включился (попытка ${attempt})`);
                     return { ok: true, state: 'on', attempts: attempt };
                 }
             }
         }
-        const state = await tvPowerState(target.host);
+        const state = await tvPowerState(target);
         log(`TV ${target.host}: не включился, состояние ${state}`);
         return { ok: false, state, error: 'not_turned_on' };
     } catch (err) {
@@ -867,7 +977,7 @@ function refreshVodSources() {
     try {
         const list = readOptions().playlists;
         // только что поставили плагин, а его строка ещё в опциях — настройки берутся оттуда
-        plugins.importLegacy(list.filter(p => p.kind === 'vod'));
+        plugins.importLegacy(list.filter(p => p.kind === 'vod' && !p.auto));
         playlistIndex = withPluginSources(list);
     } catch (e) { /* нет опций */ }
     updateCardData();
@@ -1039,7 +1149,7 @@ async function startMqtt() {
 function handleTvAction(id, action, text, resultTopic) {
     let target;
     try { target = tvTarget(id); } catch (e) { return; }
-    const job = action === 'power_on' ? tvPowerOn(target) : launchTvApp(target, text.trim() || DEFAULT_APP_ID);
+    const job = action === 'power_on' ? tvPowerOn(target) : launchTvApp(target, text.trim() || appIdFor(target));
     job.then(result => mqttPublish(resultTopic, Object.assign({ tv_id: id }, result)));
 }
 
@@ -1253,7 +1363,7 @@ async function resolveTv(tvQuery) {
 /** Плеер на телевизоре запущен и на связи: иначе включить TV, запустить плеер и дождаться online. */
 async function ensurePlayer(t, opts = {}) {
     const target = tvTarget(t.tv_id);
-    const state = await tvPowerState(target.host);
+    const state = await tvPowerState(target);
     // online без включённого TV — только что выключили, брокер ещё не заметил пропажу плеера
     if (tvOnline[t.tv_id] && state === 'on') return { ok: true };
     tvOnline[t.tv_id] = false;
@@ -1266,11 +1376,11 @@ async function ensurePlayer(t, opts = {}) {
     // не случилось ни разу — только +8 с к голосовой команде. Плеер уже открыт — запуск выводит его на экран.
     // quick — голосовое «включи телевизор»: TV проснулся — ответить сразу, плеер дозапускается сам (иначе Лиза молчит ~20 с)
     if (opts.quick && state !== 'on') {
-        launchTvApp(target, DEFAULT_APP_ID).then(l => { if (!l.ok) log(`${t.tv_id}: плеер не запустился после включения TV`); })
+        launchTvApp(target, appIdFor(target)).then(l => { if (!l.ok) log(`${t.tv_id}: плеер не запустился после включения TV`); })
             .catch(e => log(`${t.tv_id}: запуск плеера: ${e.message}`));
         return { ok: true, waking: true };
     }
-    const l = await launchTvApp(target, DEFAULT_APP_ID);
+    const l = await launchTvApp(target, appIdFor(target));
     if (!l.ok) return { ok: false, error: 'launch_failed' };
     const online = tvOnline[t.tv_id] || await waitFor(`iptv/${t.tv_id}/availability`, m => m === 'online', 45000);
     return online ? { ok: true, started: true } : { ok: false, error: 'player_not_online' };

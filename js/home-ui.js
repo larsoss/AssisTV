@@ -246,7 +246,8 @@ const HomeUI = (() => {
         try {
             const pi = webapis.productinfo;
             const model = (pi.getRealModel && pi.getRealModel()) || pi.getModel() || '';
-            const m = /^[A-Z]{2}(\d{2,3})(?!\d)/.exec(model);
+            // Samsung: QE55…; LG: 65UP77006LB, OLED55C1… — дюймы в начале
+            const m = /^[A-Z]{2}(\d{2,3})(?!\d)/.exec(model) || /^(?:OLED)?(\d{2,3})[A-Z]/.exec(model);
             if (m && +m[1] >= 19 && +m[1] <= 120) return +m[1];
         } catch (e) { /* не TV или API недоступен */ }
         return DEFAULT_DIAGONAL;

@@ -102,6 +102,10 @@ const RemoteControl = (() => {
                 case 427: handlers.onChannelUp?.(); break;
                 case 428: handlers.onChannelDown?.(); break;
                 case 10009: handlers.onBack?.(); break;         // RETURN
+                // LG webOS (сборка tools/webos): BACK — 461, CH+/CH− приходят как PageUp/PageDown
+                case 461: handlers.onBack?.(); break;
+                case 33: handlers.onChannelUp?.(); break;
+                case 34: handlers.onChannelDown?.(); break;
                 case 37: handlers.onLeft?.(); break;
                 case 39: handlers.onRight?.(); break;
                 case 38: handlers.onUp?.(); break;

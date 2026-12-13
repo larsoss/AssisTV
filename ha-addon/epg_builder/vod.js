@@ -143,7 +143,7 @@ function parseQuery(query) {
 }
 
 function seasonOf(title) {
-    const m = /сезон\s*(\d+)/i.exec(title || '');
+    const m = /(?:сезон|season|seizoen|staffel)\s*(\d+)/i.exec(title || '');
     return m ? +m[1] : null;
 }
 

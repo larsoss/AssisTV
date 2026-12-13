@@ -29,7 +29,7 @@ $sharedFiles = 'channel-name.js', 'm3u-parser.js', 'xmltv-parser.js', 'channel-m
 foreach ($f in $sharedFiles) {
     Copy-Item (Join-Path $root "js\$f") (Join-Path $shared $f) -Force
 }
-# плагины-источники фильмов в образ не входят — их ставят со страницы аддона (раздел «Плагины»)
+# свои плагины-источники ставят со страницы аддона (раздел «Плагины»); встроенные — shared/vod-sources (m3u, xtream)
 # словари: страница аддона, ответы для Assist и карточка HA — на тех же фразах, что и телевизор
 $sharedLang = Join-Path $shared 'lang'
 New-Item -ItemType Directory -Force $sharedLang | Out-Null
@@ -46,7 +46,7 @@ $dest = (ssh @ssh "grep -qE ' /local_apps ' /proc/mounts && echo /local_apps/epg
 if (-not $dest) { throw 'на Pi не смонтирована папка локальных аддонов (/local_apps или /addons)' }
 Write-Host "папка аддона на Pi: $dest"
 
-ssh @ssh "rm -rf $dest && mkdir -p $dest/shared/lang $dest/card $dest/web $dest/translations"
+ssh @ssh "rm -rf $dest && mkdir -p $dest/shared/lang $dest/shared/vod-sources $dest/card $dest/web $dest/translations"
 scp -P $Port -i $Key -o StrictHostKeyChecking=accept-new `
     "$addon\config.yaml" "$addon\Dockerfile" "$addon\package.json" "$addon\build.js" "$addon\server.js" `
     "$addon\card-data.js" "$addon\vod.js" "$addon\tmdb.js" "$addon\kinopoisk.js" "$addon\archive.js" "$addon\parental.js" `
@@ -55,6 +55,8 @@ scp -P $Port -i $Key -o StrictHostKeyChecking=accept-new `
     "${User}@${PiHost}:${dest}/"
 scp -P $Port -i $Key ($sharedFiles | ForEach-Object { Join-Path $shared $_ }) `
     "${User}@${PiHost}:${dest}/shared/"
+# встроенные источники фильмов (m3u, xtream) — для плейлистов type: m3u / xtream
+scp -P $Port -i $Key (Join-Path $shared 'vod-sources\*.js') "${User}@${PiHost}:${dest}/shared/vod-sources/"
 scp -P $Port -i $Key "$addon\card\tizen-iptv-card.js" "${User}@${PiHost}:${dest}/card/"
 scp -P $Port -i $Key $langFiles "${User}@${PiHost}:${dest}/shared/lang/"
 scp -P $Port -i $Key "$addon\web\mapping.js" "${User}@${PiHost}:${dest}/web/"

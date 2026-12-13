@@ -82,7 +82,8 @@ const AddonClient = (() => {
      * в localStorage, а модель и DUID аддон попробует узнать сам через REST телевизора (:8001).
      */
     function deviceInfo() {
-        const info = { duid: '', model: '' };
+        // platform: 'webos' ставит js/platform/webos-shim.js — аддону нужно знать, как включать TV и запускать плеер
+        const info = { duid: '', model: '', platform: (typeof window !== 'undefined' && window.ASSISTV_PLATFORM) || 'tizen' };
         try {
             if (typeof webapis !== 'undefined' && webapis.productinfo) {
                 info.duid = webapis.productinfo.getDuid() || '';

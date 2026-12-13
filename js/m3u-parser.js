@@ -56,6 +56,9 @@ function parseM3U(text) {
         } else if (line.startsWith('#')) {
             continue; // #EXTM3U and anything else we don't handle yet
         } else {
+            // Фильмы и серии в общем M3U (Xtream m3u_plus: /movie/…, /series/…, файлы .mkv/.mp4) — не каналы:
+            // их показывает источник фильмов (плагины m3u / xtream), а в списке каналов они тонули бы тысячами
+            if (pending && isVodUrl(line)) { pending = null; continue; }
             if (pending) {
                 pending.group = pending.group || 'Без группы';
                 pending.url = line;
@@ -67,5 +70,10 @@ function parseM3U(text) {
     return channels;
 }
 
+/** Ссылка на фильм/серию, а не на живой канал. */
+function isVodUrl(url) {
+    return /\/(movie|movies|series)\/[^?#]*\/[^/?#]+$/i.test(url) || /\.(mkv|mp4|avi|mov|m4v|wmv)(\?|#|$)/i.test(url);
+}
+
 // Node/CommonJS + browser global export
-if (typeof module !== 'undefined') module.exports = { parseM3U };
+if (typeof module !== 'undefined') module.exports = { parseM3U, isVodUrl };

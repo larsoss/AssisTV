@@ -1,0 +1,45 @@
+# AssisTV on LG webOS
+
+The same player, packaged for LG webOS TVs (tested target: webOS 6, Chromium 79). Nothing in the player
+code is LG-specific: `js/platform/webos-shim.js` provides the Tizen APIs the player uses
+(`webapis.avplay` on top of HTML5 `<video>`, `tizen.*` on top of webOS/Luna), and the build loads it first.
+
+## Build
+
+```
+node tools/webos/build-ipk.js                      → .buildResult/io.github.indoor25.assistv_<version>_all.ipk
+node tools/webos/build-ipk.js --defaults my.js     → with your own js/local-defaults.js (add-on URL, MQTT)
+```
+
+Node.js only — no ares-cli, no SDK. The build reuses the `-Legacy` pipeline (`tools/legacy`) because
+webOS 6 has no `?.` and no flex `gap`, swaps `<object type="application/avplayer">` for `<video>` and
+writes `appinfo.json` (version from `config.xml`).
+
+## Install
+
+**Rooted TV (Homebrew Channel, SSH as root)** — the app is added next to the others, no reboot, no reset:
+
+```
+scp .buildResult/io.github.indoor25.assistv_*_all.ipk root@<tv>:/tmp/assistv.ipk
+scp tools/webos/install-on-tv.sh root@<tv>:/tmp/
+ssh root@<tv> sh /tmp/install-on-tv.sh
+```
+
+**Developer Mode TV** — `ares-install -d <device> <file>.ipk` (webOS CLI), or the Homebrew Channel /
+webOS Dev Manager "install IPK".
+
+## Home Assistant
+
+The TV registers with the add-on as `platform: webos`. On the add-on page pick the TV's **media_player of
+the "LG webOS TV" integration** — the add-on uses it to switch the TV on (`media_player.turn_on`, so set up
+the integration's turn-on / Wake-on-LAN) and to start the player (`webostv.command` →
+`system.launcher/launch`). A `remote` entity is not needed for LG.
+
+## Remote
+
+BACK = 461, CH+/CH− = PageUp/PageDown (33/34), colour keys 403–406, media keys as on Samsung.
+
+## Check without a TV
+
+`python3 tools/webos/smoke-test.py <unpacked build dir>` (Playwright + Chrome) boots the build, plays a
+local video through `Player` and checks the avplay states, seeking, VOD start position and the end of a file.

@@ -1,8 +1,8 @@
 name: AssisTV
-version: "2.22.9"
+version: "2.23.0"
 slug: epg_builder
 # описание и названия опций на других языках — translations/*.yaml
-description: IPTV player for Samsung Tizen TVs with voice control — playlists, TV guide, movies and TVs
+description: IPTV player for Samsung Tizen and LG webOS TVs with voice control — playlists, TV guide, movies and TVs
 url: https://github.com/indoor25/AssisTV
 # готовые образы собирает GitHub (.github/workflows/addon-images.yml) — Home Assistant их скачивает, а не собирает на
 # устройстве. ha-addon/deploy.ps1 (установка из исходников) эту строку на Pi убирает.
@@ -55,7 +55,12 @@ options:
 schema:
   playlists:
     - name: str
+      # m3u — ссылка M3U, xtream — сервер + логин/пароль; оба дают и каналы, и фильмы/сериалы.
+      # Пусто — как раньше: только каналы
+      type: list(m3u|xtream)?
       url: str
+      username: str?
+      password: password?
   epg_urls:
     - url
   past_hours: int(0,48)

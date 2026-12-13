@@ -6,7 +6,8 @@ description: IPTV player for Samsung Tizen and LG webOS TVs with voice control �
 url: https://github.com/indoor25/AssisTV
 # готовые образы собирает GitHub (.github/workflows/addon-images.yml) — Home Assistant их скачивает, а не собирает на
 # устройстве. ha-addon/deploy.ps1 (установка из исходников) эту строку на Pi убирает.
-image: ghcr.io/indoor25/assistv-{arch}
+# fork: geen kant-en-klaar image — Home Assistant bouwt de add-on zelf uit de Dockerfile
+# image: ghcr.io/indoor25/assistv-{arch}
 # страница «Телевизоры и плейлисты» — в боковом меню HA (ingress) и напрямую на :8765
 ingress: true
 ingress_port: 8765

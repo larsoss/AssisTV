@@ -5,7 +5,7 @@
 IPK=${1:-/tmp/assistv.ipk}
 ID=io.github.indoor25.assistv
 [ -f "$IPK" ] || { echo "no $IPK"; exit 1; }
-timeout 120 luna-send -i luna://com.webos.appInstallService/dev/install \
+luna-send -i luna://com.webos.appInstallService/dev/install \
   "{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"$IPK\",\"subscribe\":true}" > /tmp/assistv-install.log 2>&1 &
 PID=$!
 i=0

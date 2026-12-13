@@ -68,6 +68,11 @@ const srv = http.createServer((req, res) => {
 (async () => {
     await new Promise(r => srv.listen(0, '127.0.0.1', r));
     const port = srv.address().port;
+    // TV copy (js/vod-sources, for the own playlist without HA) and add-on copy must be the same file
+    ['m3u', 'xtream'].forEach(t => check(
+        fs.readFileSync(path.join(__dirname, '..', 'js', 'vod-sources', t + '.js'), 'utf8') ===
+        fs.readFileSync(path.join(__dirname, '..', 'ha-addon', 'epg_builder', 'shared', 'vod-sources', t + '.js'), 'utf8'),
+        t + '.js: js/vod-sources and ha-addon/epg_builder/shared/vod-sources differ'));
     const sandbox = createSandbox({ log: () => {} });
     const dir = path.join(__dirname, '..', 'ha-addon', 'epg_builder', 'shared', 'vod-sources');
     const loaded = await sandbox.load(['m3u', 'xtream'].map(type => ({ type, code: fs.readFileSync(path.join(dir, type + '.js'), 'utf8') })));

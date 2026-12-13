@@ -43,3 +43,12 @@ BACK = 461, CH+/CH− = PageUp/PageDown (33/34), colour keys 403–406, media ke
 
 `python3 tools/webos/smoke-test.py <unpacked build dir>` (Playwright + Chrome) boots the build, plays a
 local video through `Player` and checks the avplay states, seeking, VOD start position and the end of a file.
+
+## Without Home Assistant
+
+The player does not need the add-on. Settings → **Own playlist**: type M3U (link, optional XMLTV link —
+otherwise the `url-tvg` of the M3U) or Xtream Codes (server, user name, password; guide via `xmltv.php`).
+The TV then reads channels, guide, movies and series itself (`js/own-playlist.js`,
+`js/vod-sources/m3u.js|xtream.js`). On first start the wizard offers "Without Home Assistant". With an
+add-on address as well, the add-on's playlists come next to the own one and the HA features (voice, card,
+MQTT, power-on) are added. `python3 tools/webos/standalone-test.py <stage>` checks this path.

@@ -26,7 +26,8 @@ let CONFIG = {
     mqtt: CONFIG_DEFAULTS.mqtt,
     mqttOverride: {},  // поля MQTT, заполненные в Настройках, — важнее того, что выдал аддон
     clock: { position: 'right', offsetHours: 0 },
-    playlists: [],     // [{id, name, kind: 'tv'|'vod', url?}] — из аддона
+    playlists: [],     // [{id, name, kind: 'tv'|'vod', url?}] — из аддона + свой плейлист (own: true, js/own-playlist.js)
+    own: null,         // свой плейлист из Настроек: {type, name, url, user, pass, epg}
     tv: null,          // {tv_id, name, area} — из аддона
     activeTv: null     // открытый M3U-плейлист (элемент playlists), см. resolveActiveTvPlaylist
 };
@@ -48,6 +49,7 @@ function applySettings() {
     CONFIG.language = s.language;
     CONFIG.addonUrl = s.addonUrl;
     CONFIG.clock = s.clock;
+    CONFIG.own = s.own;
     CONFIG.mqttOverride = s.mqtt;
     // свой брокер в Настройках — целиком свой (MQTT через аддон с его путём /mqtt и токеном тут ни при чём)
     const own = Object.keys(nonEmpty(s.mqtt)).length > 0;
@@ -58,10 +60,19 @@ function applySettings() {
     VodUI.setAddonUrl(CONFIG.addonUrl);          // рейтинги и рецензии аддон тоже берёт на себя
 }
 
+/** Свой плейлист (без HA) — каналы и фильмы, которые телевизор берёт у провайдера сам. */
+const ownPlaylists = () => OwnPlaylist.playlists(CONFIG.own);
+
+/** Плейлисты аддона, затем свой. */
+function setPlaylists(fromAddon) {
+    CONFIG.playlists = (Array.isArray(fromAddon) ? fromAddon : []).concat(ownPlaylists());
+}
+
 function applyRegistration(reg) {
     addonReg = reg;
-    CONFIG.playlists = Array.isArray(reg.playlists) ? reg.playlists : [];
-    CONFIG.tv = { tv_id: reg.tv_id, name: reg.name, area: reg.area };
+    applySettings();
+    setPlaylists(reg.playlists);
+    CONFIG.tv = reg.standalone ? null : { tv_id: reg.tv_id, name: reg.name, area: reg.area };
     Parental.configure(reg.parental);
     applySettings();
 }
@@ -100,11 +111,38 @@ async function loadActiveTvPlaylist(offline) {
         ChannelStore.load([], { channels: {}, programmes: {} });
         return { count: 0, fromCache: false, hasEpg: false };
     }
+    if (pl.own) return loadOwnTvPlaylist(pl);
     const b = await AddonClient.loadTvPlaylist(offline ? '' : CONFIG.addonUrl, pl);
     // родительский контроль «не показывать на этом TV» — защищённых каналов в приложении нет совсем
     ChannelStore.load(Parental.visibleChannels(b.channels), b.epg || { channels: {}, programmes: {} });
     if (b.fromCache && !offline) addonDown(b.error, true);
     return { count: b.channels.length, fromCache: b.fromCache, hasEpg: !!b.epg };
+}
+
+/**
+ * Свой плейлист: телевизор читает M3U сам. Каналы — сразу, телепрограмма догружается следом (она бывает
+ * большой) и, если плейлист всё ещё этот, подставляется к тем же каналам.
+ */
+async function loadOwnTvPlaylist(pl) {
+    const b = await OwnPlaylist.load(pl);
+    const list = Parental.visibleChannels(b.channels);
+    ChannelStore.load(list, { channels: {}, programmes: {} });
+    b.epgPromise.then(epg => {
+        if (!epg || CONFIG.activeTv !== pl) return;
+        ChannelStore.load(list, epg);
+        refreshChannelsUi();
+        showEpgStatus(I18n.t('epg.loaded'), 4000);
+    });
+    if (b.fromCache) showToast(I18n.t('playlist.failed', { name: pl.name, error: b.error }), 'error', 8000);
+    return { count: b.channels.length, fromCache: b.fromCache, hasEpg: false };
+}
+
+/**
+ * Без аддона: только свой плейлист. Адреса аддона нет, аддон не отвечает и кеша нет, или идёт привязка —
+ * смотреть всё равно можно; функции HA добавятся, когда аддон ответит.
+ */
+async function startStandalone() {
+    await reloadFromAddon({ playlists: [], tv_id: null, name: '', area: '', standalone: true }, true);
 }
 
 /** Каналы в ChannelStore поменялись — перерисовать список и главный экран. */
@@ -209,7 +247,7 @@ async function reloadFromAddon(reg, offline) {
     }
     if (!VodUI.isOpen()) setViewPlaylist(CONFIG.activeTv ? CONFIG.activeTv.name : null);
 
-    if (CONFIG.mqtt.host && !MqttBridge.isConnectedWith(CONFIG.mqtt, CONFIG.tv)) {
+    if (CONFIG.mqtt.host && CONFIG.tv && !MqttBridge.isConnectedWith(CONFIG.mqtt, CONFIG.tv)) {
         MqttBridge.disconnect();
         MqttBridge.connect(CONFIG.mqtt, CONFIG.tv);
     }
@@ -220,6 +258,7 @@ async function reloadFromAddon(reg, offline) {
 async function startFromAddon() {
     // первый запуск: без адреса аддона дальше идти некуда — мастер (язык, адрес, код привязки)
     if (!String(CONFIG.addonUrl || '').trim()) {
+        if (ownPlaylists().length) { await startStandalone(); return; }
         WizardUI.open('welcome');
         return;
     }
@@ -230,6 +269,7 @@ async function startFromAddon() {
     } catch (err) {
         showEpgStatus(I18n.t('playlist.unavailable'), 6000);
         addonDown(err.message || String(err), false);
+        if (ownPlaylists().length) { await startStandalone(); return; }
         // ни каналов, ни кеша: окно «Плейлистов нет» со строкой Настроек, а не чёрный экран
         if (!channels.length && !menuOpen() && !SettingsUI.isOpen()) openPlaylistChooser();
         return;
@@ -295,7 +335,7 @@ function waitForPairing(pairing) {
 /** Аддон пересобрал плейлисты (MQTT iptv/playlists) — новый список, свежий EPG открытого M3U. */
 async function onAddonPlaylistsChanged() {
     try {
-        CONFIG.playlists = await AddonClient.fetchPlaylists(CONFIG.addonUrl);
+        setPlaylists(await AddonClient.fetchPlaylists(CONFIG.addonUrl));
     } catch (err) {
         return;   // аддон перезапускается — список придёт ещё раз
     }
@@ -631,7 +671,22 @@ async function reloadFromSettings(values, sourcesChanged, saveError) {
     }
     if (AddonClient.base(CONFIG.addonUrl) === prevAddon) {
         if (CONFIG.tv && CONFIG.mqtt.host) { MqttBridge.disconnect(); MqttBridge.connect(CONFIG.mqtt, CONFIG.tv); }
+        // свой плейлист поменялся — список плейлистов и каналы заново (аддон при этом тот же или его нет)
+        if (JSON.stringify(ownPlaylists()) !== JSON.stringify(CONFIG.playlists.filter(p => p.own))) {
+            const result = await reloadFromAddon(addonReg && !addonReg.standalone ? addonReg
+                : { playlists: [], tv_id: null, name: '', area: '', standalone: true }, !addonReg || !!addonReg.standalone);
+            showToast(result.count ? I18n.t('settings.savedLoaded', { n: result.count }) : I18n.t('settings.saved'));
+            return;
+        }
         showToast(I18n.t('settings.saved'));
+        return;
+    }
+    // адрес аддона стёрли — дальше без HA, на своём плейлисте
+    if (!String(CONFIG.addonUrl || '').trim()) {
+        MqttBridge.disconnect();
+        clearTimeout(addonRetryTimer);
+        const result = await reloadFromAddon({ playlists: [], tv_id: null, name: '', area: '', standalone: true }, true);
+        showToast(result.count ? I18n.t('settings.savedLoaded', { n: result.count }) : I18n.t('settings.saved'));
         return;
     }
 
@@ -877,7 +932,10 @@ function guideFor(channel) {
 function archiveGuide(channel) {
     const cached = archiveGuides.get(channel.key);
     if (cached && Date.now() - cached.at < ARCHIVE_GUIDE_TTL_MS) return Promise.resolve(cached.list);
-    return AddonClient.loadArchiveGuide(CONFIG.addonUrl, CONFIG.activeTv, channel.name).then(past => {
+    // свой плейлист (без аддона): архивной программы нет — только то, что в загруженном EPG
+    const pastGuide = CONFIG.activeTv && CONFIG.activeTv.own ? Promise.resolve([])
+        : AddonClient.loadArchiveGuide(CONFIG.addonUrl, CONFIG.activeTv, channel.name);
+    return pastGuide.then(past => {
         const byStart = new Map();
         past.concat(ChannelStore.getProgrammesFor(channel)).forEach(p => byStart.set(p.start.getTime(), p));
         const list = Array.from(byStart.values()).sort((x, y) => x.start - y.start);
@@ -1474,7 +1532,8 @@ function openInfoPanel() {
     const info = { loaded: false, programme: null, next: null };
     const number = channelNumber(channel);
 
-    AddonClient.loadProgrammeInfo(CONFIG.addonUrl, CONFIG.activeTv, channel.name, atMs / 1000)
+    (CONFIG.activeTv && CONFIG.activeTv.own ? Promise.resolve(null)
+        : AddonClient.loadProgrammeInfo(CONFIG.addonUrl, CONFIG.activeTv, channel.name, atMs / 1000))
         .then(r => { info.programme = r && r.programme; info.next = r && r.next; })
         .catch(err => console.warn('[info] описание не загрузилось', err))
         .then(() => { info.loaded = true; InfoPanelUI.refresh(); });
@@ -1721,6 +1780,8 @@ async function main() {
         // новый язык — весь интерфейс собран на старом: сохранить и перезапустить, мастер откроется снова
         onLanguage: (lang) => { SettingsUI.saveValues({ language: lang }); location.reload(); },
         onAddress: wizardAddress,
+        // без HA: сразу Настройки на «Свой плейлист»; сохранили — старт на нём (reloadFromSettings)
+        onNoAddon: () => { WizardUI.close(); SettingsUI.open(CONFIG_DEFAULTS, { focus: 'ownType', note: I18n.t('wizard.noAddonNote') }); },
         onExit: () => ExitDialogUI.open()
     });
     PlaylistDialogUI.init(document.getElementById('playlist-dialog'), { onSettings: () => openSettings() });

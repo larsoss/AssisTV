@@ -19,7 +19,7 @@ const WizardUI = (() => {
     let busy = false;
 
     /** o: languages() → [{value, label}], language — текущее значение, onLanguage(value), onAddress(url) → Promise,
-     *  onExit(), onDone(). */
+     *  onExit(), onDone(), onNoAddon() — «без Home Assistant» (свой плейлист). */
     function init(el, o) {
         container = el;
         opts = o || {};
@@ -92,6 +92,11 @@ const WizardUI = (() => {
         const buttons = el('div', 'wizard-buttons', undefined, box);
         button(buttons, I18n.t('wizard.back'), () => open('welcome'));
         button(buttons, I18n.t('wizard.next'), checkAddress, true);
+        // без HA: свой плейлист в Настройках (js/own-playlist.js); аддон можно добавить потом
+        if (opts.onNoAddon) {
+            const alt = el('div', 'wizard-buttons', undefined, box);
+            button(alt, I18n.t('wizard.noAddon'), () => opts.onNoAddon());
+        }
         el('div', 'wizard-keys', I18n.t('wizard.keysAddress'), box);
         setFocus(0);
     }

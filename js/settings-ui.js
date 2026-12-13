@@ -24,6 +24,16 @@ const SettingsUI = (() => {
         return [
             // Переключатели ◄► — без экранной клавиатуры
             { key: 'language', label: I18n.t('settings.language'), type: 'choice', section: I18n.t('settings.sectionLanguage'), options: languageOptions() },
+            // свой плейлист — без HA (js/own-playlist.js)
+            { key: 'ownType', label: I18n.t('settings.ownType'), type: 'choice', section: I18n.t('settings.sectionOwn'), options: [
+                { value: '', label: I18n.t('settings.ownOff') }, { value: 'm3u', label: 'M3U' },
+                { value: 'xtream', label: 'Xtream Codes' }
+            ] },
+            { key: 'ownName', label: I18n.t('settings.ownName') },
+            { key: 'ownUrl', label: I18n.t('settings.ownUrl') },
+            { key: 'ownUser', label: I18n.t('settings.ownUser') },
+            { key: 'ownPass', label: I18n.t('settings.ownPass') },
+            { key: 'ownEpg', label: I18n.t('settings.ownEpg') },
             { key: 'addonUrl', label: I18n.t('settings.addonUrl'), section: I18n.t('settings.sectionPlaylists') },
             { key: 'mqttHost', label: I18n.t('settings.mqttHost'), section: 'Home Assistant (MQTT)' },
             { key: 'mqttPort', label: 'MQTT port (WebSocket)' },
@@ -38,7 +48,7 @@ const SettingsUI = (() => {
     }
     let FIELDS = [];
 
-    const CHOICE_DEFAULTS = { language: 'auto', clockPosition: 'right', timeOffset: '0' };
+    const CHOICE_DEFAULTS = { language: 'auto', clockPosition: 'right', timeOffset: '0', ownType: '' };
 
     function offsetOptions() {
         const list = [];
@@ -87,6 +97,10 @@ const SettingsUI = (() => {
         return {
             language: stored.language || CHOICE_DEFAULTS.language,
             addonUrl: stored.addonUrl || defaults.addonUrl,
+            own: {
+                type: stored.ownType || '', name: stored.ownName || '', url: stored.ownUrl || '',
+                user: stored.ownUser || '', pass: stored.ownPass || '', epg: stored.ownEpg || ''
+            },
             mqtt,
             clock: {
                 position: stored.clockPosition || CHOICE_DEFAULTS.clockPosition,
@@ -144,7 +158,7 @@ const SettingsUI = (() => {
                 input.className = 'settings-choice';
             } else {
                 input = document.createElement('input');
-                input.type = f.key === 'mqttPassword' ? 'password' : 'text';
+                input.type = f.key === 'mqttPassword' || f.key === 'ownPass' ? 'password' : 'text';
                 input.className = 'settings-input';
             }
             addRow(f.label, input);
@@ -194,8 +208,9 @@ const SettingsUI = (() => {
         inputs.mqttPort.value = stored.mqttPort || '';
         inputs.mqttUsername.value = stored.mqttUsername || '';
         inputs.mqttPassword.value = stored.mqttPassword || '';
+        ['ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg'].forEach(k => { inputs[k].value = stored[k] || ''; });
         FIELDS.filter(f => f.type === 'choice').forEach(f => {
-            choiceValues[f.key] = stored[f.key] || CHOICE_DEFAULTS[f.key];
+            choiceValues[f.key] = stored[f.key] != null ? stored[f.key] : CHOICE_DEFAULTS[f.key];
             renderChoice(f);
         });
     }
@@ -223,13 +238,20 @@ const SettingsUI = (() => {
             mqttPort: inputs.mqttPort.value.trim(),
             mqttUsername: inputs.mqttUsername.value.trim(),
             mqttPassword: inputs.mqttPassword.value,
+            ownType: choiceValues.ownType || '',
+            ownName: inputs.ownName.value.trim(),
+            ownUrl: inputs.ownUrl.value.trim(),
+            ownUser: inputs.ownUser.value.trim(),
+            ownPass: inputs.ownPass.value,
+            ownEpg: inputs.ownEpg.value.trim(),
             language: choiceValues.language,
             clockPosition: choiceValues.clockPosition,
             timeOffset: choiceValues.timeOffset
         };
         const prev = loadStored();
         // перезагружать плейлисты/MQTT нужно, только если менялись их адреса
-        const sourcesChanged = ['addonUrl', 'mqttHost', 'mqttPort', 'mqttUsername', 'mqttPassword']
+        const sourcesChanged = ['addonUrl', 'mqttHost', 'mqttPort', 'mqttUsername', 'mqttPassword',
+            'ownType', 'ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg']
             .some(k => (prev[k] || '') !== (values[k] || ''));
 
         // Проверяем, что запись реально легла в localStorage (читаем обратно): на TV логов нет,

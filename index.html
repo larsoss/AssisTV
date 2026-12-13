@@ -75,8 +75,10 @@
 
     <!-- Bundle libs locally for TV — avoid relying on runtime CDN fetches -->
     <script src="libs/mqtt.min.js"></script>
-    <!-- m3u-parser.js / xmltv-parser.js на TV больше не подключаются: плейлист и EPG разбирает аддон
-         (он берёт эти файлы из js/ при деплое) -->
+    <!-- плейлисты аддона разбирает аддон; m3u-parser.js / xmltv-parser.js на TV — для своего плейлиста без HA
+         (js/own-playlist.js) -->
+    <script src="js/m3u-parser.js"></script>
+    <script src="js/xmltv-parser.js"></script>
     <!-- Переводы: сначала модуль, потом словари (lang/README.md — как добавить язык) -->
     <script src="js/i18n.js"></script>
     <script src="lang/ru.js"></script>
@@ -101,8 +103,12 @@
     <script src="js/wizard-ui.js"></script>
     <script src="js/about-ui.js"></script>
     <script src="js/playlist-dialog-ui.js"></script>
-    <!-- сами источники фильмов (плагины) не в пакете: их код телевизор берёт у аддона, см. AddonClient.loadVodSources -->
+    <!-- прочие источники фильмов (плагины) не в пакете: их код телевизор берёт у аддона, см. AddonClient.loadVodSources -->
     <script src="js/vod-sources.js"></script>
+    <!-- встроенные источники для своего плейлиста без HA (копии в ha-addon/epg_builder/shared/vod-sources) -->
+    <script src="js/vod-sources/m3u.js"></script>
+    <script src="js/vod-sources/xtream.js"></script>
+    <script src="js/own-playlist.js"></script>
     <script src="js/vod-client.js"></script>
     <script src="js/vod-history.js"></script>
     <script src="js/vod-favorites.js"></script>

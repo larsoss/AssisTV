@@ -29,7 +29,8 @@
             starting: 'Tv wordt aangezet…', playing: 'Speelt nu op de tv: {title}', failed: 'Mislukt: {error}',
             noResults: 'Niets gevonden voor “{q}”.', empty: 'Geen films of series gevonden.', series: 'Serie',
             movie: 'Film', noAddon: 'De AssisTV-add-on antwoordt niet ({error}).', more: 'Meer', close: 'Sluiten',
-            min: '{n} min', hours: '{h} u {m} min', results: 'Zoekresultaten', retry: 'Opnieuw'
+            min: '{n} min', hours: '{h} u {m} min', results: 'Zoekresultaten', retry: 'Opnieuw',
+            now: 'Nu op tv', subs: 'Ondertitels'
         },
         en: {
             title: 'Movies & series', search: 'Search a movie or series…', play: 'Play on TV', info: 'More info',
@@ -38,7 +39,8 @@
             starting: 'Turning the TV on…', playing: 'Now playing on the TV: {title}', failed: 'Failed: {error}',
             noResults: 'Nothing found for “{q}”.', empty: 'No movies or series found.', series: 'Series',
             movie: 'Movie', noAddon: 'The AssisTV add-on does not answer ({error}).', more: 'More', close: 'Close',
-            min: '{n} min', hours: '{h} h {m} min', results: 'Search results', retry: 'Retry'
+            min: '{n} min', hours: '{h} h {m} min', results: 'Search results', retry: 'Retry',
+            now: 'Now on TV', subs: 'Subtitles'
         }
     };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -68,6 +70,7 @@
                 this._renderShell();
                 this._loadRows();
             }
+            this._renderNow();
         }
 
         getCardSize() { return 14; }
@@ -150,6 +153,32 @@
             }
         }
 
+        // ───────── nu op tv + ondertitels (select.iptv_<tv_id>_subtitles, js/subtitles-mqtt.js op de tv) ─────────
+
+        _renderNow() {
+            const box = this._root && this.$('now');
+            const tv = this._config.tv_id;
+            if (!box || !tv) return;
+            const pb = this._hass.states['sensor.iptv_' + tv + '_playback'];
+            const sel = this._hass.states['select.iptv_' + tv + '_subtitles'];
+            const a = (pb && pb.attributes) || {};
+            const title = a.vod_title || '';
+            const opts = sel && sel.state !== 'unavailable' ? (sel.attributes.options || []) : [];
+            const sig = JSON.stringify([title, pb && pb.state, opts, sel && sel.state]);
+            if (sig === this._nowSig) return;
+            this._nowSig = sig;
+            if (!title || !pb || pb.state === 'stopped' || pb.state === 'unavailable') { box.hidden = true; box.innerHTML = ''; return; }
+            box.hidden = false;
+            box.innerHTML = `<ha-icon icon="mdi:${pb.state === 'paused' ? 'pause' : 'play'}-circle"></ha-icon>
+              <span class="now-t"><b>${esc(this._t('now'))}:</b> ${esc(title)}</span>
+              ${opts.length > 1 ? `<label class="subs"><ha-icon icon="mdi:subtitles-outline"></ha-icon>
+                <select id="subsel" aria-label="${esc(this._t('subs'))}">${opts.map(o =>
+                    `<option value="${esc(o)}"${o === sel.state ? ' selected' : ''}>${esc(o.trim())}</option>`).join('')}</select></label>` : ''}`;
+            const s = this.$('subsel');
+            if (s) s.addEventListener('change', () => this._hass.callService('select', 'select_option',
+                { entity_id: 'select.iptv_' + tv + '_subtitles', option: s.value }));
+        }
+
         // ───────── opbouw ─────────
 
         _renderShell() {
@@ -161,6 +190,7 @@
                   <label class="search"><ha-icon icon="mdi:magnify"></ha-icon>
                     <input id="q" type="search" placeholder="${esc(this._t('search'))}" autocomplete="off" enterkeyhint="search"></label>
                 </div>
+                <div id="now" class="now" hidden></div>
                 <div id="hero" class="hero" hidden></div>
                 <div id="results" class="results" hidden></div>
                 <div id="rows" class="rows"><div class="msg">${esc(this._t('loading'))}</div></div>
@@ -448,6 +478,15 @@
       .row { content-visibility: auto; contain-intrinsic-size: auto 260px; }
       .top { display: flex; align-items: center; gap: 12px; padding: 0 18px 12px; flex-wrap: wrap; }
       .brand { font-size: 22px; font-weight: 800; letter-spacing: .3px; flex: 1; min-width: 140px; }
+      .now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 18px 12px; padding: 8px 14px;
+        border-radius: 14px; background: rgba(255,255,255,.07); font-size: 14px; }
+      .now[hidden] { display: none; }
+      .now ha-icon { --mdc-icon-size: 22px; color: #e50914; }
+      .now-t { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .subs { display: flex; align-items: center; gap: 6px; }
+      .subs ha-icon { color: inherit; opacity: .8; }
+      .subs select { background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+        padding: 6px 10px; font-size: 14px; max-width: 320px; }
       .search { display: flex; align-items: center; gap: 8px; flex: 2; min-width: 200px; max-width: 420px; padding: 8px 14px;
         border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); }
       .search ha-icon { --mdc-icon-size: 20px; opacity: .7; }

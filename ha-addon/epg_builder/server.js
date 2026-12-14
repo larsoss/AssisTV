@@ -1046,9 +1046,10 @@ function refreshVodSources() {
 const DISCOVERY_ENTITIES = [
     ['sensor', 'channel'], ['sensor', 'playback'], ['sensor', 'programme'], ['text', 'set_channel'],
     ['select', 'playlist'], ['number', 'volume'], ['switch', 'mute'], ['button', 'play_pause'], ['button', 'stop'],
-    ['button', 'next'], ['button', 'prev'], ['button', 'volume_up'], ['button', 'volume_down']
+    ['button', 'next'], ['button', 'prev'], ['button', 'volume_up'], ['button', 'volume_down'],
+    ['select', 'subtitles']   // js/subtitles-mqtt.js
 ];
-const RETAINED_TV_TOPICS = ['state', 'current_channel', 'current_playlist', 'availability', 'channels', 'config'];
+const RETAINED_TV_TOPICS = ['state', 'current_channel', 'current_playlist', 'availability', 'channels', 'config', 'subtitles/state'];
 
 /** Пустое retained-сообщение удаляет и сущность discovery, и сохранённое в брокере состояние. */
 function clearTvFromBroker(deviceId, topicPrefix) {

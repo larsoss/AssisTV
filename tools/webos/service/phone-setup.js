@@ -38,7 +38,7 @@ const DEFAULT_LABELS = {
     type: 'Type', m3u: 'M3U link', xtream: 'Xtream Codes',
     name: 'Name', url: 'M3U link', server: 'Server (http://host:port)',
     user: 'User name', pass: 'Password', passKeep: 'unchanged — leave empty',
-    epg: 'TV guide (XMLTV) link — optional', save: 'Send to TV',
+    epg: 'TV guide (XMLTV) link — optional', groups: 'Only groups with (e.g. NL, BE) — optional', save: 'Send to TV',
     saved: 'Sent to the TV. You can close this page.', missing: 'Fill in the required fields.',
     expired: 'This page is no longer active: open "Set up with phone" on the TV again.'
 };
@@ -71,6 +71,7 @@ function page(labels, prefill, message, isError) {
         '<input type="url" name="url" inputmode="url" autocapitalize="off" spellcheck="false" value="' + esc(p.url) + '">' +
         '<div class="x"><label>' + esc(L.user) + '</label><input type="text" name="user" autocapitalize="off" spellcheck="false" value="' + esc(p.user) + '">' +
         '<label>' + esc(L.pass) + '</label><input type="password" name="pass" placeholder="' + (p.hasPass ? esc(L.passKeep) : '') + '"></div>' +
+        '<label>' + esc(L.groups) + '</label><input type="text" name="groups" autocapitalize="off" spellcheck="false" value="' + esc(p.groups) + '">' +
         '<label>' + esc(L.epg) + '</label><input type="url" name="epg" inputmode="url" autocapitalize="off" spellcheck="false" value="' + esc(p.epg) + '">' +
         '<button type="submit">' + esc(L.save) + '</button></form></body></html>';
 }
@@ -124,7 +125,8 @@ function start(opts) {
                 url: String(f.url || '').trim().slice(0, 2000),
                 user: type === 'xtream' ? String(f.user || '').trim().slice(0, 200) : '',
                 pass: type === 'xtream' ? String(f.pass || '').slice(0, 200) : '',
-                epg: String(f.epg || '').trim().slice(0, 2000)
+                epg: String(f.epg || '').trim().slice(0, 2000),
+                groups: String(f.groups || '').trim().slice(0, 300)
             };
             const L = Object.assign({}, DEFAULT_LABELS, opts.labels || {});
             const keepPass = type === 'xtream' && !config.pass && prefill.hasPass;
@@ -133,7 +135,7 @@ function start(opts) {
                 return;
             }
             if (keepPass) config.keepPass = true;
-            prefill = { type, name: config.name, url: config.url, user: config.user, epg: config.epg, hasPass: !!(config.pass || keepPass) };
+            prefill = { type, name: config.name, url: config.url, user: config.user, epg: config.epg, groups: config.groups, hasPass: !!(config.pass || keepPass) };
             log('config received (' + type + ')');
             try { if (opts.onConfig) opts.onConfig(config); } catch (e) { log('onConfig: ' + e.message); }
             send(200, page(opts.labels, prefill, L.saved, false));

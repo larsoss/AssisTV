@@ -37,6 +37,7 @@ const SettingsUI = (() => {
             { key: 'ownUser', label: I18n.t('settings.ownUser') },
             { key: 'ownPass', label: I18n.t('settings.ownPass') },
             { key: 'ownEpg', label: I18n.t('settings.ownEpg') },
+            { key: 'ownGroups', label: I18n.t('settings.ownGroups') },
             { key: 'addonUrl', label: I18n.t('settings.addonUrl'), section: I18n.t('settings.sectionPlaylists') },
             { key: 'mqttHost', label: I18n.t('settings.mqttHost'), section: 'Home Assistant (MQTT)' },
             { key: 'mqttPort', label: 'MQTT port (WebSocket)' },
@@ -107,7 +108,7 @@ const SettingsUI = (() => {
             addonUrl: stored.addonUrl || defaults.addonUrl,
             own: {
                 type: stored.ownType || '', name: stored.ownName || '', url: stored.ownUrl || '',
-                user: stored.ownUser || '', pass: stored.ownPass || '', epg: stored.ownEpg || ''
+                user: stored.ownUser || '', pass: stored.ownPass || '', epg: stored.ownEpg || '', groups: stored.ownGroups || ''
             },
             mqtt,
             clock: {
@@ -224,7 +225,7 @@ const SettingsUI = (() => {
         inputs.mqttPort.value = stored.mqttPort || '';
         inputs.mqttUsername.value = stored.mqttUsername || '';
         inputs.mqttPassword.value = stored.mqttPassword || '';
-        ['ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg'].forEach(k => { inputs[k].value = stored[k] || ''; });
+        ['ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg', 'ownGroups'].forEach(k => { inputs[k].value = stored[k] || ''; });
         FIELDS.filter(f => f.type === 'choice').forEach(f => {
             choiceValues[f.key] = stored[f.key] != null ? stored[f.key] : CHOICE_DEFAULTS[f.key];
             renderChoice(f);
@@ -260,6 +261,7 @@ const SettingsUI = (() => {
             ownUser: inputs.ownUser.value.trim(),
             ownPass: inputs.ownPass.value,
             ownEpg: inputs.ownEpg.value.trim(),
+            ownGroups: inputs.ownGroups.value.trim(),
             language: choiceValues.language,
             clockPosition: choiceValues.clockPosition,
             timeOffset: choiceValues.timeOffset
@@ -267,7 +269,7 @@ const SettingsUI = (() => {
         const prev = loadStored();
         // перезагружать плейлисты/MQTT нужно, только если менялись их адреса
         const sourcesChanged = ['addonUrl', 'mqttHost', 'mqttPort', 'mqttUsername', 'mqttPassword',
-            'ownType', 'ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg']
+            'ownType', 'ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg', 'ownGroups']
             .some(k => (prev[k] || '') !== (values[k] || ''));
 
         // Проверяем, что запись реально легла в localStorage (читаем обратно): на TV логов нет,

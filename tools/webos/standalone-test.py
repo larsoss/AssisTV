@@ -34,6 +34,21 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, p):
         return super().translate_path(p.split('?')[0])
     def do_GET(self):
+        # fake Xtream provider: /xt/get.php must NOT be read (huge in real life), /xt/player_api.php answers JSON
+        if self.path.startswith("/xt/get.php"):
+            XT_HITS.append("get.php"); self.send_response(500); self.end_headers(); return
+        if self.path.startswith("/xt/player_api.php"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query); a = (q.get("action") or [""])[0]; XT_HITS.append(a)
+            data = {"get_live_categories": [{"category_id": "1", "category_name": "NL | Algemeen"}, {"category_id": "2", "category_name": "UK | General"}],
+                    "get_live_streams": [{"num": 2, "name": "RTL 4", "stream_id": 12, "epg_channel_id": "rtl4.nl", "stream_icon": "", "category_id": "1"},
+                                         {"num": 1, "name": "NPO 1", "stream_id": 11, "epg_channel_id": "npo1.nl", "stream_icon": "", "category_id": "1"},
+                                         {"num": 3, "name": "BBC One", "stream_id": 13, "epg_channel_id": "bbc1", "stream_icon": "", "category_id": "2"}],
+                    "get_vod_categories": [{"category_id": "5", "category_name": "Films NL"}], "get_series_categories": [],
+                    "get_vod_streams": [{"stream_id": 55, "name": "NL - Dune (2021)", "category_id": "5", "container_extension": "mkv", "added": "1"}],
+                    "get_series": []}.get(a, {"user_info": {"auth": 1}})
+            body = json.dumps(data).encode(); self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
         rng=self.headers.get("Range"); path=self.translate_path(self.path)
         if not rng or not os.path.isfile(path): return super().do_GET()
         size=os.path.getsize(path); m=re.match(r"bytes=(\d*)-(\d*)",rng)
@@ -44,7 +59,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 srv=socketserver.ThreadingTCPServer(("127.0.0.1",PORT),functools.partial(Q,directory=STAGE))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
-ok=True; errors=[]
+ok=True; errors=[]; XT_HITS=[]
 def check(c,m):
     global ok; print(("OK   " if c else "FAIL ")+m); ok=ok and c
 base=f"http://127.0.0.1:{PORT}"
@@ -74,6 +89,17 @@ with sync_playwright() as p:
     check(pg.evaluate("VodUI.isOpen()"), "VOD screen opens")
     txt=pg.evaluate("document.getElementById('vod-view') ? document.getElementById('vod-view').innerText : document.body.innerText")
     check("Testfilm" in txt, "VOD screen shows the movie")
+    # Xtream link pasted as "M3U" + group filter: channels via player_api (get.php never read), only NL
+    pg.evaluate("""() => { localStorage.setItem('tizeniptv.settings.v1', JSON.stringify({ownType:'m3u', ownName:'Prov',
+        ownUrl:'%s/xt/get.php?username=u&password=p&type=m3u_plus&output=ts', ownEpg:'%s/xt/get.php?username=u&password=p&type=m3u_plus&output=ts', ownGroups:'nl'})); }""" % (base, base))
+    pg.reload(); pg.wait_for_timeout(4000)
+    check(pg.evaluate("channels.map(c=>c.name).join(',')")=="NPO 1,RTL 4", "xtream link: live channels via API, group filter, sorted %s" % pg.evaluate("channels.map(c=>c.name).join(',')"))
+    check(pg.evaluate("channels[0].url").endswith("/xt/live/u/p/11.m3u8"), "xtream live url (HLS)")
+    check("get.php" not in XT_HITS, "the huge get.php list is never downloaded %s" % XT_HITS)
+    check(pg.evaluate("CONFIG.playlists[0].epg").endswith("/xt/xmltv.php?username=u&password=p"), "guide: xmltv.php instead of the M3U link")
+    xv=pg.evaluate("""async () => { const c = VodClient.create(CONFIG.playlists[1]); const r = await c.root();
+        const p = await c.page(r.categories[2].request); return {src: CONFIG.playlists[1].url.split('::')[0], first: p.items[0] && p.items[0].title}; }""")
+    check(xv["src"]=="xtream" and xv["first"]=="Dune", "VOD through the xtream source %s" % json.dumps(xv))
     check(not errors, "no page errors at the end "+json.dumps(errors[:3]))
     b.close()
 srv.shutdown()

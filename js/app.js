@@ -124,7 +124,7 @@ async function loadActiveTvPlaylist(offline) {
  * большой) и, если плейлист всё ещё этот, подставляется к тем же каналам.
  */
 async function loadOwnTvPlaylist(pl) {
-    const b = await OwnPlaylist.load(pl);
+    const b = await OwnPlaylist.load(pl, n => showEpgStatus(I18n.t('own.progress', { n }), 0));
     const list = Parental.visibleChannels(b.channels);
     ChannelStore.load(list, { channels: {}, programmes: {} });
     b.epgPromise.then(epg => {
@@ -134,6 +134,7 @@ async function loadOwnTvPlaylist(pl) {
         showEpgStatus(I18n.t('epg.loaded'), 4000);
     });
     if (b.fromCache) showToast(I18n.t('playlist.failed', { name: pl.name, error: b.error }), 'error', 8000);
+    else if (b.many) showToast(I18n.t('own.many', { n: b.channels.length }), 'info', 10000);
     return { count: b.channels.length, fromCache: b.fromCache, hasEpg: false };
 }
 
@@ -654,8 +655,10 @@ function showToast(text, kind = 'ok', ms = 4000) {
  */
 function openPhoneSetup() {
     const own = CONFIG.own || {};
-    PhoneSetupUI.open({ type: own.type || 'm3u', name: own.name, url: own.url, user: own.user, epg: own.epg, hasPass: !!own.pass }, config => {
-        const patch = { ownType: config.type, ownName: config.name, ownUrl: config.url, ownUser: config.user, ownEpg: config.epg };
+    PhoneSetupUI.open({ type: own.type || 'm3u', name: own.name, url: own.url, user: own.user, epg: own.epg, groups: own.groups,
+        hasPass: !!own.pass }, config => {
+        const patch = { ownType: config.type, ownName: config.name, ownUrl: config.url, ownUser: config.user, ownEpg: config.epg,
+            ownGroups: config.groups || '' };
         if (!config.keepPass) patch.ownPass = config.pass;
         SettingsUI.saveValues(patch);
         setTimeout(() => {

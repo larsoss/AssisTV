@@ -17,7 +17,7 @@
  */
 VodSources.register('xtream', {
     meta: {
-        name: 'Xtream Codes (movies and series)', version: '1.0.0', author: 'AssisTV', api: 1,
+        name: 'Xtream Codes (movies and series)', version: '1.1.0', author: 'AssisTV', api: 1,
         settings: [
             { key: 'url', label: 'Server, e.g. http://provider.example:8080', required: true },
             { key: 'username', label: 'User name', required: true },
@@ -31,9 +31,72 @@ VodSources.register('xtream', {
         const pass = dec(params.password);
         const ROWS = 40;
         const LIST_TTL = 6 * 3600 * 1000;
-        const WAIT_MS = 20000;
+        const WAIT_MS = 25000;
 
         const cache = {};   // key -> {at, data, loading}
+
+        // Big lists (get_vod_streams / get_series: 100 000+ entries, tens of MB) are read as a stream and kept
+        // as compact entries — never as one JSON text: a TV (and the add-on sandbox, 128 MB) would choke on it.
+        function arrayScanner(onObject) {
+            let depth = 0, inStr = false, esc = false, collecting = false, buf = '', topArray = false;
+            return chunk => {
+                let start = collecting ? 0 : -1;
+                for (let i = 0; i < chunk.length; i++) {
+                    const c = chunk.charCodeAt(i);
+                    if (inStr) {
+                        if (esc) esc = false;
+                        else if (c === 92) esc = true;
+                        else if (c === 34) inStr = false;
+                        continue;
+                    }
+                    if (c === 34) { inStr = true; continue; }
+                    if (c === 123 || c === 91) {
+                        depth++;
+                        if (depth === 1) topArray = c === 91;   // only elements of a top-level array
+                        if (depth === 2 && c === 123 && topArray) { collecting = true; start = i; }
+                    } else if (c === 125 || c === 93) {
+                        depth--;
+                        if (depth === 1 && collecting && c === 125) {
+                            const text = buf + chunk.slice(start, i + 1);
+                            buf = ''; collecting = false; start = -1;
+                            let o = null;
+                            try { o = JSON.parse(text); } catch (e) { /* broken element: skip */ }
+                            if (o) onObject(o);
+                        }
+                    }
+                }
+                if (collecting) buf += chunk.slice(start);
+            };
+        }
+
+        async function apiList(action, map) {
+            const q = 'username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) + '&action=' + action;
+            const res = await fetch(base + '/player_api.php?' + q);
+            if (!res.ok) throw new Error('Xtream: HTTP ' + res.status);
+            const out = [];
+            let head = '';
+            const scanArray = arrayScanner(o => { const x = map(o); if (x) out.push(x); });
+            const scan = chunk => { if (head.length < 4096) head += chunk.slice(0, 4096 - head.length); scanArray(chunk); };
+            if (res.body && typeof res.body.getReader === 'function' && typeof TextDecoder !== 'undefined') {
+                const reader = res.body.getReader();
+                const dec = new TextDecoder('utf-8');
+                for (;;) {
+                    const r = await reader.read();
+                    if (r.done) break;
+                    scan(dec.decode(r.value, { stream: true }));
+                }
+                scan(dec.decode());
+            } else {
+                scan(await res.text());
+            }
+            // not an array: refused login ({"user_info":{"auth":0}}) or an error object
+            if (!out.length && /^\s*\{/.test(head)) {
+                let o = null;
+                try { o = JSON.parse(head); } catch (e) { /* longer object: not an error answer */ }
+                if (o && o.user_info && o.user_info.auth === 0) throw new Error('Xtream: login refused (user name or password)');
+            }
+            return out;
+        }
 
         async function api(action, extra) {
             const q = 'username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) +
@@ -77,17 +140,18 @@ VodSources.register('xtream', {
         const rating = v => { const n = Number(v); return n > 0 ? Math.round(n * 10) / 10 : null; };
 
         function movies() {
-            return cached('vod', LIST_TTL, async () => arr(await api('get_vod_streams')).map(m => {
+            return cached('vod', LIST_TTL, () => apiList('get_vod_streams', m => {
                 const t = cleanTitle(m.name, m.year || m.releaseDate || m.release_date);
                 return { id: 'm' + m.stream_id, sid: String(m.stream_id), t: t.title, y: t.year, p: m.stream_icon || null,
                     c: String(m.category_id || ''), ext: m.container_extension || 'mp4', r: rating(m.rating), add: Number(m.added) || 0 };
             }));
         }
         function series() {
-            return cached('series', LIST_TTL, async () => arr(await api('get_series')).map(s => {
+            return cached('series', LIST_TTL, () => apiList('get_series', s => {
                 const t = cleanTitle(s.name, s.year || s.releaseDate || s.release_date);
+                // plot only in details (get_series_info): kept here for 100 000 series it costs tens of MB
                 return { id: 's' + s.series_id, sid: String(s.series_id), t: t.title, y: t.year, p: s.cover || null,
-                    c: String(s.category_id || ''), r: rating(s.rating), d: s.plot || '', add: Number(s.last_modified) || 0 };
+                    c: String(s.category_id || ''), r: rating(s.rating), add: Number(s.last_modified) || 0 };
             }));
         }
         function categories(kind) {

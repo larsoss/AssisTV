@@ -60,7 +60,7 @@ const isSourceUrl = url => /^\s*[a-z0-9_-]+::/i.test(url || '');
 
 async function fetchText(url) {
     const res = await fetch(url, { headers: FETCH_HEADERS });
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${String(url).replace(/(username|password)=[^&]*/gi, '$1=***')}`);
     return res.text();
 }
 
@@ -257,7 +257,8 @@ async function loadEpg(opts) {
         for (let i = 0; i < opts.epgUrls.length; i++) {
             const url = opts.epgUrls[i];
             const ts = Date.now();
-            log(`epg[${i}]: загрузка ${url}`);
+            // логин и пароль Xtream (xmltv.php?username=…&password=…) в лог не пишем
+            log(`epg[${i}]: загрузка ${String(url).replace(/(username|password)=[^&]*/gi, '$1=***')}`);
             // xmltv.php провайдера (опция не задана — добавлен сам, см. server.js) — программа всех его десятков
             // тысяч каналов: берём только каналы собранных плейлистов
             const keepChannel = opts.keepChannelFor && opts.keepChannelFor.has(url) ? opts.keepChannel : undefined;

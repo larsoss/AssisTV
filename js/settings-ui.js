@@ -38,6 +38,14 @@ const SettingsUI = (() => {
             { key: 'ownPass', label: I18n.t('settings.ownPass') },
             { key: 'ownEpg', label: I18n.t('settings.ownEpg') },
             { key: 'ownGroups', label: I18n.t('settings.ownGroups') },
+            // ondertitels (js/subtitles.js): taal, automatisch, OpenSubtitles-sleutel/account
+            { key: 'subLang', label: I18n.t('settings.subLang'), section: I18n.t('settings.sectionSubs') },
+            { key: 'subAuto', label: I18n.t('settings.subAuto'), type: 'choice', options: [
+                { value: 'auto', label: I18n.t('settings.subAutoOn') }, { value: 'off', label: I18n.t('settings.subAutoOff') }
+            ] },
+            { key: 'osKey', label: I18n.t('settings.osKey') },
+            { key: 'osUser', label: I18n.t('settings.osUser') },
+            { key: 'osPass', label: I18n.t('settings.osPass') },
             { key: 'addonUrl', label: I18n.t('settings.addonUrl'), section: I18n.t('settings.sectionPlaylists') },
             { key: 'mqttHost', label: I18n.t('settings.mqttHost'), section: 'Home Assistant (MQTT)' },
             { key: 'mqttPort', label: 'MQTT port (WebSocket)' },
@@ -56,7 +64,7 @@ const SettingsUI = (() => {
     }
     let FIELDS = [];
 
-    const CHOICE_DEFAULTS = { language: 'auto', clockPosition: 'right', timeOffset: '0', ownType: '' };
+    const CHOICE_DEFAULTS = { language: 'auto', clockPosition: 'right', timeOffset: '0', ownType: '', subAuto: 'auto' };
 
     function offsetOptions() {
         const list = [];
@@ -175,7 +183,7 @@ const SettingsUI = (() => {
                 input.className = 'settings-choice';
             } else {
                 input = document.createElement('input');
-                input.type = f.key === 'mqttPassword' || f.key === 'ownPass' ? 'password' : 'text';
+                input.type = f.key === 'mqttPassword' || f.key === 'ownPass' || f.key === 'osPass' ? 'password' : 'text';
                 input.className = 'settings-input';
             }
             addRow(f.label, input);
@@ -225,7 +233,8 @@ const SettingsUI = (() => {
         inputs.mqttPort.value = stored.mqttPort || '';
         inputs.mqttUsername.value = stored.mqttUsername || '';
         inputs.mqttPassword.value = stored.mqttPassword || '';
-        ['ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg', 'ownGroups'].forEach(k => { inputs[k].value = stored[k] || ''; });
+        ['ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg', 'ownGroups', 'osKey', 'osUser', 'osPass'].forEach(k => { inputs[k].value = stored[k] || ''; });
+        inputs.subLang.value = stored.subLang || 'nl';
         FIELDS.filter(f => f.type === 'choice').forEach(f => {
             choiceValues[f.key] = stored[f.key] != null ? stored[f.key] : CHOICE_DEFAULTS[f.key];
             renderChoice(f);
@@ -262,6 +271,11 @@ const SettingsUI = (() => {
             ownPass: inputs.ownPass.value,
             ownEpg: inputs.ownEpg.value.trim(),
             ownGroups: inputs.ownGroups.value.trim(),
+            subLang: inputs.subLang.value.trim().toLowerCase() || 'nl',
+            subAuto: choiceValues.subAuto || 'auto',
+            osKey: inputs.osKey.value.trim(),
+            osUser: inputs.osUser.value.trim(),
+            osPass: inputs.osPass.value,
             language: choiceValues.language,
             clockPosition: choiceValues.clockPosition,
             timeOffset: choiceValues.timeOffset

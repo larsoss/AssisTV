@@ -1166,7 +1166,16 @@ const VodUI = (() => {
             poster: full.poster || (series && series.poster) || null,
             rating: full.rating || (series && series.rating) || null,
             ratingSrc: full.ratingSrc || (series && series.ratingSrc) || null,
-            genres: full.genres || (series && series.genres) || null
+            genres: full.genres || (series && series.genres) || null,
+            // ondertitels zoeken (js/subtitles.js): film → tmdb/imdb van de film; aflevering → tmdb van de serie + S/E
+            subs: {
+                title: series ? series.title : (full.origTitle || full.title),
+                year: full.year || (series && series.year) || null,
+                tmdb: series ? (series.tmdb || null) : (full.tmdb || null),
+                imdb: series ? null : (full.imdb || null),
+                season: series ? (full.season || null) : null,
+                episode: series ? (full.episode || null) : null
+            }
         };
     }
 
@@ -1190,7 +1199,8 @@ const VodUI = (() => {
             description: d.full.description || d.item.description || '',
             year: d.full.year || d.item.year || null,
             agelimit: d.full.agelimit || d.item.agelimit || 0,
-            poster: d.full.poster || d.item.poster || null
+            poster: d.full.poster || d.item.poster || null,
+            tmdb: d.full.tmdb || null
         };
     }
 

@@ -11,6 +11,10 @@
  *   tizen.application       → versie uit appinfo.json (door de build ingevuld), exit = window.close()
  *   tizen.tvaudiocontrol    → Luna com.webos.audio (best effort: werkt het niet, dan regelt HA het volume
  *                             via de webOS-integratie)
+ *   avplay TEXT-sporen      → ondertitels in het bestand (mkv, HLS): <video>.textTracks blijft op webOS leeg,
+ *                             de mediaserver kent ze wel. Zodra <video>.mediaId er is: luna com.webos.media
+ *                             subscribe → sourceInfo.programInfo[0].subtitleTrackInfo; tonen met
+ *                             setSubtitleEnable + selectTrack {type:'text'} (zoals Lampa, yumata/lampa-source).
  *
  * Bewust ES5 zonder ?. en ??: webOS 6 draait Chromium 79.
  */
@@ -107,6 +111,8 @@
     var url = '';
     var prepToken = 0;
     var buffering = false;
+    // ondertitels in de stream (zie kop): sporen uit sourceInfo, gekozen spoor (-1 = uit), wachtend verzoek
+    var subs = { list: [], audio: [], cur: -1, want: null, mediaId: '', watch: null, sub: null };
 
     function fire(name, arg) {
         var f = listener && listener[name];
@@ -149,6 +155,8 @@
         v.addEventListener('error', function () {
             if (state === 'PLAYING' || state === 'PAUSED') fire('onerror', errName());
         });
+        // na het spoelen zet de mediaserver ondertitels soms weer uit — opnieuw instellen
+        v.addEventListener('seeked', function () { if (subs.cur >= 0) applySub(subs.cur); });
         video = v;
         return v;
     }
@@ -175,6 +183,7 @@
             prepToken++;
             if (!video) { state = 'NONE'; return; }
             try { video.pause(); } catch (e) { /* al gestopt */ }
+            resetSubs();
             video.removeAttribute('src');
             try { video.load(); } catch (e) { /* niets geladen */ }
             state = 'NONE';
@@ -219,8 +228,10 @@
             v.addEventListener('loadedmetadata', onMeta);
             v.addEventListener('error', onError);
             timer = setTimeout(function () { finish(false); }, 30000);
+            resetSubs();
             v.src = url;
             try { v.load(); } catch (e) { finish(false); }
+            watchMedia(token);
         },
         prepare: function () { throw bad('prepare (sync) wordt op webOS niet ondersteund'); },
         play: function () {
@@ -259,16 +270,88 @@
         getTotalTrackInfo: function () { return tracks(false); },
         getCurrentStreamInfo: function () { return tracks(true); },
         setSelectTrack: function (type, index) {
+            if (type === 'TEXT') {
+                subs.want = index;
+                if (subs.mediaId) applySub(index);
+                return;
+            }
             if (type !== 'AUDIO') return;
             var at = video && video.audioTracks;
-            if (!at || !at.length) return;
-            for (var i = 0; i < at.length; i++) at[i].enabled = i === index;
+            if (at && at.length) for (var i = 0; i < at.length; i++) at[i].enabled = i === index;
+            if (subs.mediaId) luna('luna://com.webos.media/selectTrack', { mediaId: subs.mediaId, type: 'audio', index: index }, null);
+        },
+        /** Tizen: true = ondertitels verbergen. */
+        setSilentSubtitle: function (silent) {
+            if (silent) { subs.want = -1; subs.cur = -1; if (subs.mediaId) enableSub(false); }
+            else if (subs.cur < 0 && subs.list.length) avplay.setSelectTrack('TEXT', 0);
         },
         getStreamingProperty: function () { return '[]'; },
         setStreamingProperty: function () { /* geen bitrate-sturing via <video> */ },
         suspend: function () { avplay.pause(); },
         restore: function () { avplay.play(); }
     };
+
+    // ───────────────────────── ondertitels in de stream ─────────────────────────
+
+    function resetSubs() {
+        if (subs.watch) { clearInterval(subs.watch); subs.watch = null; }
+        if (subs.sub) { subs.sub.cancel(); subs.sub = null; }
+        subs.list = [];
+        subs.audio = [];
+        subs.cur = -1;
+        subs.want = null;
+        subs.mediaId = '';
+    }
+
+    /** Wacht op een geldige mediaId (eerst "<invalid mediaId>") en luister naar sourceInfo van dít laden. */
+    function watchMedia(token) {
+        var tries = 0;
+        subs.watch = setInterval(function () {
+            if (token !== prepToken || !video || ++tries > 600) { clearInterval(subs.watch); subs.watch = null; return; }
+            var id = video.mediaId;
+            if (!id || String(id).charAt(0) === '<') return;
+            clearInterval(subs.watch);
+            subs.watch = null;
+            subs.mediaId = id;
+            var got = false;
+            subs.sub = window.AssisTVWebOS.call('luna://com.webos.media/subscribe', { mediaId: id, subscribe: true }, function (r) {
+                if (!r || !r.sourceInfo || got || token !== prepToken) return;
+                got = true;
+                var p = (r.sourceInfo.programInfo || [])[0] || {};
+                subs.list = (p.subtitleTrackInfo || []).map(function (t, i) {
+                    var lang = t.language && t.language !== '(null)' ? String(t.language) : '';
+                    return { index: i, language: lang, name: t.languageName || '', kind: t.type || 'text' };
+                });
+                subs.audio = (p.audioTrackInfo || []).map(function (t, i) {
+                    return { index: i, language: t.language && t.language !== '(null)' ? String(t.language) : '', codec: t.codec || '', channels: t.channels || 0 };
+                });
+                // geforceerde ondertitels van de mediaserver uit, tenzij er al om een spoor gevraagd is
+                if (subs.want != null && subs.want >= 0) applySub(subs.want); else enableSub(false);
+                // abonnement niet langer nodig (stuurt anders elke seconde bufferinfo)
+                setTimeout(function () { if (subs.sub) { subs.sub.cancel(); subs.sub = null; } }, 0);
+                try { window.dispatchEvent(new CustomEvent('assistv-tracks')); } catch (e) { /* oude engine */ }
+            }, true);
+        }, 50);
+    }
+
+    function enableSub(on) {
+        luna('luna://com.webos.media/setSubtitleEnable', { mediaId: subs.mediaId, enable: !!on }, null);
+    }
+
+    function applySub(index) {
+        if (index == null || index < 0 || index >= subs.list.length) {
+            subs.cur = -1;
+            enableSub(false);
+            return;
+        }
+        subs.cur = index;
+        var id = subs.mediaId;
+        enableSub(true);
+        setTimeout(function () {
+            if (subs.mediaId !== id || subs.cur !== index) return;
+            luna('luna://com.webos.media/selectTrack', { mediaId: id, type: 'text', index: index }, null);
+        }, 400);
+    }
 
     function tracks(currentOnly) {
         var out = [];
@@ -283,7 +366,15 @@
                 if (currentOnly && !at[i].enabled) continue;
                 out.push({ index: i, type: 'AUDIO', extra_info: JSON.stringify({ language: at[i].language || at[i].label || '' }) });
             }
+        } else if (subs.audio.length && !currentOnly) {
+            // <video>.audioTracks leeg (mkv): sporen van de mediaserver
+            subs.audio.forEach(function (t) { out.push({ index: t.index, type: 'AUDIO', extra_info: JSON.stringify({ language: t.language }) }); });
         }
+        // Tizen-vorm: extra_info.track_lang
+        subs.list.forEach(function (t) {
+            if (currentOnly && t.index !== subs.cur) return;
+            out.push({ index: t.index, type: 'TEXT', extra_info: JSON.stringify({ track_lang: t.language, language: t.language, name: t.name }) });
+        });
         return out;
     }
 

@@ -40,6 +40,8 @@ const DEFAULT_LABELS = {
     user: 'User name', pass: 'Password', passKeep: 'unchanged — leave empty',
     epg: 'TV guide (XMLTV) link — optional', groups: 'Only groups with (e.g. NL, BE) — optional', save: 'Send to TV',
     saved: 'Sent to the TV. You can close this page.', missing: 'Fill in the required fields.',
+    subs: 'Subtitles (OpenSubtitles.com) — optional', subLang: 'Language (e.g. nl, en)', osKey: 'API key',
+    osUser: 'User name', osPass: 'Password', osHelp: 'Free account and API key: opensubtitles.com → profile → API consumers.',
     expired: 'This page is no longer active: open "Set up with phone" on the TV again.'
 };
 
@@ -58,6 +60,7 @@ function page(labels, prefill, message, isError) {
         'button{margin-top:22px;width:100%;padding:14px;font-size:17px;border:0;border-radius:12px;background:#2d6fd6;color:#fff}' +
         '.msg{padding:12px;border-radius:10px;margin:0 0 16px;background:#173b1f;color:#bfe8c6}.msg.err{background:#4a1919;color:#f2c0c0}' +
         '.x{display:none}body.xtream .x{display:block}body.xtream .m{display:none}' +
+        'h2{font-size:18px;margin:28px 0 2px;padding-top:18px;border-top:1px solid #2a2a2a}.hint{font-size:13px;color:#888;margin:4px 0 0}' +
         '</style></head><body class="' + type + '">' +
         '<h1>' + esc(L.title) + '</h1><p>' + esc(L.intro) + '</p>' +
         (message ? '<div class="msg' + (isError ? ' err' : '') + '">' + esc(message) + '</div>' : '') +
@@ -73,6 +76,11 @@ function page(labels, prefill, message, isError) {
         '<label>' + esc(L.pass) + '</label><input type="password" name="pass" placeholder="' + (p.hasPass ? esc(L.passKeep) : '') + '"></div>' +
         '<label>' + esc(L.groups) + '</label><input type="text" name="groups" autocapitalize="off" spellcheck="false" value="' + esc(p.groups) + '">' +
         '<label>' + esc(L.epg) + '</label><input type="url" name="epg" inputmode="url" autocapitalize="off" spellcheck="false" value="' + esc(p.epg) + '">' +
+        '<h2>' + esc(L.subs) + '</h2><p class="hint">' + esc(L.osHelp) + '</p>' +
+        '<label>' + esc(L.subLang) + '</label><input type="text" name="subLang" autocapitalize="off" spellcheck="false" value="' + esc(p.subLang || 'nl') + '">' +
+        '<label>' + esc(L.osKey) + '</label><input type="text" name="osKey" autocapitalize="off" spellcheck="false" placeholder="' + (p.hasOsKey ? esc(L.passKeep) : '') + '">' +
+        '<label>' + esc(L.osUser) + '</label><input type="text" name="osUser" autocapitalize="off" spellcheck="false" value="' + esc(p.osUser) + '">' +
+        '<label>' + esc(L.osPass) + '</label><input type="password" name="osPass" placeholder="' + (p.hasOsPass ? esc(L.passKeep) : '') + '">' +
         '<button type="submit">' + esc(L.save) + '</button></form></body></html>';
 }
 
@@ -128,6 +136,13 @@ function start(opts) {
                 epg: String(f.epg || '').trim().slice(0, 2000),
                 groups: String(f.groups || '').trim().slice(0, 300)
             };
+            // ondertitels: sleutel en wachtwoord gaan niet terug naar de telefoon — leeg = ongewijzigd
+            const sub = {
+                lang: String(f.subLang || '').trim().toLowerCase().slice(0, 10),
+                key: String(f.osKey || '').trim().slice(0, 200),
+                user: String(f.osUser || '').trim().slice(0, 200),
+                pass: String(f.osPass || '').slice(0, 200)
+            };
             const L = Object.assign({}, DEFAULT_LABELS, opts.labels || {});
             const keepPass = type === 'xtream' && !config.pass && prefill.hasPass;
             if (!/^https?:\/\/\S+$/i.test(config.url) || (type === 'xtream' && (!config.user || (!config.pass && !keepPass)))) {
@@ -135,7 +150,9 @@ function start(opts) {
                 return;
             }
             if (keepPass) config.keepPass = true;
-            prefill = { type, name: config.name, url: config.url, user: config.user, epg: config.epg, groups: config.groups, hasPass: !!(config.pass || keepPass) };
+            config.sub = sub;
+            prefill = { type, name: config.name, url: config.url, user: config.user, epg: config.epg, groups: config.groups, hasPass: !!(config.pass || keepPass),
+                subLang: sub.lang || prefill.subLang, osUser: sub.user, hasOsKey: !!(sub.key || prefill.hasOsKey), hasOsPass: !!(sub.pass || prefill.hasOsPass) };
             log('config received (' + type + ')');
             try { if (opts.onConfig) opts.onConfig(config); } catch (e) { log('onConfig: ' + e.message); }
             send(200, page(opts.labels, prefill, L.saved, false));

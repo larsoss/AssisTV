@@ -28,7 +28,7 @@ const PhoneSetupUI = (() => {
 
     function labels() {
         const keys = ['title', 'intro', 'type', 'm3u', 'xtream', 'name', 'url', 'server', 'user', 'pass',
-            'passKeep', 'epg', 'groups', 'save', 'saved', 'missing'];
+            'passKeep', 'epg', 'groups', 'save', 'saved', 'missing', 'subs', 'subLang', 'osKey', 'osUser', 'osPass', 'osHelp'];
         const out = {};
         keys.forEach(k => { out[k] = I18n.t('phone.page.' + k); });
         return out;

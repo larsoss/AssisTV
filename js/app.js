@@ -677,11 +677,18 @@ function showToast(text, kind = 'ok', ms = 4000) {
  */
 function openPhoneSetup() {
     const own = CONFIG.own || {};
+    const st = SettingsUI.getStored();
     PhoneSetupUI.open({ type: own.type || 'm3u', name: own.name, url: own.url, user: own.user, epg: own.epg, groups: own.groups,
-        hasPass: !!own.pass }, config => {
+        hasPass: !!own.pass, subLang: st.subLang || 'nl', osUser: st.osUser || '', hasOsKey: !!st.osKey, hasOsPass: !!st.osPass }, config => {
         const patch = { ownType: config.type, ownName: config.name, ownUrl: config.url, ownUser: config.user, ownEpg: config.epg,
             ownGroups: config.groups || '' };
         if (!config.keepPass) patch.ownPass = config.pass;
+        // ondertitels (js/subtitles.js): lege sleutel/wachtwoord = ongewijzigd
+        const sub = config.sub || {};
+        if (sub.lang) patch.subLang = sub.lang;
+        if (sub.key) patch.osKey = sub.key;
+        if (sub.user || sub.pass) patch.osUser = sub.user;
+        if (sub.pass) patch.osPass = sub.pass;
         SettingsUI.saveValues(patch);
         setTimeout(() => {
             PhoneSetupUI.close();
@@ -1406,6 +1413,37 @@ const audioButton = {
 };
 
 /**
+ * Ondertitels (js/subtitles.js): knop in de spelerbalk van films; OK opent een submenu met Uit, de sporen in de
+ * stream, online gevonden ondertitels, "Zoek online" en (bij online) eerder/later.
+ */
+let subsMenuItems = null;
+function subtitlesButton(info, reopen) {
+    return {
+        icon: 'subtitles',
+        text: () => Subtitles.shortText(),
+        label: () => Subtitles.label(),
+        action: () => openSubsMenu(info, reopen, 1)
+    };
+}
+
+function openSubsMenu(info, reopen, focus) {
+    const items = [{ icon: 'back', wide: true, label: I18n.t('bar.back'), action: reopen }];
+    Subtitles.menuItems().forEach((it, i) => items.push({
+        wide: true,
+        label: (it.selected ? '✓  ' : '') + it.label,
+        action: () => {
+            const r = it.action();
+            const again = () => { if (PlayerBarUI.isOpen() && subsMenuItems === items) openSubsMenu(info, reopen, i + 1); };
+            if (it.keepOpen || !(r && typeof r.then === 'function')) again();
+            if (r && typeof r.then === 'function') r.then(again, again);
+        }
+    }));
+    barReopen = reopen;
+    subsMenuItems = items;
+    PlayerBarUI.open(info, items, { focus: Math.min(focus || 1, items.length - 1) });
+}
+
+/**
  * Кнопка «Настройки» панели: подменю — таймер сна, масштаб и (в эфире) перестановка и логотип канала.
  * reopen — открыть панель снова с её обычными кнопками (RETURN и «Назад» из подменю).
  */
@@ -1424,6 +1462,7 @@ function barSettingsButton(info, reopen, withChannelTools) {
                 items.push({ icon: 'logo', wide: true, label: I18n.t('bar.channelLogo'), action: () => openListInMode('logo') });
             }
             barReopen = reopen;
+            subsMenuItems = null;
             PlayerBarUI.open(info, items, { focus: 1 });
         }
     };
@@ -1434,6 +1473,7 @@ function openBar(info, buttons, opts, keepFocus) {
     document.getElementById('channel-osd').classList.add('hidden');   // плашка канала просвечивала бы под кнопками
     const wasSub = barReopen !== null;
     barReopen = null;
+    subsMenuItems = null;
     const main = buttons.indexOf(playPauseButton);
     const settings = buttons.length - 1;
     PlayerBarUI.open(info, buttons, Object.assign({ focus: wasSub && keepFocus !== false ? settings : main }, opts || {}));
@@ -1468,6 +1508,7 @@ function openVodPlayerBar() {
     buttons.push(playPauseButton);
     if (media.series) buttons.push({ icon: 'next', label: I18n.t('bar.nextEpisode'), action: () => vodEpisodeStep(1) });
     buttons.push(audioButton);
+    buttons.push(subtitlesButton(info, () => reopen()));
     if (VodUI.qualitiesOf(media.variants).length > 1) {
         buttons.push({
             icon: 'quality', text: () => VodUI.qualityLabel(media.quality),
@@ -1812,6 +1853,7 @@ async function main() {
     });
     SideMenuUI.init(document.getElementById('side-menu'));
     PlayerBarUI.init(document.getElementById('player-bar'));
+    Subtitles.init({ toast: (text, kind) => showToast(text, kind || 'ok', kind === 'error' ? 7000 : 3000) });
     HomeUI.init(document.getElementById('home-view'), {
         onSelect: playFromOverlay,
         onSettings: () => openSettings(),

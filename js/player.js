@@ -226,6 +226,7 @@ const Player = (() => {
         playUrl(channel.url);
         currentChannel = channel;
         current = channel;
+        if (typeof Subtitles !== 'undefined') Subtitles.stop();
         listeners.channelChanged.forEach(cb => cb(channel));
         return true;
     }
@@ -249,6 +250,7 @@ const Player = (() => {
         media.reopens = 0;   // счётчик переоткрытий после обрыва (см. onCompleted в app.js)
         playUrl(media.url, startMs);
         current = media;
+        if (typeof Subtitles !== 'undefined') Subtitles.onMedia(media);
         return true;
     }
 
@@ -305,6 +307,7 @@ const Player = (() => {
         emitState();
     }
     function stop() {
+        if (typeof Subtitles !== 'undefined') Subtitles.stop();
         safe('stop', () => webapis.avplay.stop());
         started = false;
         endWait();
@@ -369,6 +372,24 @@ const Player = (() => {
         safe('setSelectTrack', () => webapis.avplay.setSelectTrack('AUDIO', trackIndex));
     }
 
+    /** [{ index, language, name }] — ondertitels in de stream (TEXT-sporen; op LG via webos-shim.js). */
+    function getSubtitleTracks() {
+        return (safe('getTotalTrackInfo', () => webapis.avplay.getTotalTrackInfo()) || [])
+            .filter(t => t.type === 'TEXT')
+            .map(t => { const x = parseExtra(t); return { index: t.index, language: x.track_lang || x.language || '', name: x.name || '' }; });
+    }
+    function getCurrentSubtitleIndex() {
+        const cur = (safe('getCurrentStreamInfo', () => webapis.avplay.getCurrentStreamInfo()) || [])
+            .find(t => t.type === 'TEXT');
+        return cur ? cur.index : -1;
+    }
+    /** index < 0 — uit. */
+    function setSubtitleTrack(index) {
+        if (index == null || index < 0) { safe('setSilentSubtitle', () => webapis.avplay.setSilentSubtitle(true)); return; }
+        safe('setSilentSubtitle', () => webapis.avplay.setSilentSubtitle(false));
+        safe('setSelectTrack', () => webapis.avplay.setSelectTrack('TEXT', index));
+    }
+
     function getAvailableBitrates() {
         // Depends on stream type (HLS ABR); exposed via getStreamingProperty on some FW versions
         try {
@@ -413,6 +434,7 @@ const Player = (() => {
         playUrl(url);
         currentChannel = channel;
         current = { archive: true, channel, startSec: Math.floor(startSec), playedMs: 0, pausedAt: 0 };
+        if (typeof Subtitles !== 'undefined') Subtitles.stop();
         if (other) listeners.channelChanged.forEach(cb => cb(channel));
         emitState();
         return true;
@@ -448,6 +470,7 @@ const Player = (() => {
         setScaleMode, getScaleMode, getVideoInfo, onVideoInfo,
         pause, resume, stop, restart, seek, getState, getPlaybackState, onStateChanged,
         getAudioTracks, getCurrentAudioIndex, setAudioTrack,
+        getSubtitleTracks, getCurrentSubtitleIndex, setSubtitleTrack,
         getAvailableBitrates, setBitrate,
         buildCatchupUrl, onChannelChanged, onBufferingChanged
     };

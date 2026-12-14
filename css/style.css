@@ -476,3 +476,14 @@ body.vod-open #clock.left { left: auto; right: 40px; }
 .suggest-info-meta span { margin-right: 26px; }
 .suggest-info-desc { margin-top: 10px; font-size: 29px; line-height: 39px; height: 156px; overflow: hidden; }
 .suggest-hint { margin-top: 12px; font-size: 24px; opacity: 0.85; text-align: center; }
+
+/* Ondertitels van OpenSubtitles (js/subtitles.js) — boven het beeld, onder de spelerbalk */
+#subtitle-overlay {
+    position: absolute; left: 0; right: 0; bottom: 70px; z-index: 15;
+    text-align: center; pointer-events: none;
+}
+#subtitle-overlay span {
+    display: inline-block; max-width: 80%; padding: 6px 18px; border-radius: 8px;
+    background: rgba(0, 0, 0, .55); color: #fff; font-size: 44px; line-height: 1.25; font-weight: 600;
+    text-shadow: 0 2px 4px #000, 0 0 2px #000;
+}

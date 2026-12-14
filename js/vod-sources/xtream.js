@@ -255,6 +255,12 @@ VodSources.register('xtream', {
                         genres: info.genre ? String(info.genre).split(/\s*[,/]\s*/).filter(Boolean) : null
                     });
                     if (m.r) { full.rating = m.r; full.ratingSrc = 'IPTV'; }
+                    // voor ondertitels zoeken (js/subtitles.js): TMDB/IMDb-id als het paneel ze geeft
+                    const tmdb = String(info.tmdb_id || info.tmdb || '').replace(/\D/g, '');
+                    if (tmdb) full.tmdb = tmdb;
+                    const imdb = String(info.imdb_id || '').match(/tt\d+/);
+                    if (imdb) full.imdb = imdb[0];
+                    if (info.o_name && String(info.o_name).trim() !== full.title) full.origTitle = String(info.o_name).trim();
                     return { item: full, episodes: [], streams: [{ id: null, name: '', url: link('movie', raw, data.container_extension || m.ext), variants: null }] };
                 }
                 if (kind === 's') {
@@ -269,7 +275,9 @@ VodSources.register('xtream', {
                             const en = Number(e.episode_num) || eps.length + 1;
                             let t = String(e.title || '').trim();
                             if (/\bS\d{1,2}\s*E\d{1,3}\b/i.test(t)) t = t.replace(/^.*?\bS\d{1,2}\s*E\d{1,3}\b[\s\-–:.]*/i, '');
+                            const etmdb = String((e.info && (e.info.tmdb_id || e.info.tmdb)) || '').replace(/\D/g, '');
                             eps.push({
+                                season: sn, episode: en, tmdb: etmdb || undefined,
                                 type: 'stream', fid: 'e' + e.id + '.' + (e.container_extension || 'mp4'),
                                 title: 'S' + pad(sn) + 'E' + pad(en) + (t ? ' · ' + t : ''),
                                 poster: (e.info && e.info.movie_image) || null,
@@ -283,6 +291,8 @@ VodSources.register('xtream', {
                         genres: info.genre ? String(info.genre).split(/\s*[,/]\s*/).filter(Boolean) : null
                     });
                     if (s.r) { full.rating = s.r; full.ratingSrc = 'IPTV'; }
+                    const stmdb = String(info.tmdb || info.tmdb_id || '').replace(/\D/g, '');
+                    if (stmdb) full.tmdb = stmdb;
                     return { item: full, episodes: eps, streams: [] };
                 }
                 if (kind === 'e') {

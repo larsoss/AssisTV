@@ -45,14 +45,16 @@
     // "NL | NETFLIX" → "Netflix"-achtig: landcode ervoor weg, hoofdletters netjes
     const rowTitle = t => {
         const s = String(t || '').replace(/^\s*\|?[A-Z]{2,4}\|?\s*[|:–-]\s*/, '').trim() || String(t || '');
-        return s === s.toUpperCase() && /[A-Z]{3}/.test(s) ? s.toLowerCase().replace(/(^|[\s(+&/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : s;
+        // HOOFDLETTERS → Gewone Woorden; korte afkortingen (HBO, NPO, F1, PPV) blijven
+        return s === s.toUpperCase() && /[A-Z]{4}/.test(s)
+            ? s.replace(/[\p{L}\p{N}+]+/gu, w => (w.replace('+', '').length <= 3 ? w : w.charAt(0) + w.slice(1).toLowerCase())) : s;
     };
 
     class AssisTVVodCard extends HTMLElement {
         static getStubConfig() { return { tv_id: '', title: '' }; }
 
         setConfig(config) {
-            this._config = Object.assign({ max_rows: 30, hero: true }, config || {});
+            this._config = Object.assign({ max_rows: 40, hero: true }, config || {});
             this._lang = 'en';
             if (this._root) this._renderShell();
         }

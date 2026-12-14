@@ -328,7 +328,7 @@ function finishBuild() {
     publishPlaylistsChanged();
     fs.writeFileSync(STATUS_FILE, JSON.stringify(status, null, 2));
     building = false;
-    if (rebuildPending) { rebuildPending = false; rematchPending = false; rebuild(); return; }
+    if (rebuildPending) { const force = rebuildPending === 'force'; rebuildPending = false; rematchPending = false; rebuild(force); return; }
     if (rematchPending) { rematchPending = false; rematch(); }
 }
 
@@ -3087,7 +3087,8 @@ const server = http.createServer(async (req, res) => {
             if (changed) {
                 writeAtomic(TV_OWN_FILE, JSON.stringify(all));
                 log(`TV ${t.tv_id}: свой плейлист ${clean ? '«' + clean.name + '» (' + clean.type + ')' : 'убран'}`);
-                if (building) rebuildPending = true; else rebuild();
+                // andere lijst/filter: minder kanalen in de gids is dan geen afgekapte bron (epgLooksTruncated)
+                if (building) rebuildPending = 'force'; else rebuild(true);
             }
             return sendJson(res, 200, { ok: true, changed });
         }

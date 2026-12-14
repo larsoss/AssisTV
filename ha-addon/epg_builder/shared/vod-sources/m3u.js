@@ -59,7 +59,7 @@ VodSources.register('m3u', {
         // "NL - Dune (2021) [4K]" → {title: "Dune", year: 2021}
         function cleanTitle(raw) {
             let t = String(raw || '').trim();
-            t = t.replace(/^\|[A-Z0-9]{2,4}\|\s*/, '').replace(/^[A-Z]{2,4}\s*[|:-]\s+/, '');
+            t = t.replace(/^\|[A-Z0-9]{2,4}\|\s*/, '').replace(/^\[[A-Z0-9]{2,4}\]\s*/, '').replace(/^[A-Z]{2,4}\s*[|:-]\s+/, '');
             let year = null;
             const y = /[([]\s*((?:19|20)\d\d)\s*[)\]]/.exec(t) || /\s[-–]\s*((?:19|20)\d\d)\s*$/.exec(t) || /\s((?:19|20)\d\d)\s*$/.exec(t);
             if (y) { year = Number(y[1]); t = t.replace(y[0], ' '); }
@@ -216,8 +216,8 @@ VodSources.register('m3u', {
                 const categories = [];
                 if (ix.movies.length) categories.push({ title: 'Movies', request: { kind: 'movie', page: 1 } });
                 if (ix.series.length) categories.push({ title: 'Series', request: { kind: 'series', page: 1 } });
-                ix.groups.movie.slice(0, 15).forEach((g, i) => categories.push({ title: g, request: { kind: 'movie', group: i, page: 1 } }));
-                ix.groups.series.slice(0, 15).forEach((g, i) => categories.push({ title: g, request: { kind: 'series', group: i, page: 1 } }));
+                ix.groups.movie.slice(0, 30).forEach((g, i) => categories.push({ title: g, request: { kind: 'movie', group: i, page: 1 } }));
+                ix.groups.series.slice(0, 30).forEach((g, i) => categories.push({ title: g, request: { kind: 'series', group: i, page: 1 } }));
                 const filters = [{ title: 'Type', items: [
                     { title: 'Movies', request: { kind: 'movie' } }, { title: 'Series', request: { kind: 'series' } }
                 ] }];

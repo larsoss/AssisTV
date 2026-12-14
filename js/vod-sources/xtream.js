@@ -143,7 +143,7 @@ VodSources.register('xtream', {
         // "NL - Dune (2021)" → {title: "Dune", year: 2021}
         function cleanTitle(raw, yearField) {
             let t = String(raw || '').trim();
-            t = t.replace(/^\|[A-Z0-9]{2,4}\|\s*/, '').replace(/^[A-Z]{2,4}\s*[|:-]\s+/, '');
+            t = t.replace(/^\|[A-Z0-9]{2,4}\|\s*/, '').replace(/^\[[A-Z0-9]{2,4}\]\s*/, '').replace(/^[A-Z]{2,4}\s*[|:-]\s+/, '');
             let year = Number(String(yearField || '').slice(0, 4)) || null;
             const y = /[([]\s*((?:19|20)\d\d)\s*[)\]]/.exec(t) || /\s[-–]\s*((?:19|20)\d\d)\s*$/.exec(t);
             if (y) { year = year || Number(y[1]); t = t.replace(y[0], ' '); }
@@ -219,8 +219,8 @@ VodSources.register('xtream', {
                 const cats = [
                     { title: 'New movies', request: { kind: 'movie', sort: 'new', page: 1 } },
                     { title: 'New series', request: { kind: 'series', sort: 'new', page: 1 } }
-                ].concat(mc.slice(0, 15).map(c => ({ title: c.name, request: { kind: 'movie', cat: c.id, page: 1 } })))
-                    .concat(sc.slice(0, 15).map(c => ({ title: c.name, request: { kind: 'series', cat: c.id, page: 1 } })));
+                ].concat(mc.slice(0, 30).map(c => ({ title: c.name, request: { kind: 'movie', cat: c.id, page: 1 } })))
+                    .concat(sc.slice(0, 30).map(c => ({ title: c.name, request: { kind: 'series', cat: c.id, page: 1 } })));
                 const filters = [{ title: 'Type', items: [
                     { title: 'Movies', request: { kind: 'movie' } }, { title: 'Series', request: { kind: 'series' } }
                 ] }];

@@ -79,6 +79,7 @@
             this._unsubs = null;
             this._ready = null;
             if (this._io) this._io.disconnect();
+            if (this._park) this._park.disconnect();
         }
 
         _t(key, p) {
@@ -208,6 +209,18 @@
                     if (el.dataset.more != null) { this._io.unobserve(el); this._loadRow(+el.dataset.more); }
                 }), { rootMargin: '300px' });
                 box.querySelectorAll('.row').forEach(el => this._io.observe(el));
+                // iPhone/iPad: honderden gedecodeerde posters laten WebKit de pagina herladen — ver weg = loslaten
+                this._park = new IntersectionObserver(entries => entries.forEach(en => {
+                    en.target.querySelectorAll('img[data-src], img[src]').forEach(img => {
+                        if (en.isIntersecting) {
+                            if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+                        } else if (img.getAttribute('src')) {
+                            img.dataset.src = img.getAttribute('src');
+                            img.removeAttribute('src');
+                        }
+                    });
+                }), { rootMargin: '1500px 0px' });
+                box.querySelectorAll('.row').forEach(el => this._park.observe(el));
             } catch (e) {
                 box.innerHTML = `<div class="msg">${esc(this._t('noAddon', { error: e.message }))}
                   <button class="pill small" data-retry="1">${esc(this._t('retry'))}</button></div>`;
@@ -430,9 +443,9 @@
     const CSS = `
       :host { display: block; }
       .wrap { position: relative; overflow: hidden; padding: 16px 0 20px; border-radius: 22px;
-        background: linear-gradient(160deg, rgba(28,28,34,.72), rgba(12,12,16,.82)); color: #f4f4f6;
-        backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+        background: linear-gradient(160deg, rgb(28,28,34), rgb(12,12,16)); color: #f4f4f6;
         border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+      .row { content-visibility: auto; contain-intrinsic-size: auto 260px; }
       .top { display: flex; align-items: center; gap: 12px; padding: 0 18px 12px; flex-wrap: wrap; }
       .brand { font-size: 22px; font-weight: 800; letter-spacing: .3px; flex: 1; min-width: 140px; }
       .search { display: flex; align-items: center; gap: 8px; flex: 2; min-width: 200px; max-width: 420px; padding: 8px 14px;

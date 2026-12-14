@@ -352,6 +352,12 @@ let epgRetryTimer = null;
 // иначе сразу после перезапуска аддона сравнивать было не с чем, и урезанный EPG проходил.
 const EPG_BASELINE_FILE = path.join(DATA_DIR, 'epg-baseline.json');
 let epgBaseline = (readJson(EPG_BASELINE_FILE) || {}).stops || null;   // [конец последней передачи канала, unix-сек]
+// Набор источников, с которым снят epgBaseline: сменился список или фильтр групп — меньше каналов в гиде
+// это выбор пользователя, а не оборванная загрузка, и сравнивать с прежним нельзя.
+let epgBaselineSig = (readJson(EPG_BASELINE_FILE) || {}).sig || null;
+function sourcesSig(lists) {
+    return lists.map(p => [p.id, p.url || '', p.type || '', p.groups || '', p.epg || ''].join('\u0001')).sort().join('\u0002');
+}
 
 /** До какого времени каждый канал EPG знает программу (каналы без передач не считаются). */
 function epgStops(epg) {
@@ -376,9 +382,10 @@ function epgLooksTruncated(fresh, oldStops) {
     return b > 0 && a < b * EPG_SHRINK_RATIO ? { fresh: a, old: b } : null;
 }
 
-function saveEpgBaseline(epg) {
+function saveEpgBaseline(epg, sig) {
     epgBaseline = epgStops(epg);
-    try { writeAtomic(EPG_BASELINE_FILE, JSON.stringify({ savedAt: new Date().toISOString(), stops: epgBaseline })); }
+    epgBaselineSig = sig || null;
+    try { writeAtomic(EPG_BASELINE_FILE, JSON.stringify({ savedAt: new Date().toISOString(), sig: epgBaselineSig, stops: epgBaseline })); }
     catch (e) { log('EPG: не сохранил показатели для сравнения: ' + e.message); }
 }
 
@@ -396,7 +403,9 @@ async function rebuild(force) {
         const built = tvLists.length
             ? await buildPlaylists({ ...opts, playlists: tvLists, archive: archiveChecker.snapshot(), infoDir: EPG_INFO_DIR, guideDays: GUIDE_DAYS, log })
             : { results: [] };
-        const bad = built.epg && !force && epgLooksTruncated(built.epg, epgBaseline);
+        const sig = sourcesSig(tvLists);
+        const sameSources = epgBaselineSig === sig;   // baseline без подписи (до 2.25.2) — неизвестно с чем снят, не сравниваем
+        const bad = built.epg && !force && sameSources && epgLooksTruncated(built.epg, epgBaseline);
         if (bad) {
             status.epgRejected = { at: new Date().toISOString(), fresh: bad.fresh, old: bad.old };
             epgRetryTimer = setTimeout(rebuild, EPG_RETRY_MS);
@@ -420,7 +429,7 @@ async function rebuild(force) {
         if (built.epg) {
             m3uCache = built.loaded; epgCache = built.epg; epgCacheTruncated = false;
             removeOldInfoFiles();
-            saveEpgBaseline(built.epg);
+            saveEpgBaseline(built.epg, sig);
         }
         // M3U-плейлистов не осталось (все удалили) — EPG и его описания больше не нужны
         if (!tvLists.length) { m3uCache = null; epgCache = null; removeOldInfoFiles(); }

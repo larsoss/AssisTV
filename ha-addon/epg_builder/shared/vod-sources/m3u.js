@@ -16,10 +16,11 @@
  */
 VodSources.register('m3u', {
     meta: {
-        name: 'M3U (movies and series)', version: '1.0.0', author: 'AssisTV', api: 1,
+        name: 'M3U (movies and series)', version: '1.1.0', author: 'AssisTV', api: 1,
         settings: [
             { key: 'url', label: 'M3U link', required: true },
-            { key: 'refresh', label: 'Read again every N hours (default 12)' }
+            { key: 'refresh', label: 'Read again every N hours (default 12)' },
+            { key: 'groups', label: 'Only groups with (e.g. NL, F1) — optional' }
         ]
     },
     create(url, params) {
@@ -27,6 +28,21 @@ VodSources.register('m3u', {
         const refreshMs = (Number(params.refresh) > 0 ? Number(params.refresh) : 12) * 3600 * 1000;
         const ROWS = 40;
         const WAIT_MS = 20000;   // a call to the plugin may last 30 s at most (sandbox.js)
+        // Only groups/categories containing one of these whole words ("NL, F1"): "NL" matches "NL | NETFLIX",
+        // not "FINLAND". Empty — everything.
+        function groupFilter(groups) {
+            const words = String(groups || '').split(',').map(w => w.trim()).filter(Boolean);
+            if (!words.length) return null;
+            const word = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            let res;
+            try {
+                res = words.map(w => new RegExp('(^|[^\\p{L}\\p{N}])' + word(w) + '($|[^\\p{L}\\p{N}])', 'iu'));
+            } catch (e) {
+                res = words.map(w => new RegExp('(^|[^a-z0-9\\u00c0-\\u024f\\u0400-\\u04ff])' + word(w) + '($|[^a-z0-9\\u00c0-\\u024f\\u0400-\\u04ff])', 'i'));
+            }
+            return g => res.some(r => r.test(String(g || '')));
+        }
+        const keepGroup = groupFilter((() => { try { return decodeURIComponent(String(params.groups || '')); } catch (e) { return String(params.groups || ''); } })());
 
         let index = null;        // {movies, series, seriesById, byId, groups, at}
         let loading = null;      // Promise of the current read
@@ -78,6 +94,7 @@ VodSources.register('m3u', {
             const kind = kindOf(link, name);
             if (!kind) return;
             const group = attrs['group-title'] || '';
+            if (keepGroup && !keepGroup(group)) return;
             const gkey = kind + '\u0000' + group;
             if (group && groupIds[gkey] == null) { groupIds[gkey] = ix.groups[kind].length; ix.groups[kind].push(group); }
             const g = group ? groupIds[gkey] : -1;

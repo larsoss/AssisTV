@@ -62,13 +62,14 @@ const OwnPlaylist = (() => {
             return [
                 { id: 'own', own: true, kind: 'tv', name, xtream: xt, groups, epg, key: xt.server + '|' + xt.user + '|' + groups },
                 { id: 'own-vod', own: true, kind: 'vod', name: name + ' · VOD',
-                    url: VodSources.makeUrl('xtream', xt.server, { username: enc(xt.user), password: enc(xt.pass) }) }
+                    url: VodSources.makeUrl('xtream', xt.server, Object.assign({ username: enc(xt.user), password: enc(xt.pass) },
+                        groups ? { groups: enc(groups) } : {})) }
             ];
         }
         if (epg === url) epg = '';
         return [
             { id: 'own', own: true, kind: 'tv', name, m3u: url, groups, epg, key: url + '|' + groups },
-            { id: 'own-vod', own: true, kind: 'vod', name: name + ' · VOD', url: VodSources.makeUrl('m3u', url, {}) }
+            { id: 'own-vod', own: true, kind: 'vod', name: name + ' · VOD', url: VodSources.makeUrl('m3u', url, groups ? { groups: enc(groups) } : {}) }
         ];
     }
 

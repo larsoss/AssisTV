@@ -17,11 +17,12 @@
  */
 VodSources.register('xtream', {
     meta: {
-        name: 'Xtream Codes (movies and series)', version: '1.1.0', author: 'AssisTV', api: 1,
+        name: 'Xtream Codes (movies and series)', version: '1.2.0', author: 'AssisTV', api: 1,
         settings: [
             { key: 'url', label: 'Server, e.g. http://provider.example:8080', required: true },
             { key: 'username', label: 'User name', required: true },
-            { key: 'password', label: 'Password', type: 'password', required: true }
+            { key: 'password', label: 'Password', type: 'password', required: true },
+            { key: 'groups', label: 'Only categories with (e.g. NL, F1) — optional' }
         ]
     },
     create(url, params) {
@@ -29,6 +30,21 @@ VodSources.register('xtream', {
         const base = String(url || '').trim().replace(/\/+$/, '').replace(/\/(player_api|get)\.php.*$/i, '');
         const user = dec(params.username);
         const pass = dec(params.password);
+        // Only groups/categories containing one of these whole words ("NL, F1"): "NL" matches "NL | NETFLIX",
+        // not "FINLAND". Empty — everything.
+        function groupFilter(groups) {
+            const words = String(groups || '').split(',').map(w => w.trim()).filter(Boolean);
+            if (!words.length) return null;
+            const word = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            let res;
+            try {
+                res = words.map(w => new RegExp('(^|[^\\p{L}\\p{N}])' + word(w) + '($|[^\\p{L}\\p{N}])', 'iu'));
+            } catch (e) {
+                res = words.map(w => new RegExp('(^|[^a-z0-9\\u00c0-\\u024f\\u0400-\\u04ff])' + word(w) + '($|[^a-z0-9\\u00c0-\\u024f\\u0400-\\u04ff])', 'i'));
+            }
+            return g => res.some(r => r.test(String(g || '')));
+        }
+        const keepGroup = groupFilter(dec(params.groups));
         const ROWS = 40;
         const LIST_TTL = 6 * 3600 * 1000;
         const WAIT_MS = 25000;
@@ -139,25 +155,34 @@ VodSources.register('xtream', {
             .replace(/[^a-z0-9а-яё]+/g, ' ').trim();
         const rating = v => { const n = Number(v); return n > 0 ? Math.round(n * 10) / 10 : null; };
 
+        /** Category ids allowed by the groups filter (null — all). */
+        async function allowed(kind) {
+            if (!keepGroup) return null;
+            return new Set((await categories(kind)).map(c => c.id));
+        }
+
         function movies() {
-            return cached('vod', LIST_TTL, () => apiList('get_vod_streams', m => {
+            return cached('vod', LIST_TTL, async () => { const ok = await allowed('movie'); return apiList('get_vod_streams', m => {
+                if (ok && !ok.has(String(m.category_id || ''))) return null;
                 const t = cleanTitle(m.name, m.year || m.releaseDate || m.release_date);
                 return { id: 'm' + m.stream_id, sid: String(m.stream_id), t: t.title, y: t.year, p: m.stream_icon || null,
                     c: String(m.category_id || ''), ext: m.container_extension || 'mp4', r: rating(m.rating), add: Number(m.added) || 0 };
-            }));
+            }); });
         }
         function series() {
-            return cached('series', LIST_TTL, () => apiList('get_series', s => {
+            return cached('series', LIST_TTL, async () => { const ok = await allowed('series'); return apiList('get_series', s => {
+                if (ok && !ok.has(String(s.category_id || ''))) return null;
                 const t = cleanTitle(s.name, s.year || s.releaseDate || s.release_date);
                 // plot only in details (get_series_info): kept here for 100 000 series it costs tens of MB
                 return { id: 's' + s.series_id, sid: String(s.series_id), t: t.title, y: t.year, p: s.cover || null,
                     c: String(s.category_id || ''), r: rating(s.rating), add: Number(s.last_modified) || 0 };
-            }));
+            }); });
         }
         function categories(kind) {
             return cached('cat-' + kind, LIST_TTL, async () =>
                 arr(await api(kind === 'movie' ? 'get_vod_categories' : 'get_series_categories'))
-                    .map(c => ({ id: String(c.category_id), name: String(c.category_name || '') })));
+                    .map(c => ({ id: String(c.category_id), name: String(c.category_name || '') }))
+                    .filter(c => !keepGroup || keepGroup(c.name)));
         }
 
         const movieItem = m => ({ type: 'stream', fid: m.id, title: m.t, year: m.y || null, poster: m.p, request: { id: m.id } });

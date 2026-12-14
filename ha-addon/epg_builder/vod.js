@@ -443,7 +443,27 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         return Object.assign(out, await meta({ title: i.title, year: i.year, kind, description: out.description }));
     }
 
-    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, MIN_SCORE, STRONG_SCORE };
+    /**
+     * Обзор каталога для карточки «как Netflix» (card/assistv-vod-card.js):
+     *   без request — строки каталога источника: {src, rows: [{title, request}]};
+     *   с request  — одна страница строки: {src, items: [itemPublic…], count, next} (постеры — из кеша /local).
+     */
+    async function browse({ src, request, limit = 30 } = {}) {
+        const c = await source(src || undefined);
+        const type = VodSources.parseUrl(c.url).type;
+        if (!request) {
+            const rows = ((c.root && c.root.categories) || []).map(x => ({ title: x.title, request: x.request }));
+            return { src: type, rows };
+        }
+        const page = await c.client.page(request);
+        const list = (page && page.items) || [];
+        const items = await Promise.all(list.slice(0, Math.min(Number(limit) || 30, 60)).map(async i =>
+            itemPublic(i, await poster(VodSources.makeId(type, i.fid), i.poster), null, type)));
+        prunePosters();
+        return { src: type, items, count: (page && page.count) || items.length, next: (page && page.nextRequest) || null };
+    }
+
+    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, browse, MIN_SCORE, STRONG_SCORE };
 }
 
 module.exports = { createVod, parseQuery, parseQuality, cleanTitle, stem };

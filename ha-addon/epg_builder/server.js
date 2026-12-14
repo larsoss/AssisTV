@@ -142,13 +142,15 @@ function playlistEntries(p, i, name) {
             { id: i, name, url: `${xt.server}/player_api.php?${q}&action=get_live_streams`, kind: 'tv', type, xtream: xt, groups,
                 epgAuto: `${xt.server}/xmltv.php?${q}` },
             { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type,
-                url: VodSources.makeUrl('xtream', xt.server, { username: encodeURIComponent(xt.user), password: encodeURIComponent(xt.pass) }) }
+                url: VodSources.makeUrl('xtream', xt.server, Object.assign({ username: encodeURIComponent(xt.user), password: encodeURIComponent(xt.pass) },
+                    groups ? { groups: encodeURIComponent(groups) } : {})) }
         ];
     }
     if (type === 'm3u') {
         return [
             { id: i, name, url, kind: 'tv', type, groups },
-            { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type, url: VodSources.makeUrl('m3u', url, {}) }
+            { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type,
+                url: VodSources.makeUrl('m3u', url, groups ? { groups: encodeURIComponent(groups) } : {}) }
         ];
     }
     return [{ id: i, name, url, kind: isSourceUrl(url) ? 'vod' : 'tv' }];
@@ -1089,7 +1091,7 @@ function publishAssistSensor() {
 
 const CARD_ANSWER_TOPIC = 'iptv/card/answer';
 const CARD_ASK_TOPIC = 'iptv/card/ask';
-const CARD_ASK_COMMON = new Set(['iptv/request', 'iptv/card/request', 'iptv/vod/search', 'iptv/vod/details']);
+const CARD_ASK_COMMON = new Set(['iptv/request', 'iptv/card/request', 'iptv/vod/search', 'iptv/vod/details', 'iptv/vod/browse']);
 const CARD_ASK_TV = new Set(['set_channel', 'command', 'set_playlist', 'tv/power_on', 'tv/launch']);
 
 /**
@@ -1119,7 +1121,7 @@ async function startMqtt() {
         log(`MQTT: подключён к ${mqttLogin.url}`);
         client.subscribe(['iptv/+/channels', 'iptv/+/availability', 'iptv/+/tv/power_on', 'iptv/+/tv/launch', 'iptv/+/tv/power_off',
             'iptv/+/set_channel/result', 'iptv/+/vod/play/result', 'iptv/+/command/result', 'iptv/+/state',
-            'iptv/request', 'iptv/card/request', 'iptv/vod/search', 'iptv/vod/details', CARD_ASK_TOPIC]);
+            'iptv/request', 'iptv/card/request', 'iptv/vod/search', 'iptv/vod/details', 'iptv/vod/browse', CARD_ASK_TOPIC]);
         clearOldPlayerTopics();
         publishAssistSensor();
         Object.values(tvs).forEach(publishTvConfig);
@@ -1143,7 +1145,7 @@ async function startMqtt() {
             handleRequest(msg, topic + '/result');
             return;
         }
-        if (topic === 'iptv/vod/search' || topic === 'iptv/vod/details') {
+        if (topic === 'iptv/vod/search' || topic === 'iptv/vod/details' || topic === 'iptv/vod/browse') {
             if (!packet.retain && text) handleVodTopic(topic.split('/')[2], text);
             return;
         }
@@ -2635,7 +2637,9 @@ async function handleVodTopic(kind, text) {
     try {
         const body = kind === 'search'
             ? await vod.search(msg.query || '', { limit: msg.limit || 24, src: msg.src || undefined })
-            : { item: await vod.details(msg.id != null && msg.id !== '' ? msg.id : msg.fid) };
+            : kind === 'browse'
+                ? await vod.browse({ src: msg.src || undefined, request: msg.request || null, limit: msg.limit })
+                : { item: await vod.details(msg.id != null && msg.id !== '' ? msg.id : msg.fid) };
         cardReply(msg, topic, Object.assign({ request_id: msg.request_id, ok: true }, body));
     } catch (err) {
         cardReply(msg, topic, { request_id: msg.request_id, ok: false, error: err.message });

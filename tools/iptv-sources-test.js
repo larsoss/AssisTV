@@ -126,6 +126,16 @@ const srv = http.createServer((req, res) => {
         const e1 = await x.details(d.episodes[0]);
         check(e1.streams[0].url === `http://127.0.0.1:${port}/series/lars/p%3Ba%5Dss/700.mp4`, 'xtream episode url ' + e1.streams[0].url);
 
+        // category filter (groups): whole words, movies and series
+        const xg = sandbox.client(VodSources.makeUrl('xtream', `http://127.0.0.1:${port}`, { username: encodeURIComponent(USER), password: encodeURIComponent(PASS), groups: encodeURIComponent('drama') }), 'xtream');
+        const xgr = await xg.root();
+        check(xgr.categories.map(c => c.title).join('|') === 'New movies|New series|Drama|Drama series', 'xtream groups: only matching categories ' + JSON.stringify(xgr.categories.map(c => c.title)));
+        p = await xg.page({ kind: 'movie', page: 1 });
+        check(p.count === 1 && p.items[0].title === 'Oppenheimer', 'xtream groups: only movies of those categories');
+        const mg = sandbox.client(VodSources.makeUrl('m3u', `http://127.0.0.1:${port}/list.m3u`, { groups: encodeURIComponent('Drama') }), 'm3u');
+        p = await mg.page({ page: 1 });
+        check(p.items.map(i => i.title).sort().join('|') === 'Breaking Bad|Oppenheimer', 'm3u groups: only Drama groups ' + JSON.stringify(p.items.map(i => i.title)));
+
         const wrong = sandbox.client(VodSources.makeUrl('xtream', `http://127.0.0.1:${port}`, { username: 'lars', password: 'nope' }), 'xtream');
         let err = '';
         try { await wrong.page({ kind: 'movie', page: 1 }); } catch (e) { err = e.message; }

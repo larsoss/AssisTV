@@ -1,7 +1,7 @@
 configuration:
   playlists:
     name: Playlists
-    description: "Playlists. Pick a type: m3u — paste the M3U link; xtream (Xtream Codes / Xtream API) — server address (http://host:port), user name and password. Both give channels and also movies and series. Without a type: channels only, as before."
+    description: "Playlists. Pick a type: m3u — paste the M3U link; xtream (Xtream Codes / Xtream API) — server address (http://host:port), user name and password. Both give channels and also movies and series. Without a type: channels only, as before. Optional groups: only groups containing these whole words, e.g. NL, NEDERLAND. A TV can also hand over its own playlist (entered on the TV or by phone) after pairing."
   epg_urls:
     name: TV guide sources (XMLTV)
     description: One or more .xml or .xml.gz links. On conflicts the upper one wins.

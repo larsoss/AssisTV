@@ -63,9 +63,30 @@ function applySettings() {
 /** Свой плейлист (без HA) — каналы и фильмы, которые телевизор берёт у провайдера сам. */
 const ownPlaylists = () => OwnPlaylist.playlists(CONFIG.own);
 
-/** Плейлисты аддона, затем свой. */
+/**
+ * Плейлисты аддона, затем свой. Свой плейлист, переданный этим телевизором аддону (shared_from — наш tv_id):
+ * собран аддоном — берём его версию (каналы и программа готовы, голос и карточка HA знают те же каналы), а
+ * свою локальную копию убираем; ещё не собран — наоборот, играет своя копия.
+ */
 function setPlaylists(fromAddon) {
-    CONFIG.playlists = (Array.isArray(fromAddon) ? fromAddon : []).concat(ownPlaylists());
+    const list = Array.isArray(fromAddon) ? fromAddon : [];
+    const me = addonReg && !addonReg.standalone ? addonReg.tv_id : null;
+    const mine = me ? list.filter(p => p.shared_from === me) : [];
+    const ready = mine.some(p => p.kind === 'tv' && p.ready);
+    const own = ownPlaylists();
+    CONFIG.playlists = ready && own.length ? list : list.filter(p => !mine.includes(p)).concat(own);
+}
+
+/** Свой плейлист → аддону (после привязки и после каждого изменения в Настройках). */
+function shareOwnPlaylist() {
+    if (!addonReg || addonReg.standalone || !String(CONFIG.addonUrl || '').trim()) return;
+    const own = OwnPlaylist.playlists(CONFIG.own).length ? CONFIG.own : null;
+    const sig = JSON.stringify(own);
+    if (shareOwnPlaylist.last === sig) return;
+    AddonClient.shareOwnPlaylist(CONFIG.addonUrl, own).then(r => {
+        shareOwnPlaylist.last = sig;
+        if (r && r.changed) console.log('[own] shared with the add-on: it rebuilds the playlists');
+    }, err => console.warn('[own] share failed', err && err.message));
 }
 
 function applyRegistration(reg) {
@@ -75,6 +96,7 @@ function applyRegistration(reg) {
     CONFIG.tv = reg.standalone ? null : { tv_id: reg.tv_id, name: reg.name, area: reg.area };
     Parental.configure(reg.parental);
     applySettings();
+    shareOwnPlaylist();
 }
 
 /** Тип источника фильмов у плейлиста: новый аддон присылает src, старый — адрес с типом. */

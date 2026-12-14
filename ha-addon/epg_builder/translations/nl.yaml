@@ -1,7 +1,7 @@
 configuration:
   playlists:
     name: Afspeellijsten
-    description: "Afspeellijsten. Kies een type: m3u — plak de M3U-link; xtream (Xtream Codes / Xtream API) — serveradres (http://host:poort), gebruikersnaam en wachtwoord. Beide geven zenders én films en series. Zonder type: alleen zenders, zoals voorheen."
+    description: "Afspeellijsten. Kies een type: m3u — plak de M3U-link; xtream (Xtream Codes / Xtream API) — serveradres (http://host:poort), gebruikersnaam en wachtwoord. Beide geven zenders én films en series. Zonder type: alleen zenders, zoals voorheen. Optioneel groups: alleen groepen met deze hele woorden, bv. NL, NEDERLAND. Een tv kan na het koppelen ook zijn eigen afspeellijst (ingevuld op de tv of via de telefoon) doorgeven."
   epg_urls:
     name: Bronnen tv-gids (XMLTV)
     description: Eén of meer .xml- of .xml.gz-links. Bij conflicten wint de bovenste.

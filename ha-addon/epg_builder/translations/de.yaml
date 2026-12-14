@@ -1,7 +1,7 @@
 configuration:
   playlists:
     name: Playlists
-    description: "Playlists. Typ wählen: m3u — M3U-Link einfügen; xtream (Xtream Codes / Xtream API) — Serveradresse (http://host:port), Benutzername und Passwort. Beide liefern Sender sowie Filme und Serien. Ohne Typ: nur Sender, wie bisher."
+    description: "Playlists. Typ wählen: m3u — M3U-Link einfügen; xtream (Xtream Codes / Xtream API) — Serveradresse (http://host:port), Benutzername und Passwort. Beide liefern Sender sowie Filme und Serien. Ohne Typ: nur Sender, wie bisher. Optional groups: nur Gruppen mit diesen ganzen Wörtern, z. B. DE, AT. Ein Fernseher kann nach dem Koppeln auch seine eigene Playlist (am TV oder per Handy eingegeben) übergeben."
   epg_urls:
     name: Quellen des Programmführers (XMLTV)
     description: Ein oder mehrere Links auf .xml oder .xml.gz. Bei Konflikten gewinnt der obere.

@@ -327,7 +327,20 @@ const AddonClient = (() => {
         writeCache(REG_KEY, cached);
     }
 
-    return { register, fetchPlaylists, loadVodSources, loadTvPlaylist, loadArchiveGuide, loadProgrammeInfo, loadVodMeta, loadVodReviews, checkPin, cacheParental, base, authHeaders,
+    /**
+     * Свой плейлист телевизора (js/own-playlist.js) → аддону: голос, карточка HA и фильмы из HA работают и
+     * с ним. own: {type, name, url, user, pass, epg, groups} или null — убрать. Аддон пересобирает плейлисты,
+     * только если что-то поменялось.
+     */
+    function shareOwnPlaylist(addonUrl, own) {
+        const u = base(addonUrl);
+        if (!u) return Promise.resolve(null);
+        return request(u + '/own-playlist', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ own: own || null })
+        });
+    }
+
+    return { register, fetchPlaylists, shareOwnPlaylist, loadVodSources, loadTvPlaylist, loadArchiveGuide, loadProgrammeInfo, loadVodMeta, loadVodReviews, checkPin, cacheParental, base, authHeaders,
         offlineSource, vodCall, setAddonUrl };
 })();
 

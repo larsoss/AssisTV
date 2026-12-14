@@ -46,6 +46,8 @@ function requireShared(name) {
 const { normalizeChannelName } = requireShared('channel-name.js');
 const { parseM3U } = requireShared('m3u-parser.js');
 const { createXmltvParser } = requireShared('xmltv-parser.js');
+// xtreamFromUrl, arrayScanner, groupFilter — те же, что у телевизора для своего плейлиста
+const { OwnPlaylist } = requireShared('own-playlist.js');
 
 const FETCH_HEADERS = { 'User-Agent': 'Mozilla/5.0 (SMART-TV; Tizen) epg-builder' };
 
@@ -63,11 +65,11 @@ async function fetchText(url) {
 }
 
 /** Потоково качает и разбирает XMLTV: в памяти одновременно только текущий кусок текста. */
-async function parseXmltvSource(url, { from, to, mapTitle, mapInfo }) {
+async function parseXmltvSource(url, { from, to, mapTitle, mapInfo, keepChannel }) {
     const res = await fetch(url, { headers: FETCH_HEADERS });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
 
-    const parser = createXmltvParser({ from, to, mapTitle, mapInfo, trackLastStop: true, compact: true });
+    const parser = createXmltvParser({ from, to, mapTitle, mapInfo, trackLastStop: true, compact: true, keepChannel });
     let stream = Readable.fromWeb(res.body);
 
     // gzip определяем по сигнатуре 1f 8b, а не по расширению: некоторые источники отдают .gz без
@@ -256,7 +258,10 @@ async function loadEpg(opts) {
             const url = opts.epgUrls[i];
             const ts = Date.now();
             log(`epg[${i}]: загрузка ${url}`);
-            const parsed = await parseXmltvSource(url, { from: archiveFrom, to: guideTo, mapTitle: intern, mapInfo });
+            // xmltv.php провайдера (опция не задана — добавлен сам, см. server.js) — программа всех его десятков
+            // тысяч каналов: берём только каналы собранных плейлистов
+            const keepChannel = opts.keepChannelFor && opts.keepChannelFor.has(url) ? opts.keepChannel : undefined;
+            const parsed = await parseXmltvSource(url, { from: archiveFrom, to: guideTo, mapTitle: intern, mapInfo, keepChannel });
             // id разных источников могут пересекаться — у всех, кроме первого, делаем префикс
             const prefix = i === 0 ? '' : `s${i}:`;
             let n = 0;
@@ -298,13 +303,81 @@ async function loadEpg(opts) {
     return { from, to, archiveFrom, guideTo, loadedAt: new Date().toISOString(), epgChannels, epgProgrammes, lastStop, byNorm, infoFile };
 }
 
+/** Текст ответа кусками (без одной огромной строки: m3u_plus провайдера бывает в сотни МБ). */
+async function readChunks(res, onChunk) {
+    const dec = new TextDecoder('utf-8');
+    for await (const chunk of Readable.fromWeb(res.body)) onChunk(dec.decode(chunk, { stream: true }));
+    onChunk(dec.decode());
+}
+
+/**
+ * Каналы M3U построчно: в памяти только каналы, фильмы и серии отбрасываются (isVodUrl в m3u-parser).
+ * keep(group) — фильтр групп плейлиста.
+ */
+async function fetchM3uChannels(url, keep) {
+    const res = await fetch(url, { headers: FETCH_HEADERS });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    const channels = [];
+    let pending = [];
+    let rest = '';
+    const flush = () => {
+        parseM3U('#EXTM3U\n' + pending.join('\n')).forEach(ch => { if (keep(ch.group)) channels.push(ch); });
+        pending = [];
+    };
+    await readChunks(res, chunk => {
+        const lines = (rest + chunk).split(/\r?\n/);
+        rest = lines.pop();
+        for (const line of lines) {
+            if (/^#EXTM3U/i.test(line)) continue;
+            pending.push(line);
+            if (pending.length >= 2000 && line && line.charAt(0) !== '#') flush();
+        }
+    });
+    if (rest) pending.push(rest);
+    if (pending.length) flush();
+    return channels;
+}
+
+/** Живые каналы Xtream через player_api.php (get_live_streams — только live), потоково. */
+async function fetchXtreamChannels(xt, keep) {
+    const enc = encodeURIComponent;
+    const api = action => `${xt.server}/player_api.php?username=${enc(xt.user)}&password=${enc(xt.pass)}&action=${action}`;
+    const catsRes = await fetch(api('get_live_categories'), { headers: FETCH_HEADERS });
+    if (!catsRes.ok) throw new Error(`Xtream: HTTP ${catsRes.status}`);
+    const catList = await catsRes.json();
+    if (catList && catList.user_info && catList.user_info.auth === 0) throw new Error('Xtream: логин не принят');
+    const cats = {};
+    (Array.isArray(catList) ? catList : []).forEach(c => { cats[String(c.category_id)] = String(c.category_name || ''); });
+    const res = await fetch(api('get_live_streams'), { headers: FETCH_HEADERS });
+    if (!res.ok) throw new Error(`Xtream: HTTP ${res.status}`);
+    const channels = [];
+    const scan = OwnPlaylist.arrayScanner(st => {
+        const group = cats[String(st.category_id)] || '';
+        if (!keep(group)) return;
+        channels.push({
+            id: st.epg_channel_id || null,
+            name: String(st.name || '').trim(),
+            logo: st.stream_icon || null,
+            group: group || null,
+            url: `${xt.server}/live/${enc(xt.user)}/${enc(xt.pass)}/${st.stream_id}.m3u8`,
+            catchup: null,
+            num: Number(st.num) || 0
+        });
+    });
+    await readChunks(res, scan);
+    channels.sort((a, b) => a.num - b.num);
+    channels.forEach(c => { delete c.num; });
+    return channels;
+}
+
 /** Качает и разбирает M3U. [{pl, channels} | {pl, error}] — сломанный плейлист не мешает остальным. */
 async function loadM3uPlaylists(playlists, log) {
     const loaded = [];
     for (const pl of playlists) {
         try {
             log(`плейлист ${pl.id} «${pl.name}»: загрузка`);
-            const channels = parseM3U(await fetchText(pl.url));
+            const keep = OwnPlaylist.groupFilter(pl.groups || '');
+            const channels = pl.xtream ? await fetchXtreamChannels(pl.xtream, keep) : await fetchM3uChannels(pl.url, keep);
             if (!channels.length) throw new Error('плейлист пустой или не разобрался');
             log(`плейлист ${pl.id} «${pl.name}»: ${channels.length} каналов`);
             loaded.push({ pl, channels });
@@ -386,7 +459,17 @@ async function buildPlaylists(opts) {
     if (!loaded.some(l => l.channels)) {
         return { results: loaded.map(l => ({ id: l.pl.id, error: l.error })), loaded: null, epg: null };
     }
-    const epg = await loadEpg({ ...opts, archiveDays: maxArchiveDays(loaded) });
+    let keepChannel;
+    if (opts.keepChannelFor && opts.keepChannelFor.size) {
+        const ids = new Set();
+        const names = new Set();
+        for (const l of loaded) for (const c of l.channels || []) {
+            if (c.id) ids.add(c.id);
+            names.add(normalizeChannelName(c.name));
+        }
+        keepChannel = (displayNames, id) => ids.has(id) || (displayNames || []).some(n => names.has(normalizeChannelName(n)));
+    }
+    const epg = await loadEpg({ ...opts, keepChannel, archiveDays: maxArchiveDays(loaded) });
     return { results: assemblePlaylists(loaded, epg, opts.manualMap, log, opts.archive), loaded, epg };
 }
 

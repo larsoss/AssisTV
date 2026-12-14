@@ -31,6 +31,8 @@ jobs:
         run: node tools/phone-link-test.js
       - name: IPTV movie sources (M3U, Xtream Codes)
         run: node tools/iptv-sources-test.js
+      - name: Add-on takes over a TV's own playlist (Xtream via API, groups)
+        run: node tools/addon-own-playlist-test.js
       - name: LG webOS phone setup page
         run: node tools/webos/phone-setup-test.js
       - name: LG webOS package
@@ -46,7 +48,7 @@ jobs:
           node test/errors-test.js
       - name: Shared files are in sync with the add-on
         run: |
-          for f in channel-name.js m3u-parser.js xmltv-parser.js channel-match.js vod-sources.js i18n.js; do
+          for f in channel-name.js m3u-parser.js xmltv-parser.js channel-match.js vod-sources.js i18n.js own-playlist.js vod-sources/m3u.js vod-sources/xtream.js; do
             cmp js/$f ha-addon/epg_builder/shared/$f
           done
           for f in lang/*.js; do cmp $f ha-addon/epg_builder/shared/$f; done

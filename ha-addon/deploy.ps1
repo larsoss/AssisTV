@@ -25,7 +25,7 @@ $shared = Join-Path $addon 'shared'
 $slug = 'local_epg_builder'
 
 New-Item -ItemType Directory -Force $shared | Out-Null
-$sharedFiles = 'channel-name.js', 'm3u-parser.js', 'xmltv-parser.js', 'channel-match.js', 'vod-sources.js', 'i18n.js'
+$sharedFiles = 'channel-name.js', 'm3u-parser.js', 'xmltv-parser.js', 'channel-match.js', 'vod-sources.js', 'i18n.js', 'own-playlist.js'
 foreach ($f in $sharedFiles) {
     Copy-Item (Join-Path $root "js\$f") (Join-Path $shared $f) -Force
 }

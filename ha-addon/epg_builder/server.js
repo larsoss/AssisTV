@@ -55,6 +55,7 @@ const { attachMqttProxy } = require('./mqtt-proxy');
 const phoneLink = require('./phone-link');
 const { I18n } = requireShared('i18n.js');
 const { VodSources } = requireShared('vod-sources.js');
+const { OwnPlaylist } = requireShared('own-playlist.js');
 const ChannelMatch = requireShared('channel-match.js');
 ['ru', 'en', 'uk', 'de'].forEach(code => I18n.add(code, requireShared('lang/' + code + '.js')));
 const tr = (key, params) => I18n.t(key, params);
@@ -118,28 +119,61 @@ const AUTO_VOD_BASE = 1000;
  * кладутся закодированными (encodeURIComponent): ';' и ']' в пароле сломали бы разбор тип::[k:v]url.
  */
 function playlistEntries(p, i, name) {
-    const type = String(p.type || '').toLowerCase();
+    let type = String(p.type || '').toLowerCase();
     const url = String(p.url || '').trim();
     if (!url) return [];
+    const groups = String(p.groups || '').trim();
+    let xt = null;
     if (type === 'xtream') {
-        const server = url.replace(/\/+$/, '').replace(/\/(player_api|get)\.php.*$/i, '');
         const user = String(p.username || '').trim();
         const pass = String(p.password || '');
         if (!user || !pass) return [];
-        const live = `${server}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=m3u8`;
+        xt = { server: url.replace(/\/+$/, '').replace(/\/(player_api|get|xmltv)\.php.*$/i, ''), user, pass };
+    } else if (type === 'm3u') {
+        // ссылка Xtream (get.php?username=…&password=…) — m3u_plus со всеми фильмами и сериями (сотни МБ):
+        // каналы берём через player_api, фильмы — источником xtream
+        xt = OwnPlaylist.xtreamFromUrl(url);
+        if (xt) type = 'xtream';
+    }
+    if (xt) {
+        const q = `username=${encodeURIComponent(xt.user)}&password=${encodeURIComponent(xt.pass)}`;
         return [
-            { id: i, name, url: live, kind: 'tv', type },
+            // url — только «кто это» (кеш сборки, статус); каналы качает build.js по xtream
+            { id: i, name, url: `${xt.server}/player_api.php?${q}&action=get_live_streams`, kind: 'tv', type, xtream: xt, groups,
+                epgAuto: `${xt.server}/xmltv.php?${q}` },
             { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type,
-                url: VodSources.makeUrl('xtream', server, { username: encodeURIComponent(user), password: encodeURIComponent(pass) }) }
+                url: VodSources.makeUrl('xtream', xt.server, { username: encodeURIComponent(xt.user), password: encodeURIComponent(xt.pass) }) }
         ];
     }
     if (type === 'm3u') {
         return [
-            { id: i, name, url, kind: 'tv', type },
+            { id: i, name, url, kind: 'tv', type, groups },
             { id: AUTO_VOD_BASE + i, name: name + ' · VOD', kind: 'vod', auto: true, type, url: VodSources.makeUrl('m3u', url, {}) }
         ];
     }
     return [{ id: i, name, url, kind: isSourceUrl(url) ? 'vod' : 'tv' }];
+}
+
+// ── Свой плейлист телевизора (введён на TV или с телефона), переданный аддону: POST /own-playlist ──
+const TV_OWN_FILE = path.join(DATA_DIR, 'tv-own-playlists.json');
+const TV_OWN_BASE = 500;   // id таких плейлистов (их фильмы — AUTO_VOD_BASE + id)
+
+function readTvOwn() { return readJson(TV_OWN_FILE) || {}; }
+
+/** Плейлисты телевизоров → записи как из опций (type m3u / xtream), с отметкой shared_from: tv_id. */
+function tvOwnPlaylists(taken) {
+    const own = readTvOwn();
+    const out = [];
+    Object.keys(own).sort().forEach((tvId, k) => {
+        const o = own[tvId];
+        if (!o || !o.url) return;
+        let name = String(o.name || '').trim() || 'TV';
+        if (taken.has(name)) name += ` (${(tvs[tvId] && tvs[tvId].name) || tvId})`;
+        taken.add(name);
+        playlistEntries({ type: o.type, url: o.url, username: o.user, password: o.pass, groups: o.groups }, TV_OWN_BASE + k, name)
+            .forEach(e => { e.shared_from = tvId; if (e.kind === 'tv' && o.epg && !/\/get\.php\?/i.test(o.epg) && o.epg !== o.url) e.epgAuto = o.epg; out.push(e); });
+    });
+    return out;
 }
 
 function parsePlaylists(list) {
@@ -155,6 +189,8 @@ function parsePlaylists(list) {
         const name = String(item.name || '').trim() || tr('page.playlistN', { n: i + 1 });
         playlistEntries(item, i, name).forEach(e => out.push(e));
     });
+    const taken = new Set(out.filter(p => p.kind === 'tv').map(p => p.name));
+    tvOwnPlaylists(taken).forEach(e => out.push(e));
     return out;
 }
 
@@ -163,9 +199,17 @@ function readOptions() {
     // manual_map в интерфейсе HA — строки "Имя в плейлисте = epgId или имя в EPG";
     // привязки со страницы аддона важнее строк из настроек
     const manualMap = Object.assign(optionsManualMap(), readMapping());
+    const playlists = parsePlaylists(o.playlists);
+    // xmltv.php провайдера Xtream — сам, после источников из опций; программа только каналов плейлистов (build.js)
+    const epgUrls = (o.epg_urls || []).slice();
+    const keepChannelFor = new Set();
+    playlists.forEach(p => {
+        if (p.kind === 'tv' && p.epgAuto && !epgUrls.includes(p.epgAuto)) { epgUrls.push(p.epgAuto); keepChannelFor.add(p.epgAuto); }
+    });
     return {
-        playlists: parsePlaylists(o.playlists),
-        epgUrls: o.epg_urls || [],
+        playlists,
+        epgUrls,
+        keepChannelFor,
         pastHours: o.past_hours ?? 3,
         futureHours: o.future_hours ?? 36,
         refreshHours: o.refresh_hours ?? 6,
@@ -219,7 +263,8 @@ function publicPlaylists({ withUrl } = {}) {
     return playlistIndex.map(p => (p.kind === 'vod'
         ? Object.assign({ id: p.id, name: p.name, kind: p.kind, src: (VodSources.parseUrl(p.url) || {}).type || 'portal' },
             withUrl ? { url: p.url } : {})
-        : Object.assign({ id: p.id, name: p.name, kind: p.kind, ready: !!bundles[p.id] }, playlistFailed(p.id) ? { failed: true } : {})));
+        : Object.assign({ id: p.id, name: p.name, kind: p.kind, ready: !!bundles[p.id] }, playlistFailed(p.id) ? { failed: true } : {}))
+    ).map((o, i) => (playlistIndex[i].shared_from ? Object.assign(o, { shared_from: playlistIndex[i].shared_from }) : o));
 }
 
 /** Плейлист не собрался и прежней сборки нет. Телевизору — только признак: в тексте ошибки бывает ссылка с токеном. */
@@ -234,6 +279,7 @@ let m3uCache = null;      // [{pl, channels} | {pl, error}]
 let epgCache = null;      // build.js loadEpg()
 let epgCacheTruncated = false;   // в памяти урезанный EPG (см. rebuild) — плейлисты из него не пересобираем
 let rematchPending = false;
+let rebuildPending = false;   // свой плейлист TV пришёл во время сборки — собрать ещё раз после неё
 
 /** Результаты сборки → файлы, память и status.playlists. */
 function applyResults(results) {
@@ -280,6 +326,7 @@ function finishBuild() {
     publishPlaylistsChanged();
     fs.writeFileSync(STATUS_FILE, JSON.stringify(status, null, 2));
     building = false;
+    if (rebuildPending) { rebuildPending = false; rematchPending = false; rebuild(); return; }
     if (rematchPending) { rematchPending = false; rematch(); }
 }
 
@@ -3016,6 +3063,29 @@ const server = http.createServer(async (req, res) => {
                 playlists: publicPlaylists({ withUrl: !body.pairing }),
                 parental: parental.forTv(t.adult_mode, allGroups())
             }));
+        }
+        // свой плейлист телевизора → аддон (голос, карточка HA, фильмы из HA); null — убрать
+        if (url === '/own-playlist' && req.method === 'POST') {
+            const t = tvFromRequest(req);
+            if (!t) return sendJson(res, 401, { error: 'unauthorized', message: tr('pair.needed') });
+            let body;
+            try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) { return sendJson(res, 400, { error: 'bad_json' }); }
+            const o = body && body.own;
+            const clean = o && (o.type === 'm3u' || o.type === 'xtream') && /^https?:\/\//i.test(String(o.url || '')) ? {
+                type: o.type, name: String(o.name || '').slice(0, 100), url: String(o.url).slice(0, 2000),
+                user: String(o.user || '').slice(0, 200), pass: String(o.pass || '').slice(0, 200),
+                epg: String(o.epg || '').slice(0, 2000), groups: String(o.groups || '').slice(0, 300)
+            } : null;
+            const all = readTvOwn();
+            const before = JSON.stringify(all[t.tv_id] || null);
+            if (clean) all[t.tv_id] = clean; else delete all[t.tv_id];
+            const changed = before !== JSON.stringify(clean);
+            if (changed) {
+                writeAtomic(TV_OWN_FILE, JSON.stringify(all));
+                log(`TV ${t.tv_id}: свой плейлист ${clean ? '«' + clean.name + '» (' + clean.type + ')' : 'убран'}`);
+                if (building) rebuildPending = true; else rebuild();
+            }
+            return sendJson(res, 200, { ok: true, changed });
         }
         // PIN с пульта телевизора; перебор — 5 попыток, потом минута паузы (parental.js)
         if (url === '/parental/check' && req.method === 'POST') {

@@ -406,6 +406,7 @@
         'page.tvName': 'Назва (пристрій у HA: «IPTV …»)',
         'page.remote': 'remote — увімкнення TV (інтеграція Samsung Smart TV)',
         'page.mediaPlayer': 'media_player — вимкнення TV',
+        'page.powerOn': 'Увімкнення — скрипт або кнопка (напр. Wake-on-LAN); порожньо: media_player.turn_on',
         'page.notSelected': 'не вибрано',
         'page.adultMode': 'Захищені групи на цьому TV',
         'page.adultLock': 'показувати із замком (PIN)',

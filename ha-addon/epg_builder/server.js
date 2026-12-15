@@ -597,7 +597,7 @@ function topicsFor(id) {
 function tvPublic(t) {
     return {
         tv_id: t.tv_id, name: t.name, model: t.model, ip: t.ip,
-        remote_entity: t.remote_entity || '', media_player: t.media_player || '',
+        remote_entity: t.remote_entity || '', media_player: t.media_player || '', power_on: t.power_on || '',
         adult_mode: t.adult_mode === 'hide' ? 'hide' : 'lock',
         online: !!tvOnline[t.tv_id], paired: !!t.tokenHash, legacy: !!t.legacy,
         registeredAt: t.registeredAt, lastSeen: t.lastSeen, topics: topicsFor(t.tv_id)
@@ -779,7 +779,8 @@ function updateCardData() {
 function tvTarget(id) {
     const t = tvs[id];
     if (!t) throw new Error('unknown tv');
-    return { host: t.ip, remote: t.remote_entity || '', player: t.media_player || '', platform: t.platform === 'webos' ? 'webos' : 'tizen' };
+    return { host: t.ip, remote: t.remote_entity || '', player: t.media_player || '', powerOn: t.power_on || '',
+        platform: t.platform === 'webos' ? 'webos' : 'tizen' };
 }
 
 /** Какое приложение запускать на этом телевизоре. */
@@ -799,7 +800,7 @@ async function haEntities() {
         const pick = domain => states.filter(s => s.entity_id.startsWith(domain + '.'))
             .map(s => ({ id: s.entity_id, name: (s.attributes && s.attributes.friendly_name) || s.entity_id }))
             .sort((a, b) => a.id.localeCompare(b.id));
-        return { remote: pick('remote'), media_player: pick('media_player') };
+        return { remote: pick('remote'), media_player: pick('media_player'), power: pick('script').concat(pick('button')) };
     } catch (e) {
         return null;   // запуск на компьютере или API недоступен — будут текстовые поля
     }
@@ -889,7 +890,18 @@ async function haService(domain, service, data) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 
-/** LG: media_player.turn_on интеграции webOS TV (Wake-on-LAN или своя автоматизация «включить»), ждём 'on'. */
+/**
+ * Eigen "tv aanzetten" van de gebruiker (script of knop, bv. Wake-on-LAN naar het wifi-MAC-adres). Zonder
+ * zo'n trigger doet media_player.turn_on van de webOS-integratie niets — daarom eerst dit, als het is ingesteld.
+ */
+async function runPowerOnEntity(entity) {
+    const domain = entity.split('.')[0];
+    if (domain === 'script') return haService('script', 'turn_on', { entity_id: entity });
+    if (domain === 'button' || domain === 'input_button') return haService(domain, 'press', { entity_id: entity });
+    throw new Error('power_on: ' + entity + ' is geen script of knop');
+}
+
+/** LG: eigen script/knop (power_on) of media_player.turn_on van de webOS-integratie, ждём 'on'. */
 async function webosPowerOn(target) {
     if (!target.player) return { ok: false, error: 'no_media_player' };
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -897,9 +909,14 @@ async function webosPowerOn(target) {
             log(`TV ${target.host}: включён${attempt > 1 ? ' (попытка ' + (attempt - 1) + ')' : ' уже'}`);
             return { ok: true, state: 'on', attempts: attempt - 1 };
         }
-        log(`TV ${target.host}: media_player.turn_on (webOS, попытка ${attempt})`);
-        await haService('media_player', 'turn_on', { entity_id: target.player }).catch(e => log(e.message));
-        for (let i = 0; i < 12; i++) {
+        if (target.powerOn) {
+            log(`TV ${target.host}: ${target.powerOn} (webOS, попытка ${attempt})`);
+            await runPowerOnEntity(target.powerOn).catch(e => log(e.message));
+        } else {
+            log(`TV ${target.host}: media_player.turn_on (webOS, попытка ${attempt})`);
+            await haService('media_player', 'turn_on', { entity_id: target.player }).catch(e => log(e.message));
+        }
+        for (let i = 0; i < 20; i++) {
             await sleep(1000);
             if (await tvPowerState(target) === 'on') {
                 log(`TV ${target.host}: включился (попытка ${attempt})`);
@@ -2816,6 +2833,7 @@ async function renderPage({ ingress, parentalNote, pluginNote } = {}) {
           <label>${esc(tr('page.tvName'))}<input name="name" value="${esc(t.name)}"></label>
           <label>${esc(tr('page.remote'))}${entityField('remote_entity', 'remote', t.remote_entity, tr('page.notSelected'))}</label>
           <label>${esc(tr('page.mediaPlayer'))}${entityField('media_player', 'media_player', t.media_player, tr('page.notSelected'))}</label>
+          <label>${esc(tr('page.powerOn'))}${entityField('power_on', 'power', t.power_on, tr('page.notSelected'))}</label>
           <label>${esc(tr('page.adultMode'))}<select name="adult_mode"${lockAttr}>
             <option value="lock"${t.adult_mode !== 'hide' ? ' selected' : ''}>${esc(tr('page.adultLock'))}</option>
             <option value="hide"${t.adult_mode === 'hide' ? ' selected' : ''}>${esc(tr('page.adultHide'))}</option></select></label>
@@ -3218,7 +3236,7 @@ const server = http.createServer(async (req, res) => {
         if (m && req.method === 'POST' && tvs[m[1]]) {
             const form = new URLSearchParams(await readBody(req));
             const t = tvs[m[1]];
-            for (const k of ['name', 'remote_entity', 'media_player']) {
+            for (const k of ['name', 'remote_entity', 'media_player', 'power_on']) {
                 if (form.has(k)) t[k] = form.get(k).trim();
             }
             // скрыть/показать с замком — тоже родительский контроль: только через панель HA

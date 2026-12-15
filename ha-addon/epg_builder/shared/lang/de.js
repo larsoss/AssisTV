@@ -406,6 +406,7 @@
         'page.tvName': 'Name (Gerät in HA: „IPTV …“)',
         'page.remote': 'remote — schaltet den TV ein (Integration Samsung Smart TV)',
         'page.mediaPlayer': 'media_player — schaltet den TV aus',
+        'page.powerOn': 'Einschalten — Skript oder Taste (z. B. Wake-on-LAN); leer: media_player.turn_on',
         'page.notSelected': 'nicht gewählt',
         'page.adultMode': 'Geschützte Gruppen auf diesem TV',
         'page.adultLock': 'mit Schloss anzeigen (PIN)',

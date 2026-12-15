@@ -30,7 +30,10 @@
             noResults: 'Niets gevonden voor “{q}”.', empty: 'Geen films of series gevonden.', series: 'Serie',
             movie: 'Film', noAddon: 'De AssisTV-add-on antwoordt niet ({error}).', more: 'Meer', close: 'Sluiten',
             min: '{n} min', hours: '{h} u {m} min', results: 'Zoekresultaten', retry: 'Opnieuw',
-            now: 'Nu op tv', subs: 'Ondertitels'
+            now: 'Nu op tv', subs: 'Ondertitels', myList: 'Mijn lijst', favAdd: 'Mijn lijst', favOn: 'In mijn lijst',
+            favAdded: '{title} staat in je lijst', favRemoved: '{title} is uit je lijst gehaald',
+            tvOff: 'De tv staat uit — wordt aangezet…', tvNoPower: 'De tv staat uit en gaat niet aan. Zet hem aan en probeer het opnieuw.',
+            tvNoPlayer: 'De tv is aan, maar AssisTV start niet. Open de app op de tv en probeer het opnieuw.'
         },
         en: {
             title: 'Movies & series', search: 'Search a movie or series…', play: 'Play on TV', info: 'More info',
@@ -40,7 +43,10 @@
             noResults: 'Nothing found for “{q}”.', empty: 'No movies or series found.', series: 'Series',
             movie: 'Movie', noAddon: 'The AssisTV add-on does not answer ({error}).', more: 'More', close: 'Close',
             min: '{n} min', hours: '{h} h {m} min', results: 'Search results', retry: 'Retry',
-            now: 'Now on TV', subs: 'Subtitles'
+            now: 'Now on TV', subs: 'Subtitles', myList: 'My list', favAdd: 'My list', favOn: 'In my list',
+            favAdded: '{title} is in your list', favRemoved: '{title} was removed from your list',
+            tvOff: 'The TV is off — turning it on…', tvNoPower: 'The TV is off and does not turn on. Turn it on and try again.',
+            tvNoPlayer: 'The TV is on, but AssisTV does not start. Open the app on the TV and try again.'
         }
     };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -227,7 +233,8 @@
                 const rows = (r.rows || []).slice(0, Number(this._config.max_rows) || 30);
                 if (!rows.length) { box.innerHTML = `<div class="msg">${esc(this._t('empty'))}</div>`; return; }
                 this._rows = rows.map((row, i) => ({ i, title: row.title, request: row.request, next: row.request, items: [], loading: false }));
-                box.innerHTML = this._rows.map(row => `
+                box.innerHTML = `<section class="row fav" id="favrow" hidden><h3>${esc(this._t('myList'))}</h3>
+                    <div class="scroller" id="scfav"></div></section>` + this._rows.map(row => `
                   <section class="row" data-row="${row.i}">
                     <h3>${esc(rowTitle(row.title))}</h3>
                     <div class="scroller" id="sc${row.i}">${'<div class="tile ghost"></div>'.repeat(8)}</div>
@@ -251,6 +258,7 @@
                     });
                 }), { rootMargin: '1500px 0px' });
                 box.querySelectorAll('.row').forEach(el => this._park.observe(el));
+                this._loadFavs();
             } catch (e) {
                 box.innerHTML = `<div class="msg">${esc(this._t('noAddon', { error: e.message }))}
                   <button class="pill small" data-retry="1">${esc(this._t('retry'))}</button></div>`;
@@ -277,6 +285,55 @@
             } finally {
                 row.loading = false;
             }
+        }
+
+        // ───────── favorieten (favorites.js van de add-on; dezelfde lijst als "Favorieten" op de tv) ─────────
+
+        async _loadFavs() {
+            try {
+                const r = await this._rpc('iptv/request', { action: 'favorites' }, 20000);
+                if (r && r.ok) this._setFavs(r.items || []);
+            } catch (e) { /* lijst is optioneel */ }
+        }
+
+        _favOf(x) {
+            return { id: x.id || ((x.src || 'portal') + ':' + x.fid), title: x.title, year: x.year || null, kind: x.kind || 'movie',
+                poster: x.posterLocal || x.poster || null };
+        }
+
+        _setFavs(items) {
+            this._favs = items.map(x => this._favOf(x));
+            this._favIds = new Set(this._favs.map(x => String(x.id)));
+            this._remember(this._favs);
+            const row = this.$('favrow');
+            if (!row) return;
+            row.hidden = !this._favs.length;
+            this.$('scfav').innerHTML = this._favs.map(x => this._tile(x)).join('');
+        }
+
+        async _toggleFav(id, btn) {
+            const known = (this._known && this._known.get(String(id))) || this._openItem || { id };
+            const on = !(this._favIds && this._favIds.has(String(id)));
+            if (btn) btn.disabled = true;
+            try {
+                const r = await this._rpc('iptv/request', {
+                    action: 'favorite', add: on, id, title: known.title || '', year: known.year || undefined,
+                    kind: known.kind || undefined, poster: known.poster || undefined
+                }, 20000);
+                if (!r.ok) throw new Error(r.error || '?');
+                this._setFavs(r.items || []);
+                this._toast(this._t(on ? 'favAdded' : 'favRemoved', { title: known.title || '' }), 3000);
+            } catch (e) {
+                this._toast(this._t('failed', { error: e.message }), 5000);
+            } finally {
+                if (btn) { btn.disabled = false; this._paintFav(btn, id); }
+            }
+        }
+
+        _paintFav(btn, id) {
+            const on = !!(this._favIds && this._favIds.has(String(id)));
+            btn.classList.toggle('on', on);
+            btn.innerHTML = `<ha-icon icon="mdi:${on ? 'heart' : 'heart-outline'}"></ha-icon>${esc(this._t(on ? 'favOn' : 'favAdd'))}`;
         }
 
         _tile(x) {
@@ -338,10 +395,11 @@
         // ───────── details ─────────
 
         _click(e) {
-            const t = e.target.closest('[data-play],[data-ep],[data-id],[data-close],[data-season],[data-retry]');
+            const t = e.target.closest('[data-play],[data-ep],[data-id],[data-close],[data-season],[data-retry],[data-fav]');
             if (!t) { if (e.target.classList && e.target.classList.contains('modal')) this._closeModal(); return; }
             if (t.dataset.retry) { this.$('rows').innerHTML = `<div class="msg">${esc(this._t('loading'))}</div>`; this._loadRows(); return; }
             if (t.dataset.close) return this._closeModal();
+            if (t.dataset.fav) return this._toggleFav(t.dataset.fav, t);
             if (t.dataset.season) return this._showSeason(t.dataset.season);
             if (t.dataset.ep) return this._play(t.dataset.series, t.dataset.ep, false, t);
             if (t.dataset.play) return this._play(t.dataset.play, null, !!t.dataset.start, t);
@@ -361,6 +419,7 @@
                 if (!r.ok) throw new Error(r.error || '?');
                 const item = Object.assign({}, known, r.item || {});
                 if (!item.poster) item.poster = known.poster;
+                this._openItem = Object.assign({}, item, { id, poster: known.poster || item.poster });
                 m.innerHTML = this._detailHtml(item, item.episodes || []);
                 this._episodes = item.episodes || [];
                 this._seriesId = id;
@@ -409,10 +468,12 @@
                 return Array.from(set).sort((a, b) => a - b);
             })() : [];
             const id = esc(item.id);
-            const play = !series && !loading
+            const favOn = !!(this._favIds && this._favIds.has(String(item.id)));
+            const fav = `<button class="pill ghost fav${favOn ? ' on' : ''}" data-fav="${id}"><ha-icon icon="mdi:${favOn ? 'heart' : 'heart-outline'}"></ha-icon>${esc(this._t(favOn ? 'favOn' : 'favAdd'))}</button>`;
+            const play = loading ? '' : !series
                 ? `<div class="btns"><button class="pill" data-play="${id}"><ha-icon icon="mdi:play"></ha-icon>${esc(this._t('play'))}</button>
-                   <button class="pill ghost" data-play="${id}" data-start="1"><ha-icon icon="mdi:restart"></ha-icon>${esc(this._t('fromStart'))}</button></div>`
-                : '';
+                   <button class="pill ghost" data-play="${id}" data-start="1"><ha-icon icon="mdi:restart"></ha-icon>${esc(this._t('fromStart'))}</button>${fav}</div>`
+                : `<div class="btns">${fav}</div>`;
             const eps = seasons.length ? `
                 <div class="seasons">${seasons.length > 1 || seasons[0] ? seasons.map(n => `<button class="chip" data-season="${n}">${esc(n ? this._t('season', { n }) : this._t('episodes'))}</button>`).join('') : `<span class="label">${esc(this._t('episodes'))}</span>`}</div>
                 <div class="eps" id="eps"></div>` : '';
@@ -444,14 +505,20 @@
             const tv = this._config.tv_id;
             if (!tv) return this._toast(this._t('noTv'), 5000);
             if (btn) { if (btn.disabled) return; btn.disabled = true; btn.classList.add('busy'); }
-            this._toast(this._t('sending'), 150000);
+            const pb = this._hass.states['sensor.iptv_' + tv + '_playback'];
+            const tvOff = !pb || pb.state === 'unavailable';
+            this._toast(this._t(tvOff ? 'tvOff' : 'sending'), 150000);
             const known = this._known && this._known.get(String(id));
             try {
                 const r = await this._rpc('iptv/request', {
                     action: 'vod_play', tv, id, query: (known && known.title) || undefined,
                     episode_fid: episodeId || undefined, from_start: !!fromStart
                 }, 150000);
-                this._toast(r.ok ? this._t('playing', { title: r.title || (known && known.title) || '' }) : (r.message || this._t('failed', { error: r.error })), 5000);
+                const err = String(r.error || '');
+                this._toast(r.ok ? this._t('playing', { title: r.title || (known && known.title) || '' })
+                    : /^tv_power_/.test(err) ? this._t('tvNoPower')
+                        : /launch_failed|player_not_online/.test(err) ? this._t('tvNoPlayer')
+                            : (r.message || this._t('failed', { error: err })), r.ok ? 5000 : 9000);
             } catch (e) {
                 this._toast(this._t('failed', { error: e.message }), 5000);
             } finally {
@@ -503,6 +570,8 @@
       .pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 10px 18px; font: inherit;
         font-weight: 700; font-size: 15px; cursor: pointer; background: #fff; color: #111; }
       .pill.ghost { background: rgba(255,255,255,.16); color: #fff; backdrop-filter: blur(8px); }
+      .pill.fav.on ha-icon { color: #e50914; }
+      .row[hidden] { display: none; }
       .pill.small { padding: 6px 12px; font-size: 13px; margin-left: 8px; }
       .pill ha-icon { --mdc-icon-size: 20px; }
       .pill.busy, .ep.busy { opacity: .5; pointer-events: none; }

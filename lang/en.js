@@ -406,6 +406,7 @@
         'page.tvName': 'Name (HA device: “IPTV …”)',
         'page.remote': 'remote — turns the TV on (Samsung Smart TV integration)',
         'page.mediaPlayer': 'media_player — turns the TV off',
+        'page.powerOn': 'Turn on — script or button (e.g. Wake-on-LAN); empty: media_player.turn_on',
         'page.notSelected': 'not selected',
         'page.adultMode': 'Protected groups on this TV',
         'page.adultLock': 'show with a lock (PIN)',

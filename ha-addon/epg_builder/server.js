@@ -535,7 +535,7 @@ function mappingPlaylist(id) {
     for (const ch of loaded.channels) {
         if (seen.has(ch.name)) continue;   // привязка по имени — дубли имени в плейлисте ведут себя одинаково
         seen.add(ch.name);
-        const r = resolveChannel(ch.name, epgCache, map);
+        const r = resolveChannel(ch.name, epgCache, map, ch.id);
         channels.push({
             name: ch.name, group: ch.group || '', id: r.id, how: r.how,
             from_options: manual[ch.name] == null && options[ch.name] != null,
@@ -3408,6 +3408,10 @@ const server = http.createServer(async (req, res) => {
         if (url === '/status') {
             // квота ключа Кинопоиска — здесь же: когда рейтинги вдруг пропали, первым делом смотрят сюда
             return sendJson(res, 200, Object.assign({}, status, {
+                // gebruikersnaam/wachtwoord van Xtream niet in het antwoord (net als in het log)
+                playlists: (status.playlists || []).map(p => Object.assign({}, p, {
+                    url: p.url ? String(p.url).replace(/(username|password)=[^&]*/gi, '$1=***').replace(/\/\/[^/@]*@/, '//***@') : p.url
+                })),
                 tvs: Object.values(tvs).map(tvPublic),
                 // какие источники фильмов установлены и не сломан ли какой-нибудь из них
                 vod_sources: plugins.report(),

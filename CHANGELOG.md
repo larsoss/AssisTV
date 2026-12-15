@@ -3,6 +3,14 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## App 1.7.3 · Add-on 2.28.1
+
+- **TV guide matching**: channel names like "16K | NPO 2ᵁᴴᴰ", "NL | RTL 4ʳᵉᶜ" or "8K | SBS 6" now match the guide's
+  "NPO 2", "RTL 4", "SBS6" (provider prefix before "|", superscript markers, 8K/16K/rec and "SBS 6" = "SBS6" are
+  ignored; Euro Sport/Eurosport, Nat Geo, "… Channel" variants). When the name finds nothing, the channel's tvg-id
+  (Xtream `epg_channel_id`) is tried, also across sources ("npo2.nl" = "NPO.2.nl").
+- The add-on status page no longer shows the Xtream user name and password in playlist links.
+
 ## App 1.7.1 · Add-on 2.28.0
 
 - **Dutch** (`lang/nl.js`): the TV app, the add-on page, the Home Assistant card and the Assist answers are now

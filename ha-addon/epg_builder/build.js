@@ -96,7 +96,7 @@ const NO_EPG = '-';
  * Какому каналу EPG соответствует канал плейлиста. how: manual — ручная привязка, auto — по имени,
  * none — не нашёлся (или привязан «без программы»), bad — ручная привязка указывает на канал, которого нет.
  */
-function resolveChannel(name, epg, manualMap) {
+function resolveChannel(name, epg, manualMap, tvgId) {
     const manual = manualMap[name];
     if (manual === NO_EPG) return { id: null, how: 'manual' };
     if (manual) {
@@ -105,8 +105,18 @@ function resolveChannel(name, epg, manualMap) {
         const auto = epg.byNorm[normalizeChannelName(name)] || null;
         return { id: auto, how: 'bad', manual };
     }
-    const id = epg.byNorm[normalizeChannelName(name)] || null;
+    const id = epg.byNorm[normalizeChannelName(name)] || byTvgId(epg, tvgId);
     return { id, how: id ? 'auto' : 'none' };
+}
+
+/**
+ * tvg-id канала плейлиста (у Xtream — epg_channel_id): тот же id в EPG или id, совпадающий после нормализации
+ * («npo2.nl» ↔ «NPO.2.nl»). Только когда по имени не нашлось — имя надёжнее у провайдеров с чужими id.
+ */
+function byTvgId(epg, tvgId) {
+    if (!tvgId) return null;
+    if (epg.epgChannels[tvgId]) return tvgId;
+    return epg.byNorm[normalizeChannelName(tvgId)] || null;
 }
 
 /** Сопоставление одного плейлиста с уже разобранным EPG. */
@@ -118,7 +128,7 @@ function matchPlaylist(playlist, epg, manualMap, log) {
     const unmatched = [];
     const used = new Set();
     for (const ch of playlist) {
-        const r = resolveChannel(ch.name, epg, manualMap);
+        const r = resolveChannel(ch.name, epg, manualMap, ch.id);
         if (r.how === 'bad') log(`manualMap: для "${ch.name}" не найден канал EPG "${r.manual}"`);
         if (r.id) { match[ch.name] = r.id; used.add(r.id); } else unmatched.push(ch.name);
     }
@@ -465,10 +475,12 @@ async function buildPlaylists(opts) {
         const ids = new Set();
         const names = new Set();
         for (const l of loaded) for (const c of l.channels || []) {
-            if (c.id) ids.add(c.id);
+            if (c.id) { ids.add(c.id); names.add(normalizeChannelName(c.id)); }
             names.add(normalizeChannelName(c.name));
         }
-        keepChannel = (displayNames, id) => ids.has(id) || (displayNames || []).some(n => names.has(normalizeChannelName(n)));
+        // tvg-id другого источника пишется иначе («npo2.nl» ↔ «NPO.2.nl») — сравниваем и нормализованный id
+        keepChannel = (displayNames, id) => ids.has(id) || names.has(normalizeChannelName(id)) ||
+            (displayNames || []).some(n => names.has(normalizeChannelName(n)));
     }
     const epg = await loadEpg({ ...opts, keepChannel, archiveDays: maxArchiveDays(loaded) });
     return { results: assemblePlaylists(loaded, epg, opts.manualMap, log, opts.archive), loaded, epg };

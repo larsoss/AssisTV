@@ -723,6 +723,21 @@
         'bar.settings': 'Налаштування',
         'bar.back': 'Назад',
         'bar.sleep': 'Таймер сну: {value}',
+        // hoofdmenu (js/main-menu-ui.js) en beginscherm
+        'menu.live': 'Ефір',
+        'menu.movies': 'Фільми',
+        'menu.series': 'Серіали',
+        'menu.hint': '◄► — вибір · OK — відкрити · ▼ — плейлисти та налаштування · RETURN — вийти з програми',
+        'menu.liveLast': 'Останній: {name} · {n} {n|канал|канали|каналів}',
+        'menu.liveCount': '{n} {n|канал|канали|каналів}',
+        'menu.liveEmpty': 'Каналів поки немає — виберіть плейлист',
+        'menu.moviesSub': 'Пошук, добірки, обране',
+        'menu.seriesSub': 'Сезони та серії',
+        'menu.vodNone': 'Немає плейлиста з фільмами та серіалами',
+        'settings.sectionStart': 'Запуск',
+        'settings.startScreen': 'Під час запуску програми',
+        'settings.startMenu': 'Головне меню',
+        'settings.startLast': 'Останній канал',
     };
     if (typeof I18n !== 'undefined') I18n.add('uk', dict);
     if (typeof module !== 'undefined') module.exports = dict;

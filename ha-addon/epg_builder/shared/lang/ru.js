@@ -723,6 +723,21 @@
         'bar.settings': 'Настройки',
         'bar.back': 'Назад',
         'bar.sleep': 'Таймер сна: {value}',
+        // hoofdmenu (js/main-menu-ui.js) en beginscherm
+        'menu.live': 'Эфир',
+        'menu.movies': 'Фильмы',
+        'menu.series': 'Сериалы',
+        'menu.hint': '◄► — выбор · OK — открыть · ▼ — плейлисты и настройки · RETURN — выйти из программы',
+        'menu.liveLast': 'Последний: {name} · {n} {n|канал|канала|каналов}',
+        'menu.liveCount': '{n} {n|канал|канала|каналов}',
+        'menu.liveEmpty': 'Каналов пока нет — выберите плейлист',
+        'menu.moviesSub': 'Поиск, подборки, избранное',
+        'menu.seriesSub': 'Сезоны и серии',
+        'menu.vodNone': 'Нет плейлиста с фильмами и сериалами',
+        'settings.sectionStart': 'Запуск',
+        'settings.startScreen': 'При запуске программы',
+        'settings.startMenu': 'Главное меню',
+        'settings.startLast': 'Последний канал',
     };
     if (typeof I18n !== 'undefined') I18n.add('ru', dict);
     if (typeof module !== 'undefined') module.exports = dict;

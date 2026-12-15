@@ -9,6 +9,7 @@ their texts from the files in this folder:
 | `ru.js` | Russian |
 | `uk.js` | Ukrainian |
 | `de.js` | German |
+| `nl.js` | Dutch |
 
 Where the language is chosen:
 

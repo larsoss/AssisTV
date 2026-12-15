@@ -1,5 +1,5 @@
 name: AssisTV
-version: "2.27.0"
+version: "2.28.0"
 slug: epg_builder
 # описание и названия опций на других языках — translations/*.yaml
 description: IPTV player for Samsung Tizen and LG webOS TVs with voice control — playlists, TV guide, movies and TVs
@@ -73,6 +73,6 @@ schema:
     - str
   # WebSocket-порт Mosquitto — его адрес и логин аддон выдаёт телевизору при регистрации
   mqtt_ws_port: port
-  language: list(auto|en|ru|uk|de)
+  language: list(auto|en|ru|uk|de|nl)
   tmdb_key: str?
   kinopoisk_key: str?

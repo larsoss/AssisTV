@@ -91,7 +91,7 @@ function installCard(log) {
         const local = path.join(__dirname, 'shared', name);
         return fs.existsSync(local) ? local : path.join(__dirname, '..', '..', name.startsWith('lang/') ? '' : 'js', name);
     };
-    const parts = ['channel-match.js', 'i18n.js', 'lang/ru.js', 'lang/en.js', 'lang/uk.js', 'lang/de.js'].map(sharedFile)
+    const parts = ['channel-match.js', 'i18n.js', 'lang/ru.js', 'lang/en.js', 'lang/uk.js', 'lang/de.js', 'lang/nl.js'].map(sharedFile)
         .concat(path.join(__dirname, 'card', 'tizen-iptv-card.js'))
         // films en series als een streamingdienst (custom:assistv-vod-card) — zelfde bundel, zelfde loader
         .concat(path.join(__dirname, 'card', 'assistv-vod-card.js'));

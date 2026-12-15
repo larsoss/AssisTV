@@ -1,5 +1,5 @@
 /**
- * Переводы интерфейса. Тексты — в lang/<код>.js (ru, en, uk, de), по ключу: I18n.t('home.settings').
+ * Переводы интерфейса. Тексты — в lang/<код>.js (ru, en, uk, de, nl), по ключу: I18n.t('home.settings').
  *
  * Подстановки: '{name}' → params.name; число с формой слова: '{n} {n|канал|канала|каналов}' — формы
  * по правилам языка (ru/uk: 1, 2–4, 5+; en/de: 1, остальные). Нет фразы в выбранном языке — берётся
@@ -10,8 +10,8 @@
  */
 const I18n = (() => {
     const FALLBACK = 'en';
-    const NAMES = { ru: 'Русский', en: 'English', uk: 'Українська', de: 'Deutsch' };
-    const LOCALES = { ru: 'ru-RU', en: 'en-GB', uk: 'uk-UA', de: 'de-DE' };
+    const NAMES = { ru: 'Русский', en: 'English', uk: 'Українська', de: 'Deutsch', nl: 'Nederlands' };
+    const LOCALES = { ru: 'ru-RU', en: 'en-GB', uk: 'uk-UA', de: 'de-DE', nl: 'nl-NL' };
     const dicts = {};
     let lang = FALLBACK;
 

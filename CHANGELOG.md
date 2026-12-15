@@ -3,6 +3,11 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## App 1.7.1 · Add-on 2.28.0
+
+- **Dutch** (`lang/nl.js`): the TV app, the add-on page, the Home Assistant card and the Assist answers are now
+  also available in Dutch. "Same as TV" picks it on a Dutch TV; English stays the fallback for any missing phrase.
+
 ## App 1.7.0
 
 - **Main menu**: the app now starts on a menu with three big tiles — **Live TV**, **Movies** and **Series** —

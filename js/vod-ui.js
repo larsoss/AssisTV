@@ -45,6 +45,7 @@ const VodUI = (() => {
     let opts = { onPlay: () => {}, onExit: () => {} };
 
     let portalUrl = null;
+    let kind = null;              // 'movie' | 'series' — alleen films of alleen series (hoofdmenu), null — alles
     let client = null;
     let root = null;
     let rootError = null;
@@ -113,23 +114,25 @@ const VodUI = (() => {
      * источник, что уже загружен, состояние сохраняется. Методы клиента (js/vod-client.js) — асинхронные:
      * запросы поиска и фильтра уходят в page() промисом, клиент сам его дождётся.
      */
-    function open(playlist) {
+    function open(playlist, options) {
         if (!container) return;
         container.classList.remove('hidden');
         document.body.classList.add('vod-open');
-        if (portalUrl !== VodClient.keyOf(playlist)) {
+        const wantKind = options && (options.kind === 'movie' || options.kind === 'series') ? options.kind : null;
+        if (portalUrl !== VodClient.keyOf(playlist) || kind !== wantKind) {
             portalUrl = VodClient.keyOf(playlist);
+            kind = wantKind;
             reset();
             try {
                 // источник не установлен (плагин не скачался) — скажем об этом на экране, как об ошибке портала
-                client = VodClient.create(playlist);
+                client = kindClient(VodClient.create(playlist));
                 loadRoot();
             } catch (e) {
                 client = null;
                 rootError = e.message || String(e);
             }
         }
-        titleEl.textContent = playlist.name || I18n.t('playlists.kindVod');
+        titleEl.textContent = kind ? I18n.t(kind === 'series' ? 'menu.series' : 'menu.movies') : (playlist.name || I18n.t('playlists.kindVod'));
         loadRecentSearches();
         render();
         // список общий на все телевизоры — на втором его могли поменять, пока портал был закрыт
@@ -160,6 +163,7 @@ const VodUI = (() => {
 
     function isOpen() { return !!container && !container.classList.contains('hidden'); }
     function getPortalUrl() { return portalUrl; }
+    function getKind() { return kind; }
 
     function reset() {
         token++;
@@ -170,6 +174,38 @@ const VodUI = (() => {
         searchInput.value = '';
     }
 
+    // ───────────────────────── alleen films / alleen series ─────────────────────────
+
+    const typeOfKind = k => (k === 'series' ? 'multistream' : 'stream');
+    /** Favorieten en «later kijken» van de gekozen soort (kind niet gezet — alles). */
+    const ofKind = items => (kind ? items.filter(i => i.type === typeOfKind(kind)) : items);
+
+    /**
+     * Client van de bron met een vaste soort: de rijen en filters van de andere soort verdwijnen en elk verzoek
+     * aan page() (zoeken, filter, «Alles», volgende pagina's) krijgt kind mee. Bronnen zonder kind in hun
+     * verzoeken (plugins die films en series niet scheiden) blijven zoals ze zijn.
+     */
+    function kindClient(base) {
+        if (!kind) return base;
+        const own = req => !req || req.kind == null || req.kind === kind;
+        const c = Object.assign({}, base);
+        c.root = async () => {
+            const r = await base.root();
+            if (!r || !(r.categories || []).some(x => x.request && x.request.kind)) return r;
+            const filters = (r.filters || []).map(f => {
+                const items = (f.items || []).filter(it => own(it.request));
+                return items.length === f.items.length ? f : Object.assign({}, f, { items });
+            }).filter((f, i) => f.items.length > 1 || (f.items.length === 1 && r.filters[i].items.length === 1));
+            return Object.assign({}, r, { categories: r.categories.filter(x => own(x.request)), filters });
+        };
+        c.page = async (req) => {
+            req = await req;
+            if (req && typeof req === 'object' && req.kind == null) req = Object.assign({}, req, { kind });
+            return base.page(req);
+        };
+        return c;
+    }
+
     async function loadRoot() {
         const my = token;
         try {
@@ -178,7 +214,7 @@ const VodUI = (() => {
             root = r;
             // избранное — всегда, даже пустое: иначе о нём никто не узнает; «Посмотреть позже» — только непустое
             // (наполняется с телефона и голосом, пустая лента на экране только мешает — просьба пользователя)
-            const watch = VodWatchlist.list().length ? [watchRow()] : [];
+            const watch = ofKind(VodWatchlist.asItems()).length ? [watchRow()] : [];
             rows = watch.concat([favRow()]).concat(r.categories.map((c, i) => ({
                 title: c.title, request: c.request, cacheKey: 'r' + i, items: [], count: null,
                 previewLimit: c.previewLimit || 0, nextRequest: null,
@@ -224,8 +260,8 @@ const VodUI = (() => {
 
     /** Плитка «Все» в конце ленты. */
     function openRowAll(row) {
-        if (row.favorites) return openList('favorites', row.title, null, VodFavorites.asItems());
-        if (row.watch) return openList('watch', row.title, null, VodWatchlist.asItems());
+        if (row.favorites) return openList('favorites', row.title, null, ofKind(VodFavorites.asItems()));
+        if (row.watch) return openList('watch', row.title, null, ofKind(VodWatchlist.asItems()));
         if (row.items.length) {
             list = {
                 kind: 'category', title: row.title, request: null, items: row.items.slice(),
@@ -256,7 +292,7 @@ const VodUI = (() => {
         return {
             title: I18n.t('vod.favorites'), request: null, favorites: true, cacheKey: 'fav' + favGen,
             // избранное общее на все источники: чужую запись откроет её источник (openItem)
-            items: VodFavorites.asItems(), count: null, loading: false, error: null, focusCol: 0, firstCol: 0
+            items: ofKind(VodFavorites.asItems()), count: null, loading: false, error: null, focusCol: 0, firstCol: 0
         };
     }
 
@@ -264,7 +300,7 @@ const VodUI = (() => {
     function refreshFavRow() {
         const row = rows.find(r => r.favorites);
         if (!row) return;
-        row.items = VodFavorites.asItems();
+        row.items = ofKind(VodFavorites.asItems());
         row.cacheKey = 'fav' + (++favGen);
         row.focusCol = Math.max(0, Math.min(row.focusCol, row.items.length));
         if (isOpen() && screen === 'main') renderBody();
@@ -275,13 +311,13 @@ const VodUI = (() => {
     function watchRow() {
         return {
             title: I18n.t('vod.watchlist'), request: null, watch: true, cacheKey: 'wl' + watchGen,
-            items: VodWatchlist.asItems(), count: null, loading: false, error: null, focusCol: 0, firstCol: 0
+            items: ofKind(VodWatchlist.asItems()), count: null, loading: false, error: null, focusCol: 0, firstCol: 0
         };
     }
 
     function refreshWatchRow() {
         let row = rows.find(r => r.watch);
-        const items = VodWatchlist.asItems();
+        const items = ofKind(VodWatchlist.asItems());
         if (root && !row !== !items.length) {
             // лента появляется / исчезает целиком; фокус остаётся на той же ленте
             if (row) {
@@ -301,7 +337,7 @@ const VodUI = (() => {
             row.focusCol = Math.max(0, Math.min(row.focusCol, row.items.length));
         }
         if (list && list.kind === 'watch') {
-            list.items = VodWatchlist.asItems();
+            list.items = ofKind(VodWatchlist.asItems());
             list.count = list.items.length;
             list.gen = ++listGen;
         }
@@ -1487,7 +1523,7 @@ const VodUI = (() => {
     }
 
     return {
-        init, open, show, hide, isOpen, getPortalUrl, handleKey, isEditing, stopEditing,
+        init, open, show, hide, isOpen, getPortalUrl, getKind, handleKey, isEditing, stopEditing,
         prepareEpisode, playId, openItem, qualitiesOf, qualityLabel, formatTime, setAddonUrl
     };
 })();

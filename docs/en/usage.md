@@ -10,8 +10,12 @@ Button and menu names below are the English ones the player shows (Settings → 
 
 ## Starting
 
-The player shows up in the TV's app list as **AssisTV**. On start it turns on the channel you watched
-last. For the first few seconds a hint with the buttons is shown at the bottom.
+The player shows up in the TV's app list as **AssisTV**. It starts on the **main menu**: three big tiles —
+**Live TV** (the channel grid), **Movies** and **Series** (the movie screen with only movies or only series) —
+and below them Settings (and Playlists when there is more than one). ◄► choose, OK opens, ▼ goes to the
+buttons. RETURN on the channel grid's group bar or on the movie screen's main page brings you back here;
+RETURN in the menu asks whether to exit. Prefer the old way? Settings → Start → "When the app starts" →
+**Last channel** turns on the channel you watched last. For the first few seconds a hint with the buttons is shown at the bottom.
 
 If Home Assistant is unreachable (the server is rebooting, say), the player starts with the saved channels
 and shows a warning. As soon as the add-on is back, the player picks it up on its own.

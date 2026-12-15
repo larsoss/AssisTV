@@ -723,6 +723,21 @@
         'bar.settings': 'Settings',
         'bar.back': 'Back',
         'bar.sleep': 'Sleep timer: {value}',
+        // hoofdmenu (js/main-menu-ui.js) en beginscherm
+        'menu.live': 'Live TV',
+        'menu.movies': 'Movies',
+        'menu.series': 'Series',
+        'menu.hint': '◄► — choose · OK — open · ▼ — playlists and settings · RETURN — exit the app',
+        'menu.liveLast': 'Last: {name} · {n} {n|channel|channels}',
+        'menu.liveCount': '{n} {n|channel|channels}',
+        'menu.liveEmpty': 'No channels yet — choose a playlist',
+        'menu.moviesSub': 'Search, browse, favourites',
+        'menu.seriesSub': 'Seasons and episodes',
+        'menu.vodNone': 'No playlist with movies and series',
+        'settings.sectionStart': 'Start',
+        'settings.startScreen': 'When the app starts',
+        'settings.startMenu': 'Main menu',
+        'settings.startLast': 'Last channel',
     };
     if (typeof I18n !== 'undefined') I18n.add('en', dict);
     if (typeof module !== 'undefined') module.exports = dict;

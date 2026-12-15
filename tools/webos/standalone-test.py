@@ -69,7 +69,7 @@ with sync_playwright() as p:
     pg.on("pageerror",lambda e: errors.append(str(e)))
     pg.goto(base+"/index.html"); pg.wait_for_timeout(1500)
     check(pg.evaluate("!document.getElementById('wizard-view').classList.contains('hidden')"), "first start without anything: wizard")
-    pg.evaluate("""() => localStorage.setItem('tizeniptv.settings.v1', JSON.stringify({ownType:'m3u', ownName:'Mijn IPTV', ownUrl:'%s/prov/list.m3u'}))""" % base)
+    pg.evaluate("""() => localStorage.setItem('tizeniptv.settings.v1', JSON.stringify({ownType:'m3u', ownName:'Mijn IPTV', ownUrl:'%s/prov/list.m3u', startScreen:'last'}))""" % base)
     pg.reload(); pg.wait_for_timeout(4000)
     check(not errors, "no page errors "+json.dumps(errors[:3]))
     pls=pg.evaluate("CONFIG.playlists.map(p => p.name + ':' + p.kind)")

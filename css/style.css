@@ -487,3 +487,29 @@ body.vod-open #clock.left { left: auto; right: 40px; }
     background: rgba(0, 0, 0, .55); color: #fff; font-size: 44px; line-height: 1.25; font-weight: 600;
     text-shadow: 0 2px 4px #000, 0 0 2px #000;
 }
+
+/* ── Hoofdmenu (js/main-menu-ui.js): Live TV · Films · Series ── */
+#main-menu { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 45; overflow: hidden;
+    background: radial-gradient(ellipse at 30% 20%, #1d2a4a 0%, #0b1020 55%, #05070d 100%); }
+.menu-inner { width: 1680px; height: 1080px; margin: 0 auto; position: relative; }
+.menu-head { position: absolute; top: 44px; left: 0; font-size: 44px; font-weight: bold; letter-spacing: 1px; color: #fff; opacity: 0.9; }
+.menu-tiles { position: absolute; top: 230px; left: 0; width: 1680px; height: 500px; display: flex; justify-content: space-between; align-items: center; }
+.menu-tile { width: 520px; height: 460px; border-radius: 32px; box-sizing: border-box; padding: 56px 44px 40px; position: relative;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; color: #fff;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55); transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, opacity 0.18s; opacity: 0.82; }
+.menu-live { background: linear-gradient(140deg, #ff5f6d 0%, #c0392b 100%); }
+.menu-movies { background: linear-gradient(140deg, #36a3ff 0%, #1f4fbf 100%); }
+.menu-series { background: linear-gradient(140deg, #b06cff 0%, #6a2fc2 100%); }
+.menu-tile.focused { transform: scale(1.07); opacity: 1; box-shadow: 0 0 0 6px #fff, 0 0 46px rgba(255,255,255,0.45), 0 24px 50px rgba(0,0,0,0.6); }
+.menu-tile.disabled { opacity: 0.28; filter: grayscale(0.8); }
+.menu-icon { position: absolute; top: 48px; left: 44px; width: 132px; height: 132px; }
+.menu-icon svg { width: 132px; height: 132px; }
+.menu-label { font-size: 72px; font-weight: bold; line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+.menu-sub { font-size: 28px; margin-top: 10px; opacity: 0.92; min-height: 36px; max-width: 432px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-buttons { position: absolute; top: 800px; left: 0; width: 1680px; display: flex; justify-content: center; }
+.menu-button { font-size: 32px; color: #fff; padding: 16px 40px; margin: 0 18px; border-radius: 40px; background: rgba(255,255,255,0.1);
+    transition: background 0.15s, transform 0.15s; }
+.menu-button.focused { background: #fff; color: #0b1020; transform: scale(1.06); }
+.menu-hint { position: absolute; bottom: 44px; left: 0; width: 1680px; text-align: center; font-size: 24px; color: rgba(255,255,255,0.5); }
+body.menu-open #clock, body.menu-open #clock.left { left: auto; right: 120px; top: 40px; }
+body.menu-open #key-hints { display: none; }

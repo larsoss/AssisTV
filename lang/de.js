@@ -723,6 +723,21 @@
         'bar.settings': 'Einstellungen',
         'bar.back': 'Zurück',
         'bar.sleep': 'Sleep-Timer: {value}',
+        // hoofdmenu (js/main-menu-ui.js) en beginscherm
+        'menu.live': 'Live-TV',
+        'menu.movies': 'Filme',
+        'menu.series': 'Serien',
+        'menu.hint': '◄► — wählen · OK — öffnen · ▼ — Playlists und Einstellungen · RETURN — App beenden',
+        'menu.liveLast': 'Zuletzt: {name} · {n} {n|Sender|Sender}',
+        'menu.liveCount': '{n} {n|Sender|Sender}',
+        'menu.liveEmpty': 'Noch keine Sender — Playlist wählen',
+        'menu.moviesSub': 'Suchen, stöbern, Favoriten',
+        'menu.seriesSub': 'Staffeln und Folgen',
+        'menu.vodNone': 'Keine Playlist mit Filmen und Serien',
+        'settings.sectionStart': 'Start',
+        'settings.startScreen': 'Beim Start der App',
+        'settings.startMenu': 'Hauptmenü',
+        'settings.startLast': 'Letzter Sender',
     };
     if (typeof I18n !== 'undefined') I18n.add('de', dict);
     if (typeof module !== 'undefined') module.exports = dict;

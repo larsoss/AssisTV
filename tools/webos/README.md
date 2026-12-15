@@ -51,7 +51,8 @@ otherwise the `url-tvg` of the M3U) or Xtream Codes (server, user name, password
 The TV then reads channels, guide, movies and series itself (`js/own-playlist.js`,
 `js/vod-sources/m3u.js|xtream.js`). On first start the wizard offers "Without Home Assistant". With an
 add-on address as well, the add-on's playlists come next to the own one and the HA features (voice, card,
-MQTT, power-on) are added. `python3 tools/webos/standalone-test.py <stage>` checks this path.
+MQTT, power-on) are added. `python3 tools/webos/standalone-test.py <stage>` checks this path,
+`python3 tools/webos/main-menu-test.py <stage>` the main menu (Live TV · Movies · Series).
 
 ## Set up with a phone (QR)
 

@@ -50,6 +50,7 @@ function applySettings() {
     CONFIG.addonUrl = s.addonUrl;
     CONFIG.clock = s.clock;
     CONFIG.own = s.own;
+    CONFIG.startScreen = s.startScreen;
     CONFIG.mqttOverride = s.mqtt;
     // свой брокер в Настройках — целиком свой (MQTT через аддон с его путём /mqtt и токеном тут ни при чём)
     const own = Object.keys(nonEmpty(s.mqtt)).length > 0;
@@ -171,6 +172,7 @@ async function startStandalone() {
 /** Каналы в ChannelStore поменялись — перерисовать список и главный экран. */
 function refreshChannelsUi() {
     channels = ChannelStore.getAll();
+    updateMainMenu();
     const playing = Player.getCurrentChannel();
     if (playing) Player.updateCurrentChannel(channels.find(c => c.key === playing.key));
     ChannelListUI.render(channels);
@@ -262,7 +264,10 @@ async function reloadFromAddon(reg, offline) {
 
     // закрыли зависшее пустое окно — под ним ничего не играет (главный экран останавливает плеер)
     const idle = (!Player.getCurrentMedia() || closedStale) && !menuOpen() && !SettingsUI.isOpen() && !ExitDialogUI.isOpen();
-    if (idle && channels.length) {
+    updateMainMenu();
+    if (idle && CONFIG.startScreen !== 'last' && (channels.length || vodPlaylist())) {
+        openMainMenu();
+    } else if (idle && channels.length) {
         Player.playChannel(lastOrFirstChannel());
     } else if (idle) {
         const portal = CONFIG.playlists.find(p => p.kind === 'vod');
@@ -365,6 +370,7 @@ async function onAddonPlaylistsChanged() {
     const prevName = CONFIG.activeTv && CONFIG.activeTv.name;
     resolveActiveTvPlaylist();
     refreshPlaylistChooser();
+    updateMainMenu();
     MqttBridge.playlistChanged();
     if (VodUI.isOpen() && !CONFIG.playlists.some(p => VodClient.keyOf(p) === VodUI.getPortalUrl())) {
         VodUI.hide();
@@ -804,6 +810,7 @@ async function pickPlaylist(index) {
     PlaylistDialogUI.close();
     if (!playlist) return;
 
+    MainMenuUI.close();
     if (playlist.kind === 'vod') {
         closeOverlays();
         HomeUI.close();
@@ -811,6 +818,8 @@ async function pickPlaylist(index) {
         hidePlayState();
         VodUI.open(playlist);
         setViewPlaylist(playlist.name);
+        Prefs.set('menuVodPlaylist', playlist.name);
+        updateMainMenu();
         return;
     }
 
@@ -854,6 +863,7 @@ async function playVodFromHa(msg) {
     saveVodPosition();
     closeOverlays();
     HomeUI.close();
+    MainMenuUI.close();
     PlaylistDialogUI.close();
     Player.stop();
     hidePlayState();
@@ -915,6 +925,7 @@ const VOD_REOPEN_MAX = 3;
 function startVod(media, startMs) {
     closeOverlays();
     HomeUI.close();
+    MainMenuUI.close();
     PlaylistDialogUI.close();
     VodUI.hide();
     hidePlayState();
@@ -926,12 +937,12 @@ function startVod(media, startMs) {
 
 /** Открыт полноэкранный «меню»-экран, где воспроизведение остановлено. */
 function menuOpen() {
-    return HomeUI.isOpen() || VodUI.isOpen() || PlaylistDialogUI.isOpen();
+    return HomeUI.isOpen() || VodUI.isOpen() || PlaylistDialogUI.isOpen() || MainMenuUI.isOpen();
 }
 
 /** Смотрим фильм и поверх нет меню — кнопки управляют фильмом. */
 function isWatchingVod() {
-    return Player.isVod() && !VodUI.isOpen() && !HomeUI.isOpen() && !PlaylistDialogUI.isOpen();
+    return Player.isVod() && !menuOpen();
 }
 
 function saveVodPosition() {
@@ -1226,7 +1237,7 @@ function goLive() {
 
 /** Смотрим архив и поверх нет меню — ◄ список каналов, ► перемотка, OK — панель, RETURN — главный экран (как в эфире). */
 function isWatchingArchive() {
-    return Player.isArchive() && !VodUI.isOpen() && !HomeUI.isOpen() && !PlaylistDialogUI.isOpen();
+    return Player.isArchive() && !menuOpen();
 }
 
 /** Фильм или архив: кнопки работают с линией времени. */
@@ -1676,6 +1687,7 @@ function closeOverlays() {
 function playFromOverlay(channel) {
     closeOverlays();
     HomeUI.close();
+    MainMenuUI.close();
     Player.playChannel(channel);
 }
 
@@ -1742,8 +1754,75 @@ function openHome() {
     closeOverlays();
     Player.stop();
     hidePlayState();   // остановка тут — не действие пользователя, «Стоп» по центру не нужен
+    MainMenuUI.close();
     HomeUI.setChannels(channels);
     HomeUI.open(Player.getCurrentChannel());
+}
+
+// ───────────────────────── Hoofdmenu: Live TV · Films · Series ─────────────────────────
+
+/** Bron voor films en series: de laatst geopende, anders de eerste met Xtream/M3U (die kennen films ↔ series). */
+function vodPlaylist() {
+    const vods = CONFIG.playlists.filter(p => p.kind === 'vod');
+    const last = Prefs.get('menuVodPlaylist', null);
+    return vods.find(p => p.name === last) ||
+        vods.find(p => ['xtream', 'm3u'].indexOf(vodSourceType(p)) >= 0) || vods[0] || null;
+}
+
+/** Ondertitels en welke tegels/knoppen er zijn — na laden van afspeellijsten en zenders. */
+function updateMainMenu() {
+    if (typeof MainMenuUI === 'undefined') return;
+    const key = Prefs.get('lastChannelKey', null);
+    const last = channels.find(c => c.key === key);
+    const n = channels.length;
+    const vod = vodPlaylist();
+    const tvCount = CONFIG.playlists.filter(p => p.kind !== 'vod').length;
+    const vodCount = CONFIG.playlists.filter(p => p.kind === 'vod').length;
+    MainMenuUI.setState({
+        live: { enabled: true, sub: !n ? I18n.t('menu.liveEmpty')
+            : last ? I18n.t('menu.liveLast', { name: last.name, n }) : I18n.t('menu.liveCount', { n }) },
+        movies: { enabled: !!vod, sub: vod ? I18n.t('menu.moviesSub') : I18n.t('menu.vodNone') },
+        series: { enabled: !!vod, sub: vod ? I18n.t('menu.seriesSub') : I18n.t('menu.vodNone') },
+        playlists: tvCount > 1 || vodCount > 1
+    });
+}
+
+/** Hoofdmenu openen: afspelen stopt (zoals op het zenderscherm). focus — tegel om op te beginnen. */
+function openMainMenu(focus) {
+    saveVodPosition();
+    closeOverlays();
+    HomeUI.close();
+    VodUI.hide();
+    PlaylistDialogUI.close();
+    Player.stop();
+    hidePlayState();
+    document.getElementById('vod-osd').classList.add('hidden');
+    updateMainMenu();
+    MainMenuUI.open(focus);
+}
+
+/** Tegel of knop in het hoofdmenu gekozen. */
+function pickFromMainMenu(id) {
+    if (id === 'settings') { openSettings(); return; }
+    if (id === 'playlists') { openPlaylistChooser(); return; }
+    if (id === 'live') {
+        if (!channels.length) { openPlaylistChooser(); return; }
+        MainMenuUI.close();
+        openHome();
+        if (CONFIG.activeTv) setViewPlaylist(CONFIG.activeTv.name);
+        return;
+    }
+    const playlist = vodPlaylist();
+    if (!playlist) return;
+    MainMenuUI.close();
+    VodUI.open(playlist, { kind: id === 'series' ? 'series' : 'movie' });
+    setViewPlaylist(playlist.name);
+}
+
+/** RETURN op de hoofdpagina van films/series — terug naar het hoofdmenu, op de tegel waar je vandaan kwam. */
+function leaveVodToMenu() {
+    VodUI.hide();
+    openMainMenu(VodUI.getKind() === 'series' ? 'series' : 'movies');
 }
 
 /** Открыть боковой список на текущем канале — в режиме перестановки или правки логотипа. */
@@ -1859,6 +1938,7 @@ async function main() {
         onSettings: () => openSettings(),
         onLockedGroup: () => askPin(() => HomeUI.setZone('grid'))
     });
+    MainMenuUI.init(document.getElementById('main-menu'), { onPick: pickFromMainMenu });
     ExitDialogUI.init(document.getElementById('exit-dialog'));
     PairingUI.init(document.getElementById('pairing-view'));
     WizardUI.init(document.getElementById('wizard-view'), {
@@ -1882,7 +1962,7 @@ async function main() {
     });
     VodUI.init(document.getElementById('vod-view'), {
         onPlay: startVod,
-        onExit: openPlaylistChooser,
+        onExit: leaveVodToMenu,
         onOtherSource: openFavoriteFromOtherSource
     });
     // Фильм кончился: следующая серия, если есть, иначе — обратно к описанию (как просмотренный).
@@ -1937,6 +2017,7 @@ async function main() {
         Prefs.set('lastChannelKey', channel.key);
         // канал может переключить и MQTT, пока открыт главный экран — тогда уходим к просмотру
         if (HomeUI.isOpen()) HomeUI.close();
+        MainMenuUI.close();
         if (VodUI.isOpen()) VodUI.hide();
         PlaylistDialogUI.close();
         hideTimelineOsd();
@@ -1957,8 +2038,8 @@ async function main() {
     // Команды из Home Assistant идут через те же функции, что и пульт, — с тем же показом на экране.
     // На главном экране воспроизведение остановлено, поэтому play и смена канала уводят к просмотру.
     const leaveHome = () => {
-        if (HomeUI.isOpen() || VodUI.isOpen() || PlaylistDialogUI.isOpen()) {
-            closeOverlays(); HomeUI.close(); VodUI.hide(); PlaylistDialogUI.close();
+        if (menuOpen()) {
+            closeOverlays(); HomeUI.close(); MainMenuUI.close(); VodUI.hide(); PlaylistDialogUI.close();
         }
     };
     MqttBridge.init({
@@ -2045,13 +2126,13 @@ async function main() {
         // и вниз на ленту групп — иначе до них долго листать через все плитки.
         // При просмотре сериала — следующая/предыдущая серия.
         onChannelUp: () => {
-            if (ExitDialogUI.isOpen() || SettingsUI.isOpen() || PlaylistDialogUI.isOpen() || VodUI.isOpen()) return;
+            if (ExitDialogUI.isOpen() || SettingsUI.isOpen() || PlaylistDialogUI.isOpen() || VodUI.isOpen() || MainMenuUI.isOpen()) return;
             if (HomeUI.isOpen()) { HomeUI.setZone('header'); return; }
             if (isWatchingVod()) { vodEpisodeStep(1); return; }
             switchChannel(1);
         },
         onChannelDown: () => {
-            if (ExitDialogUI.isOpen() || SettingsUI.isOpen() || PlaylistDialogUI.isOpen() || VodUI.isOpen()) return;
+            if (ExitDialogUI.isOpen() || SettingsUI.isOpen() || PlaylistDialogUI.isOpen() || VodUI.isOpen() || MainMenuUI.isOpen()) return;
             if (HomeUI.isOpen()) { HomeUI.setZone('groups'); return; }
             if (isWatchingVod()) { vodEpisodeStep(-1); return; }
             switchChannel(-1);
@@ -2066,11 +2147,12 @@ async function main() {
         onBack: () => {
             if (ExitDialogUI.isOpen()) ExitDialogUI.close();
             else if (SettingsUI.isOpen()) { if (SettingsUI.isEditing()) SettingsUI.stopEditing(); else SettingsUI.close(); }
-            // выбор плейлиста: RETURN — диалог выхода (окно выбора остаётся под ним)
-            else if (PlaylistDialogUI.isOpen()) ExitDialogUI.open();
+            // выбор плейлиста: geopend vanuit het hoofdmenu — terug naar het menu, anders диалог выхода
+            else if (PlaylistDialogUI.isOpen()) { if (MainMenuUI.isOpen()) PlaylistDialogUI.close(); else ExitDialogUI.open(); }
+            else if (MainMenuUI.isOpen()) ExitDialogUI.open();
             else if (VodUI.isOpen()) VodUI.handleKey('back');
-            // главный экран: из плиток/настроек — на ленту групп, с ленты групп — выбор плейлиста
-            else if (HomeUI.isOpen()) { if (HomeUI.getZone() === 'groups') openPlaylistChooser(); else HomeUI.setZone('groups'); }
+            // главный экран: из плиток/настроек — на ленту групп, с ленты групп — hoofdmenu
+            else if (HomeUI.isOpen()) { if (HomeUI.getZone() === 'groups') openMainMenu('live'); else HomeUI.setZone('groups'); }
             else if (PlayerBarUI.isOpen()) barBack();
             else if (InfoPanelUI.isOpen()) InfoPanelUI.close();
             else if (isWatchingTimeline() && seekTarget !== null) { cancelScrub(); showTimelineOsd(2000); }
@@ -2087,6 +2169,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) return;
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(-1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(-1);
+            else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(-1);
             else if (VodUI.isOpen()) VodUI.handleKey('up');
             else if (HomeUI.isOpen()) HomeUI.moveVertical(-1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveVertical(-1);
@@ -2101,6 +2184,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) return;
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(1);
+            else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(1);
             else if (VodUI.isOpen()) VodUI.handleKey('down');
             else if (HomeUI.isOpen()) HomeUI.moveVertical(1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveVertical(1);
@@ -2118,6 +2202,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) ExitDialogUI.moveFocus(-1);
             else if (SettingsUI.isOpen()) SettingsUI.changeValue(-1);
             else if (PlaylistDialogUI.isOpen()) return;
+            else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(-1);
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('left'); }
             else if (HomeUI.isOpen()) HomeUI.moveHorizontal(-1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveFocus(-1);
@@ -2135,6 +2220,7 @@ async function main() {
             else if (SettingsUI.isOpen()) SettingsUI.changeValue(1);
             // окно плейлистов — общее для ТВ и фильмов (и единственное, когда аддона нет): ► — настройки
             else if (PlaylistDialogUI.isOpen()) openSettings();
+            else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(1);
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('right'); }
             else if (HomeUI.isOpen()) HomeUI.moveHorizontal(1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveFocus(1);
@@ -2149,6 +2235,7 @@ async function main() {
             // OK в поле с открытой клавиатурой — закончить ввод; иначе — открыть поле/нажать кнопку
             else if (SettingsUI.isOpen()) { if (SettingsUI.isEditing()) SettingsUI.stopEditing(); else SettingsUI.activateFocused(); }
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.activateFocused();
+            else if (MainMenuUI.isOpen()) MainMenuUI.activate();
             else if (VodUI.isOpen()) VodUI.handleKey('enter');
             else if (HomeUI.isOpen()) HomeUI.activate();
             else if (PlayerBarUI.isOpen()) PlayerBarUI.activate();
@@ -2171,7 +2258,7 @@ async function main() {
         // перестановка выбранного канала прямо из списка, не включая его. Короткое OK — как раньше.
         wantsLongEnter: () => ChannelListUI.isOpen() && !listBusy() && !SettingsUI.isOpen() &&
             !HomeUI.isOpen() && !ExitDialogUI.isOpen() && !PlayerBarUI.isOpen() &&
-            !SideMenuUI.isOpen() && !ChannelEpgUI.isActive() && !VodUI.isOpen() && !PlaylistDialogUI.isOpen(),
+            !SideMenuUI.isOpen() && !ChannelEpgUI.isActive() && !menuOpen(),
         onEnterLong: () => { ChannelEpgUI.close(); ChannelListUI.enterReorderMode(); },
         onImeDone: () => {
             if (SettingsUI.isOpen()) SettingsUI.stopEditing();

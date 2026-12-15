@@ -3,6 +3,15 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## App 1.7.0
+
+- **Main menu**: the app now starts on a menu with three big tiles — **Live TV**, **Movies** and **Series** —
+  plus Settings (and Playlists when there is more than one to choose from). Live TV opens the channel grid,
+  Movies and Series open the movie screen with only movies or only series (rows, search, filters and favourites
+  of the other kind are left out). RETURN on the channel grid's group bar and on the movie screen's main page
+  goes back to the menu; RETURN in the menu asks to exit. Settings → Start → "When the app starts": Main menu
+  (default) or Last channel (as before). Test: `tools/webos/main-menu-test.py`.
+
 ## Add-on 2.22.9
 
 - The card no longer uses `mqtt.publish` (Home Assistant allows it to administrators only): channel, volume,

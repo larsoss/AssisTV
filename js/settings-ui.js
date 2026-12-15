@@ -51,6 +51,10 @@ const SettingsUI = (() => {
             { key: 'mqttPort', label: 'MQTT port (WebSocket)' },
             { key: 'mqttUsername', label: 'MQTT username' },
             { key: 'mqttPassword', label: 'MQTT password' },
+            // beginscherm: hoofdmenu (Live TV · Films · Series) of meteen de laatste zender
+            { key: 'startScreen', label: I18n.t('settings.startScreen'), type: 'choice', section: I18n.t('settings.sectionStart'), options: [
+                { value: 'menu', label: I18n.t('settings.startMenu') }, { value: 'last', label: I18n.t('settings.startLast') }
+            ] },
             { key: 'clockPosition', label: I18n.t('settings.clockPosition'), type: 'choice', section: I18n.t('settings.sectionClock'), options: [
                 { value: 'right', label: I18n.t('settings.clockRight') }, { value: 'left', label: I18n.t('settings.clockLeft') },
                 { value: 'off', label: I18n.t('settings.clockOff') }
@@ -64,7 +68,7 @@ const SettingsUI = (() => {
     }
     let FIELDS = [];
 
-    const CHOICE_DEFAULTS = { language: 'auto', clockPosition: 'right', timeOffset: '0', ownType: '', subAuto: 'auto' };
+    const CHOICE_DEFAULTS = { language: 'auto', startScreen: 'menu', clockPosition: 'right', timeOffset: '0', ownType: '', subAuto: 'auto' };
 
     function offsetOptions() {
         const list = [];
@@ -113,6 +117,7 @@ const SettingsUI = (() => {
         if (stored.mqttPassword) mqtt.password = stored.mqttPassword;
         return {
             language: stored.language || CHOICE_DEFAULTS.language,
+            startScreen: stored.startScreen || CHOICE_DEFAULTS.startScreen,
             addonUrl: stored.addonUrl || defaults.addonUrl,
             own: {
                 type: stored.ownType || '', name: stored.ownName || '', url: stored.ownUrl || '',

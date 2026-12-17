@@ -434,8 +434,6 @@ iptv_now_playing:
     volume. Only for "what is playing on my TV", "what am I watching". For "what is on TV" in general — what is on the
     channels now or tonight — use "IPTV: what to watch tonight" or "IPTV: TV guide" instead: they work even when the
     player is not open. Without tv — all TVs where the player runs. Result: message — a ready sentence, tvs — details.
-    What the IPTV player shows now: channel, programme (and until when), movie, pause, volume.
-    Without tv — all TVs where the player runs. Result: message — a ready sentence, tvs — details.
   icon: mdi:television-guide
   mode: parallel
   fields:

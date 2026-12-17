@@ -380,6 +380,13 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         // описание портала важнее обоих — оно про эту версию и озвучку; дальше русское с КП, потом TMDB
         const extra = (k && k.description) || (m && m.overview) || '';
         if (!description && extra) out.description = extra;
+        // Xtream-panels geven Engelse beschrijvingen; spreekt de add-on een andere taal en heeft TMDB een vertaling,
+        // dan die (TMDB geeft een lege overview als er geen vertaling is). Het origineel blijft erbij.
+        const tl = tmdb && tmdb.lang ? tmdb.lang() : 'en-US';
+        if (description && m && m.overview && !/^en/.test(tl) && !(k && k.description) && m.overview.trim() !== description.trim()) {
+            out.description = m.overview;
+            out.descriptionOriginal = description;
+        }
         // как фильм называется в каталоге — для ответа голосом (info), карточке это не нужно
         out.metaTitle = (k && k.title) || (m && m.title) || '';
         out.metaYear = (k && k.year) || (m && m.year) || null;
@@ -431,6 +438,9 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
             duration: i.duration || 0,
             description: i.description || '',
             agelimit: i.agelimit || 0,
+            // audio track(s) and subtitles as the source reports them (Xtream: from the panel's file analysis)
+            audio: i.audio || [],
+            subtitles: i.subtitles || [],
             // название озвучки есть только там, где их несколько — иначе показывать нечего
             streams: streams.length > 1 ? streams.map((s, n) => ({ id: s.id != null ? s.id : n, name: s.name || '' })) : [],
             episodes: d.episodes.map(e => ({ id: VodSources.makeId(src, e.fid), fid: e.fid, title: e.title }))

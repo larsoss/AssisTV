@@ -3,6 +3,15 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## Add-on 2.30.0
+
+- **Audio and subtitles in the film details** (Films & series card): the audio track (language, codec, 5.1/stereo)
+  and listed subtitles as the Xtream panel reports them (`get_vod_info`), language names in the Home Assistant
+  language ("Engels"). Not every panel analyses its files — then the line is left out.
+- **Description in your language**: Dutch added to the TMDB languages; when the add-on speaks another language than
+  English and TMDB has a translation, that description is shown and the provider's original stays under
+  "Original description". Needs the add-on option `tmdb_key` (free key from themoviedb.org).
+
 ## Add-on 2.29.1 · 2.29.0
 
 - 2.29.1: a category asked by its exact name ("Bioscoop") no longer also takes "Bioscoop Kids" and the like.

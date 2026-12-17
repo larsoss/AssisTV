@@ -24,6 +24,7 @@
     const TEXTS = {
         nl: {
             title: 'Films & series', search: 'Zoek een film of serie…', play: 'Afspelen op tv', info: 'Meer info',
+            audio: 'Audio', subs: 'Ondertitels', origDesc: 'Originele beschrijving',
             fromStart: 'Vanaf het begin', episodes: 'Afleveringen', season: 'Seizoen {n}', loading: 'Laden…',
             noTv: 'Kies in de kaartinstellingen een tv (tv_id) om af te spelen.', sending: 'Naar de tv…',
             starting: 'Tv wordt aangezet…', playing: 'Speelt nu op de tv: {title}', failed: 'Mislukt: {error}',
@@ -37,6 +38,7 @@
         },
         en: {
             title: 'Movies & series', search: 'Search a movie or series…', play: 'Play on TV', info: 'More info',
+            audio: 'Audio', subs: 'Subtitles', origDesc: 'Original description',
             fromStart: 'From the start', episodes: 'Episodes', season: 'Season {n}', loading: 'Loading…',
             noTv: 'Pick a TV (tv_id) in the card settings to play.', sending: 'Sending to the TV…',
             starting: 'Turning the TV on…', playing: 'Now playing on the TV: {title}', failed: 'Failed: {error}',
@@ -72,6 +74,7 @@
             this._hass = hass;
             if (first) {
                 this._lang = String(hass.language || 'en').slice(0, 2) === 'nl' ? 'nl' : 'en';
+                this._hassLang = String(hass.language || 'en');
                 this._root = this.attachShadow({ mode: 'open' });
                 this._renderShell();
                 this._loadRows();
@@ -455,6 +458,34 @@
             }).join('');
         }
 
+        /** «eng» / «en» / «dut» → «Engels» in de taal van Home Assistant (Intl.DisplayNames; anders de code). */
+        _langName(code) {
+            const iso3 = { eng: 'en', dut: 'nl', nld: 'nl', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', spa: 'es', ita: 'it',
+                por: 'pt', rus: 'ru', ukr: 'uk', tur: 'tr', ara: 'ar', pol: 'pl', swe: 'sv', nor: 'no', dan: 'da', fin: 'fi',
+                jpn: 'ja', kor: 'ko', chi: 'zh', zho: 'zh', hin: 'hi', und: '' };
+            let c = String(code || '').toLowerCase().trim();
+            if (iso3[c] !== undefined) c = iso3[c];
+            if (!c) return '';
+            try {
+                const dn = new Intl.DisplayNames([this._hassLang || this._lang || 'en'], { type: 'language' });
+                const n = dn.of(c);
+                return n ? n.charAt(0).toUpperCase() + n.slice(1) : c;
+            } catch (e) { return c; }
+        }
+
+        /** Regel met audiospoor en ondertitels, zoals de bron ze kent; leeg als de bron niets weet. */
+        _tracksHtml(item) {
+            const ch = n => (n === 6 ? '5.1' : n === 8 ? '7.1' : n === 2 ? 'stereo' : n === 1 ? 'mono' : n ? n + ' ch' : '');
+            const audio = (item.audio || []).map(a => [this._langName(a.lang), a.codec, ch(a.channels)].filter(Boolean).join(' · '))
+                .filter(Boolean);
+            const subs = (item.subtitles || []).map(l => this._langName(l)).filter(Boolean)
+                .filter((n, i, a) => a.indexOf(n) === i);
+            const parts = [];
+            if (audio.length) parts.push(`<span><ha-icon icon="mdi:volume-high"></ha-icon>${esc(this._t('audio'))}: ${esc(audio.join(', '))}</span>`);
+            if (subs.length) parts.push(`<span><ha-icon icon="mdi:subtitles-outline"></ha-icon>${esc(this._t('subs'))}: ${esc(subs.join(', '))}</span>`);
+            return parts.length ? `<div class="d-tracks">${parts.join('')}</div>` : '';
+        }
+
         _detailHtml(item, episodes) {
             const loading = !episodes;
             const series = item.kind === 'series' || (episodes && episodes.length > 0);
@@ -485,7 +516,9 @@
                   <div class="d-body">
                     <div class="d-title">${esc(item.title || this._t('loading'))}</div>
                     <div class="d-meta">${rating ? `<span class="star">★ ${Number(rating).toFixed(1)}</span>` : ''}${meta}</div>
+                    ${loading ? '' : this._tracksHtml(item)}
                     <div class="d-desc">${loading ? esc(this._t('loading')) : esc(item.description || '')}</div>
+                    ${!loading && item.descriptionOriginal ? `<details class="d-orig"><summary>${esc(this._t('origDesc'))}</summary>${esc(item.descriptionOriginal)}</details>` : ''}
                     ${play}
                   </div>
                 </div>${eps}
@@ -615,6 +648,11 @@
       .d-meta { font-size: 14px; opacity: .8; margin-bottom: 12px; }
       .star { color: #f5c518; font-weight: 700; margin-right: 8px; }
       .d-desc { font-size: 14.5px; line-height: 1.5; opacity: .9; margin-bottom: 16px; }
+      .d-tracks { display: flex; flex-wrap: wrap; font-size: 13.5px; opacity: .85; margin: -4px 0 12px; }
+      .d-tracks span { display: inline-flex; align-items: center; margin: 0 14px 4px 0; }
+      .d-tracks ha-icon { --mdc-icon-size: 16px; margin-right: 5px; }
+      .d-orig { font-size: 13px; opacity: .7; margin: -8px 0 16px; }
+      .d-orig summary { cursor: pointer; margin-bottom: 4px; }
       .seasons { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 22px 10px; }
       .chip { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; border-radius: 999px;
         padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }

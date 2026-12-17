@@ -263,6 +263,14 @@ VodSources.register('xtream', {
                     const imdb = String(info.imdb_id || '').match(/tt\d+/);
                     if (imdb) full.imdb = imdb[0];
                     if (info.o_name && String(info.o_name).trim() !== full.title) full.origTitle = String(info.o_name).trim();
+                    // what the panel knows about the file: audio track(s) and subtitles (ffprobe data, not every panel has it)
+                    const tracks = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []);
+                    const lang = t => String((t.tags && (t.tags.language || t.tags.LANGUAGE)) || t.language || '').trim().toLowerCase();
+                    const audio = tracks(info.audio).map(t => ({ lang: lang(t), codec: String(t.codec_name || '').toUpperCase(),
+                        channels: Number(t.channels) || null })).filter(t => t.lang || t.codec);
+                    if (audio.length) full.audio = audio;
+                    const subs = tracks(info.subtitles || info.subtitle).map(lang).filter(Boolean);
+                    if (subs.length) full.subtitles = subs;
                     return { item: full, episodes: [], streams: [{ id: null, name: '', url: link('movie', raw, data.container_extension || m.ext), variants: null }] };
                 }
                 if (kind === 's') {

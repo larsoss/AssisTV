@@ -738,6 +738,12 @@
         'settings.startScreen': 'Під час запуску програми',
         'settings.startMenu': 'Головне меню',
         'settings.startLast': 'Останній канал',
+        // nieuw per categorie (vod_new, vod_categories)
+        'assist.newList': "Нове в {where} за {days} дн.: {n} — {list}",
+        'assist.newNone': "У {where} за {days} дн. нічого нового",
+        'assist.newCategoryNotFound': "Категорії «{category}» немає. Наприклад: {list}",
+        'assist.newNoDates': "Джерело фільмів не повідомляє, коли додано фільми, — що нового, сказати не можу",
+        'assist.categories': "Категорій: {n}, наприклад: {list}",
     };
     if (typeof I18n !== 'undefined') I18n.add('uk', dict);
     if (typeof module !== 'undefined') module.exports = dict;

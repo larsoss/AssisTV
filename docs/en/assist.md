@@ -67,6 +67,8 @@ language — the add-on option `language`, by default the Home Assistant languag
 | IPTV: list favourite movies | what is in the favourites (and what was already watched) |
 | IPTV: suggest movies on the TV | show a selection on the TV as a page of posters; "more options" |
 | IPTV: player control | pause, resume, stop, next/previous channel, volume, mute, open the player, turn the TV off, show from the start, live TV, seek, sleep timer |
+| IPTV: new movies and series | the newest movies/series, optionally from one category: "what is new in Bioscoop this week?" |
+| IPTV: movie categories | which categories the movie sources have |
 | IPTV: what is on now | channel, programme, until when, volume |
 | IPTV: TV guide | a channel's guide for 24 hours: "what's next", "what time is the news on …" |
 | IPTV: find a programme in the TV guide | search for a programme across all channels for several days: "when is the football today?" |

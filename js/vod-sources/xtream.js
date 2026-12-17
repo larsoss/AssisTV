@@ -185,9 +185,9 @@ VodSources.register('xtream', {
                     .filter(c => !keepGroup || keepGroup(c.name)));
         }
 
-        const movieItem = m => ({ type: 'stream', fid: m.id, title: m.t, year: m.y || null, poster: m.p, request: { id: m.id } });
+        const movieItem = m => ({ type: 'stream', fid: m.id, title: m.t, year: m.y || null, poster: m.p, added: m.add || null, request: { id: m.id } });
         const seriesItem = s => ({ type: 'multistream', fid: s.id, title: s.t, year: s.y || null, poster: s.p,
-            description: s.d || '', request: { id: s.id } });
+            added: s.add || null, description: s.d || '', request: { id: s.id } });
         const pad = n => (n < 10 ? '0' : '') + n;
         const link = (kind, id, ext) => base + '/' + kind + '/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' + id + '.' + (ext || 'mp4');
 
@@ -196,6 +196,8 @@ VodSources.register('xtream', {
             const fits = x => {
                 if (req.cat != null && x.c !== req.cat) return false;
                 if (req.year && x.y !== req.year) return false;
+                // since — only titles added after this moment (seconds), for "what is new this week"
+                if (req.since && !(x.add >= req.since)) return false;
                 if (words) { const n = norm(x.t); return words.every(w => n.indexOf(w) >= 0); }
                 return true;
             };

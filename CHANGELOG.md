@@ -3,6 +3,15 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## Add-on 2.29.0
+
+- **New movies per category**: request actions `vod_new` {category?, kind?, days?, limit?} — the newest movies/series
+  of the sources, optionally from one category ("Bioscoop"), only what was added in the last N days — and
+  `vod_categories` (the category names). Assist scripts "IPTV: new movies and series" and "IPTV: movie categories"
+  in `ha-config/iptv-assist-scripts.yaml`. Xtream items now carry `added` and accept `since`.
+- "IPTV: what is on now" says in its description that it is only for the user's own TV; "what is on TV" in general
+  goes to the TV guide scripts, which work without the player.
+
 ## Add-on 2.28.2
 
 - Voice "put channel X on" while the player was not open: the player is started, switches to X, but used to

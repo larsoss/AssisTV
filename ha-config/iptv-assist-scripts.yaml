@@ -430,6 +430,10 @@ iptv_player_control:
 iptv_now_playing:
   alias: "IPTV: what is on now"
   description: >-
+    What the IPTV player on the user's own TV shows right now: channel, programme (and until when), movie, pause,
+    volume. Only for "what is playing on my TV", "what am I watching". For "what is on TV" in general — what is on the
+    channels now or tonight — use "IPTV: what to watch tonight" or "IPTV: TV guide" instead: they work even when the
+    player is not open. Without tv — all TVs where the player runs. Result: message — a ready sentence, tvs — details.
     What the IPTV player shows now: channel, programme (and until when), movie, pause, volume.
     Without tv — all TVs where the player runs. Result: message — a ready sentence, tvs — details.
   icon: mdi:television-guide
@@ -672,6 +676,81 @@ iptv_move:
           to: "{{ to | default('') }}"
           from: "{{ from | default('') }}"
           keep: "{{ keep | default(false) }}"
+      response_variable: result
+    - stop: ""
+      response_variable: result
+
+iptv_new_movies:
+  alias: "IPTV: new movies and series"
+  description: >-
+    Lists the newest movies and/or series in the movie sources, optionally from one category (plays nothing, no TV
+    needed, the player does not have to be open). Use it for "what is new in <category>", "any new films this week",
+    "new series in the last days". category — the category name as the user said it ("Bioscoop", "Netflix", "Kids"),
+    empty for all categories; kind — movie or series, empty for both; days — how far back (default 7). Result: titles,
+    count, category (the matched category name). The answer is read out loud: say how many and name at most five titles
+    in one short sentence. error = category_not_found — the category does not exist, categories lists the real names:
+    name a few that are close and ask which one. To play one, use "IPTV: play a movie or series".
+  icon: mdi:new-box
+  mode: parallel
+  fields:
+    category:
+      name: Category
+      description: Category name or part of it. Leave empty for all categories.
+      example: Bioscoop
+      selector:
+        text: {}
+    kind:
+      name: Kind
+      description: movie or series. Leave empty for both.
+      selector:
+        select:
+          options: ["movie", "series"]
+    days:
+      name: Days
+      description: Only titles added in the last N days (default 7, 0 — no limit).
+      default: 7
+      selector:
+        number: {min: 0, max: 90}
+    limit:
+      name: How many
+      description: Maximum number of titles (default 10).
+      default: 10
+      selector:
+        number: {min: 1, max: 50}
+  sequence:
+    - action: script.iptv_zapros
+      data:
+        request:
+          action: vod_new
+          category: "{{ category | default('') }}"
+          kind: "{{ kind | default('') }}"
+          days: "{{ days | default(7) }}"
+          limit: "{{ limit | default(10) }}"
+      response_variable: result
+    - stop: ""
+      response_variable: result
+
+iptv_movie_categories:
+  alias: "IPTV: movie categories"
+  description: >-
+    Lists the category names of the movie sources (movies and series). Use it when the user asks which categories
+    there are, or before "IPTV: new movies and series" when you are unsure about a category name. Result: movies,
+    series — lists of names. The answer is read out loud: name at most eight in one short sentence.
+  icon: mdi:shape-outline
+  mode: parallel
+  fields:
+    kind:
+      name: Kind
+      description: movie or series. Leave empty for both.
+      selector:
+        select:
+          options: ["movie", "series"]
+  sequence:
+    - action: script.iptv_zapros
+      data:
+        request:
+          action: vod_categories
+          kind: "{{ kind | default('') }}"
       response_variable: result
     - stop: ""
       response_variable: result

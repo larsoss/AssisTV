@@ -738,6 +738,12 @@
         'settings.startScreen': 'Beim Start der App',
         'settings.startMenu': 'Hauptmenü',
         'settings.startLast': 'Letzter Sender',
+        // nieuw per categorie (vod_new, vod_categories)
+        'assist.newList': "{n} neu in {where} in den letzten {days} Tagen: {list}",
+        'assist.newNone': "Nichts Neues in {where} in den letzten {days} Tagen",
+        'assist.newCategoryNotFound': "Die Kategorie „{category}“ gibt es nicht. Zum Beispiel: {list}",
+        'assist.newNoDates': "Die Filmquelle sagt nicht, wann Titel hinzugefügt wurden — was neu ist, weiß ich daher nicht",
+        'assist.categories': "{n} Kategorien, zum Beispiel: {list}",
     };
     if (typeof I18n !== 'undefined') I18n.add('de', dict);
     if (typeof module !== 'undefined') module.exports = dict;

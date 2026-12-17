@@ -241,7 +241,8 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
             id: VodSources.makeId(src, i.fid), src: src || VodSources.DEFAULT_TYPE, fid: i.fid,
             title: i.title, year: i.year || null, kind, season: seasonOf(i.title),
             quality: i.uhd ? (i.hdr ? '4K HDR' : '4K') : i.hdr ? 'HDR' : '',
-            poster: localPoster, score: s == null ? undefined : Math.round(s * 100) / 100
+            poster: localPoster, score: s == null ? undefined : Math.round(s * 100) / 100,
+            added: i.added ? new Date(i.added * 1000).toISOString() : undefined
         };
     }
 
@@ -463,7 +464,78 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         return { src: type, items, count: (page && page.count) || items.length, next: (page && page.nextRequest) || null };
     }
 
-    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, browse, MIN_SCORE, STRONG_SCORE };
+    // ───────── nieuw per categorie ─────────
+
+    const catNorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+    /** Categorieën van alle bronnen: [{src, kind: movie|series, name, request}] (uit de filters van root()). */
+    async function categories() {
+        const out = [];
+        for (const url of getSourceUrls() || []) {
+            const type = VodSources.parseUrl(url).type;
+            let c;
+            try { c = await source(type); } catch (e) { continue; }
+            for (const f of (c.root && c.root.filters) || []) {
+                for (const it of f.items || []) {
+                    const r = it.request || {};
+                    if (r.cat == null || (r.kind !== 'movie' && r.kind !== 'series')) continue;
+                    out.push({ src: type, kind: r.kind, name: String(it.title || ''), request: r });
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Nieuwste titels: kind movie|series|'' (beide), category — naam (of een deel ervan, hoofdletters maken niet uit),
+     * days — alleen wat in de laatste N dagen is toegevoegd (0 — geen grens), limit — hoeveel.
+     * → {items, category, kind, days} of {error: 'category_not_found', categories} / {error: 'no_dates'}.
+     */
+    async function newest({ kind = '', category = '', days = 7, limit = 10 } = {}) {
+        const kinds = kind === 'movie' || kind === 'series' ? [kind] : ['movie', 'series'];
+        const since = days > 0 ? Math.floor(Date.now() / 1000) - days * 86400 : 0;
+        let targets;
+        let catName = '';
+        if (String(category).trim()) {
+            const all = (await categories()).filter(c => kinds.includes(c.kind));
+            const q = catNorm(category);
+            const exact = all.filter(c => catNorm(c.name) === q);
+            const part = exact.length ? exact : all.filter(c => catNorm(c.name).split(' ').some(w => w === q) || catNorm(c.name).indexOf(q) >= 0);
+            if (!part.length) return { error: 'category_not_found', categories: all.map(c => c.name) };
+            targets = part.map(c => ({ src: c.src, request: Object.assign({}, c.request, { sort: 'new', since, page: 1 }) }));
+            catName = part.map(c => c.name).filter((n, i, a) => a.indexOf(n) === i).join(', ');
+        } else {
+            targets = [];
+            for (const url of getSourceUrls() || []) {
+                const type = VodSources.parseUrl(url).type;
+                kinds.forEach(k => targets.push({ src: type, request: { kind: k, sort: 'new', since, page: 1 } }));
+            }
+        }
+        const found = [];
+        let dated = false;
+        for (const t of targets) {
+            let page;
+            try { page = await (await source(t.src)).client.page(t.request); } catch (e) { continue; }
+            for (const i of (page && page.items) || []) {
+                if (i.added) dated = true;
+                if (since && i.added && i.added < since) continue;
+                found.push({ i, src: t.src });
+            }
+        }
+        if (!found.length && targets.length && !dated && since) {
+            // bron kent geen datum van toevoegen — dan geen «deze week», maar ook geen lege lijst door een filter
+            return { error: 'no_dates', category: catName };
+        }
+        const seen = new Set();
+        const list = found.sort((a, b) => (b.i.added || 0) - (a.i.added || 0))
+            .filter(x => { const k = x.src + ':' + x.i.fid; if (seen.has(k)) return false; seen.add(k); return true; })
+            .slice(0, Math.min(Number(limit) || 10, 50));
+        const items = list.map(x => itemPublic(x.i, null, null, x.src));
+        return { items, category: catName, kind: kinds.length === 1 ? kinds[0] : '', days };
+    }
+
+    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, browse, categories, newest, MIN_SCORE, STRONG_SCORE };
 }
 
 module.exports = { createVod, parseQuery, parseQuality, cleanTitle, stem };

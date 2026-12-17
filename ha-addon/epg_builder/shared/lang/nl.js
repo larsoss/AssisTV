@@ -708,6 +708,12 @@
         'settings.startScreen': "Bij het opstarten",
         'settings.startMenu': "Hoofdmenu",
         'settings.startLast': "Laatste zender",
+        // nieuw per categorie (vod_new, vod_categories)
+        'assist.newList': "{n} nieuw in {where} in de afgelopen {days} dagen: {list}",
+        'assist.newNone': "Niets nieuws in {where} in de afgelopen {days} dagen",
+        'assist.newCategoryNotFound': "De categorie “{category}” bestaat niet. Bijvoorbeeld: {list}",
+        'assist.newNoDates': "De filmbron geeft niet aan wanneer titels zijn toegevoegd, dus ik kan niet zeggen wat nieuw is",
+        'assist.categories': "{n} categorieën, bijvoorbeeld: {list}",
     };
     if (typeof I18n !== 'undefined') I18n.add('nl', dict);
     if (typeof module !== 'undefined') module.exports = dict;

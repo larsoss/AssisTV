@@ -1479,6 +1479,46 @@ function recheckChannel(t, query, unlockKey, wanted) {
     }, ms));
 }
 
+/**
+ * vod_new {kind?: movie|series, category?, days?: 7, limit?: 10} — nieuwste films/series, eventueel uit één
+ * categorie («Bioscoop»). Voor Assist («wat is er nieuw bij Bioscoop?») en de dagelijkse melding.
+ */
+async function requestVodNew(msg) {
+    const days = msg.days === '' || msg.days == null ? 7 : Math.max(0, Math.min(365, Number(msg.days) || 0));
+    const limit = Math.max(1, Math.min(50, Number(msg.limit) || 10));
+    const kind = ['movie', 'series'].includes(msg.kind) ? msg.kind : '';
+    let r;
+    try {
+        r = await vod.newest({ kind, category: msg.category || '', days, limit });
+    } catch (e) {
+        return { ok: false, error: 'failed', message: tr('assist.error', { error: e.message }) };
+    }
+    if (r.error === 'category_not_found') {
+        const names = r.categories.filter((n, i, a) => a.indexOf(n) === i);
+        return { ok: false, error: r.error, categories: names.slice(0, 60),
+            message: tr('assist.newCategoryNotFound', { category: msg.category, list: names.slice(0, 8).join(', ') }) };
+    }
+    if (r.error === 'no_dates') return { ok: false, error: r.error, message: tr('assist.newNoDates') };
+    const titles = r.items.map(x => x.title + (x.year ? ' (' + x.year + ')' : ''));
+    const where = r.category || (kind === 'series' ? tr('vod.series') : kind === 'movie' ? tr('vod.movie') : '');
+    return {
+        ok: true, count: r.items.length, category: r.category, kind: r.kind, days: r.days, titles,
+        items: r.items.map(x => ({ title: x.title, year: x.year, kind: x.kind, added: x.added, src: x.src, fid: x.fid })),
+        message: r.items.length
+            ? tr('assist.newList', { n: r.items.length, where: where || '—', days: r.days, list: titles.slice(0, 5).join('; ') })
+            : tr('assist.newNone', { where: where || '—', days: r.days })
+    };
+}
+
+/** vod_categories {kind?} — welke categorieën de filmbronnen hebben (namen), voor Assist en de keuzelijst in HA. */
+async function requestVodCategories(msg) {
+    const kind = ['movie', 'series'].includes(msg.kind) ? msg.kind : '';
+    const all = (await vod.categories()).filter(c => !kind || c.kind === kind);
+    const movies = all.filter(c => c.kind === 'movie').map(c => c.name).filter((n, i, a) => a.indexOf(n) === i);
+    const series = all.filter(c => c.kind === 'series').map(c => c.name).filter((n, i, a) => a.indexOf(n) === i);
+    return { ok: true, movies, series, message: tr('assist.categories', { n: movies.length + series.length, list: movies.concat(series).slice(0, 10).join(', ') }) };
+}
+
 let requestSeq = 0;
 
 /** Ответ «не понял, какой телевизор» из resolveTv. */
@@ -2162,6 +2202,8 @@ async function handleRequest(msg, resultTopic = 'iptv/request/result') {
         if (action === 'archive_guide') return reply(await requestArchiveGuide(msg));
         if (action === 'archive') return reply(await requestArchive(msg));
         if (action === 'tonight') return reply(requestTonight(msg));
+        if (action === 'vod_new') return reply(await requestVodNew(msg));
+        if (action === 'vod_categories') return reply(await requestVodCategories(msg));
         if (action === 'move') return reply(await requestMove(msg));
         if (action !== 'vod_play' && action !== 'channel') return reply({ ok: false, error: 'unknown_action', message: tr('assist.unknownAction') });
         // канал с PIN (карточка HA): телевизору уходит ключ — без него защищённый канал по MQTT не включится (голос — никогда)

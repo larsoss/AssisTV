@@ -3,7 +3,9 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
-## Add-on 2.29.0
+## Add-on 2.29.1 · 2.29.0
+
+- 2.29.1: a category asked by its exact name ("Bioscoop") no longer also takes "Bioscoop Kids" and the like.
 
 - **New movies per category**: request actions `vod_new` {category?, kind?, days?, limit?} — the newest movies/series
   of the sources, optionally from one category ("Bioscoop"), only what was added in the last N days — and

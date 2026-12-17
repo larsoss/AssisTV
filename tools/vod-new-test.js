@@ -16,7 +16,7 @@ const client = {
     sourceType: 'xtream',
     async root() {
         return { categories: [], filters: [
-            { title: 'Movie categories', items: [{ title: 'NL | Bioscoop', request: { kind: 'movie', cat: '10' } }, { title: 'NL | Actie', request: { kind: 'movie', cat: '11' } }] },
+            { title: 'Movie categories', items: [{ title: 'NL | Bioscoop', request: { kind: 'movie', cat: '10' } }, { title: 'NL | Actie', request: { kind: 'movie', cat: '11' } }, { title: 'NL | BIOSCOOP KIDS', request: { kind: 'movie', cat: '12' } }] },
             { title: 'Series categories', items: [{ title: 'NL | Series', request: { kind: 'series', cat: '20' } }] }
         ] };
     },
@@ -32,7 +32,7 @@ let ok = true;
 const check = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); ok = ok && c; };
 (async () => {
     const cats = await vod.categories();
-    check(cats.length === 3 && cats[0].name === 'NL | Bioscoop', 'categories() lists all source categories');
+    check(cats.length === 4 && cats[0].name === 'NL | Bioscoop', 'categories() lists all source categories');
     let r = await vod.newest({ category: 'bioscoop', days: 7 });
     check(r.items && r.items.map(i => i.title).join(',') === 'Nieuw B,Nieuw A', 'Bioscoop, last 7 days, newest first: ' + JSON.stringify(r.items && r.items.map(i => i.title)));
     check(r.category === 'NL | Bioscoop', 'category name returned');
@@ -41,7 +41,7 @@ const check = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); ok = ok && c
     r = await vod.newest({ kind: 'series', days: 7 });
     check(r.items.length === 1 && r.items[0].kind === 'series', 'series only');
     r = await vod.newest({ category: 'horror' });
-    check(r.error === 'category_not_found' && r.categories.length === 3, 'unknown category → list of categories');
+    check(r.error === 'category_not_found' && r.categories.length === 4, 'unknown category → list of categories');
     r = await vod.newest({ days: 7, limit: 2 });
     check(r.items.length === 2 && r.items[0].added, 'limit and added date');
     process.exit(ok ? 0 : 1);

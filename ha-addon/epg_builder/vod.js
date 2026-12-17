@@ -500,7 +500,9 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         if (String(category).trim()) {
             const all = (await categories()).filter(c => kinds.includes(c.kind));
             const q = catNorm(category);
-            const exact = all.filter(c => catNorm(c.name) === q);
+            // «Bioscoop» = «NL | BIOSCOOP», niet ook «BIOSCOOP KIDS»: eerst de naam zonder voorvoegsel tot «|»
+            const bare = n => catNorm(String(n).replace(/^[^|]{1,12}\|/, ''));
+            const exact = all.filter(c => catNorm(c.name) === q || bare(c.name) === q);
             const part = exact.length ? exact : all.filter(c => catNorm(c.name).split(' ').some(w => w === q) || catNorm(c.name).indexOf(q) >= 0);
             if (!part.length) return { error: 'category_not_found', categories: all.map(c => c.name) };
             targets = part.map(c => ({ src: c.src, request: Object.assign({}, c.request, { sort: 'new', since, page: 1 }) }));

@@ -76,6 +76,7 @@
                 this._lang = String(hass.language || 'en').slice(0, 2) === 'nl' ? 'nl' : 'en';
                 this._hassLang = String(hass.language || 'en');
                 this._root = this.attachShadow({ mode: 'open' });
+                this._armPosterRetry();
                 this._renderShell();
                 this._loadRows();
             }
@@ -101,6 +102,21 @@
         }
 
         $(id) { return this._root.getElementById(id); }
+
+        /** Poster still downloading in the add-on (posterPending): retry a few times instead of a broken image. */
+        _armPosterRetry() {
+            if (this._retryArmed || !this._root) return;
+            this._retryArmed = true;
+            this._root.addEventListener('error', ev => {
+                const img = ev.target;
+                if (!img || img.tagName !== 'IMG') return;
+                const left = Number(img.dataset.retry || 0);
+                if (left <= 0) return;
+                img.dataset.retry = String(left - 1);
+                const base = img.src.split('?')[0];
+                setTimeout(() => { img.src = base + '?r=' + Date.now(); }, 2500);
+            }, true);
+        }
 
         // ───────── praten met de add-on ─────────
 
@@ -342,7 +358,7 @@
         _tile(x) {
             const badge = x.kind === 'series' ? `<span class="badge">${esc(this._t('series'))}</span>` : '';
             return `<button class="tile" data-id="${esc(x.id)}" title="${esc(x.title)}">
-                ${x.poster ? `<img loading="lazy" src="${esc(x.poster)}" alt="">` : `<div class="noimg">${esc(x.title)}</div>`}
+                ${x.poster ? `<img loading="lazy" src="${esc(x.poster)}" alt=""${x.posterPending ? ' data-retry="3"' : ''}>` : `<div class="noimg">${esc(x.title)}</div>`}
                 ${badge}<span class="cap">${esc(x.title)}${x.year ? ` <i>${x.year}</i>` : ''}</span></button>`;
         }
 

@@ -41,7 +41,7 @@ function createPairing({ log = () => {} } = {}) {
             if (pending.size >= MAX_PENDING) return null;
             p = { id: crypto.randomBytes(6).toString('hex'), duid, model, ip, code: makeCode(), createdAt: Date.now() };
             pending.set(duid, p);
-            log(`привязка: заявка ${model || duid} (${ip}), код ${p.code}`);
+            log(`pairing: request ${model || duid} (${ip}), code ${p.code}`);
         }
         p.model = model || p.model;
         p.ip = ip;
@@ -68,13 +68,13 @@ function createPairing({ log = () => {} } = {}) {
         if (!p || p.token) return p;
         p.token = makeToken();
         p.expiresAt = Date.now() + TTL_MS;
-        log(`привязка: подтверждена ${p.model || p.duid} (${p.ip})`);
+        log(`pairing: accepted ${p.model || p.duid} (${p.ip})`);
         return p;
     }
 
     function reject(id) {
         const p = byId(id);
-        if (p) { pending.delete(p.duid); log(`привязка: отклонена ${p.model || p.duid} (${p.ip})`); }
+        if (p) { pending.delete(p.duid); log(`pairing: rejected ${p.model || p.duid} (${p.ip})`); }
         return !!p;
     }
 

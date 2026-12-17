@@ -106,7 +106,7 @@ function installCard(log) {
         "fetch('/local/tizen-iptv/version.json?t=' + Date.now(), { cache: 'no-store' })\n" +
         "    .then(r => r.json()).catch(() => ({ hash: Date.now() }))\n" +
         "    .then(v => import('/local/tizen-iptv/tizen-iptv-card.js?v=' + v.hash));\n");
-    log(`карточка HA: ${path.join(WWW_DIR, 'tizen-iptv-card.js')} (${bundle.length} байт, версия ${hash})`);
+    log(`HA card: ${path.join(WWW_DIR, 'tizen-iptv-card.js')} (${bundle.length} bytes, version ${hash})`);
 }
 
 module.exports = { buildCardData, writeCardData, installCard, WWW_DIR };

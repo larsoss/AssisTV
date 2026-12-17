@@ -114,7 +114,7 @@ function createGuide(opts) {
         reminders.sort((a, b) => a.start - b.start);
         if (reminders.length > MAX_REMINDERS) reminders.length = MAX_REMINDERS;
         save();
-        log(`напоминание: «${reminder.title}» на ${reminder.channel}, начало ${new Date(reminder.start * 1000).toISOString()}`);
+        log(`reminder: «${reminder.title}» on ${reminder.channel}, starts ${new Date(reminder.start * 1000).toISOString()}`);
         return { ok: true, reminder };
     }
 
@@ -143,7 +143,7 @@ function createGuide(opts) {
             changed = true;
             // аддон был выключен и передача уже идёт давно — напоминать поздно
             if (t - r.start < 10 * 60) {
-                try { opts.onDue(r); } catch (e) { log('напоминание: ОШИБКА ' + (e.stack || e.message)); }
+                try { opts.onDue(r); } catch (e) { log('reminder: ERROR ' + (e.stack || e.message)); }
             }
         }
         const kept = reminders.filter(r => !r.fired || t - r.start < 3600);

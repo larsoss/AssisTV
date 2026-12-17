@@ -91,10 +91,10 @@ function createPlugins({ builtinDir, legacyDir, userDir, stateFile, sandbox, Vod
             if (!r) return;
             if (r.ok) p.meta = r.meta || {}; else p.error = r.error;
         });
-        items.forEach(p => { if (p.error) log(`плагин ${p.type}: ${p.error}`); });
+        items.forEach(p => { if (p.error) log(`plugin ${p.type}: ${p.error}`); });
         const ok = items.filter(p => !p.error).map(p => p.type);
-        log(`источники фильмов: ${ok.length ? ok.join(', ') : 'нет'}` +
-            (items.some(p => p.error) ? `; с ошибками: ${items.filter(p => p.error).map(p => p.type).join(', ')}` : ''));
+        log(`movie sources: ${ok.length ? ok.join(', ') : 'none'}` +
+            (items.some(p => p.error) ? `; with errors: ${items.filter(p => p.error).map(p => p.type).join(', ')}` : ''));
         return items;
     }
 
@@ -117,7 +117,7 @@ function createPlugins({ builtinDir, legacyDir, userDir, stateFile, sandbox, Vod
             e.enabled = true;
             e.offline = true;   // так работало до сих пор: телевизор ходил к источнику сам
             changed = true;
-            log(`плагин ${parsed.type}: настройки перенесены из опций аддона («${pl.name}»)`);
+            log(`plugin ${parsed.type}: settings taken over from the add-on options («${pl.name}»)`);
         }
         if (changed) saveState();
     }
@@ -157,7 +157,7 @@ function createPlugins({ builtinDir, legacyDir, userDir, stateFile, sandbox, Vod
         fs.writeFileSync(path.join(userDir, type + '.js'), code);
         entry(type);
         saveState();
-        log(`плагин ${type}: ${updated ? 'обновлён' : 'установлен'} (${(meta && meta.version) || 'без версии'})`);
+        log(`plugin ${type}: ${updated ? 'updated' : 'installed'} (${(meta && meta.version) || 'no version'})`);
         await load();
         return { type, meta, updated };
     }
@@ -179,7 +179,7 @@ function createPlugins({ builtinDir, legacyDir, userDir, stateFile, sandbox, Vod
         fs.unlinkSync(p.file);
         delete state.types[type];
         saveState();
-        log(`плагин ${type}: удалён`);
+        log(`plugin ${type}: removed`);
         await load();
     }
 
@@ -207,7 +207,7 @@ function createPlugins({ builtinDir, legacyDir, userDir, stateFile, sandbox, Vod
         if (patch.enabled != null) e.enabled = !!patch.enabled;
         if (patch.offline != null) e.offline = !!patch.offline;
         saveState();
-        log(`плагин ${type}: изменён (${e.enabled ? 'включён' : 'выключен'}${e.offline ? ', работает на TV без аддона' : ''})`);
+        log(`plugin ${type}: changed (${e.enabled ? 'enabled' : 'disabled'}${e.offline ? ', works on the TV without the add-on' : ''})`);
     }
 
     /** Для страницы аддона: всё, что нашли, с манифестом, настройками (без паролей) и состоянием. */

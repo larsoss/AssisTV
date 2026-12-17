@@ -129,7 +129,7 @@ function matchPlaylist(playlist, epg, manualMap, log) {
     const used = new Set();
     for (const ch of playlist) {
         const r = resolveChannel(ch.name, epg, manualMap, ch.id);
-        if (r.how === 'bad') log(`manualMap: для "${ch.name}" не найден канал EPG "${r.manual}"`);
+        if (r.how === 'bad') log(`manualMap: for "${ch.name}" EPG channel not found "${r.manual}"`);
         if (r.id) { match[ch.name] = r.id; used.add(r.id); } else unmatched.push(ch.name);
     }
 
@@ -268,7 +268,7 @@ async function loadEpg(opts) {
             const url = opts.epgUrls[i];
             const ts = Date.now();
             // логин и пароль Xtream (xmltv.php?username=…&password=…) в лог не пишем
-            log(`epg[${i}]: загрузка ${String(url).replace(/(username|password)=[^&]*/gi, '$1=***')}`);
+            log(`epg[${i}]: loading ${String(url).replace(/(username|password)=[^&]*/gi, '$1=***')}`);
             // xmltv.php провайдера (опция не задана — добавлен сам, см. server.js) — программа всех его десятков
             // тысяч каналов: берём только каналы собранных плейлистов
             const keepChannel = opts.keepChannelFor && opts.keepChannelFor.has(url) ? opts.keepChannel : undefined;
@@ -293,7 +293,7 @@ async function loadEpg(opts) {
                 }
                 n++;
             }
-            log(`epg[${i}]: ${n} каналов за ${((Date.now() - ts) / 1000).toFixed(1)} с`);
+            log(`epg[${i}]: ${n} channels in ${((Date.now() - ts) / 1000).toFixed(1)} s`);
         }
     } catch (err) {
         if (infoStore) infoStore.abort();
@@ -304,11 +304,11 @@ async function loadEpg(opts) {
         const st = infoStore.finish();
         if (st.bytes) {
             infoFile = infoStore.file;
-            log(`описания передач: ${st.unique} разных, ${(st.bytes / 1e6).toFixed(1)} МБ в ${path.basename(infoFile)}`);
+            log(`programme descriptions: ${st.unique} distinct, ${(st.bytes / 1e6).toFixed(1)} MB in ${path.basename(infoFile)}`);
         } else {
             // в источниках нет ни описаний, ни жанров — пустой файл не нужен, TV покажет «Описание недоступно»
             infoStore.abort();
-            log('описания передач: в источниках EPG их нет');
+            log('programme descriptions: none in the EPG sources');
         }
     }
     return { from, to, archiveFrom, guideTo, loadedAt: new Date().toISOString(), epgChannels, epgProgrammes, lastStop, byNorm, infoFile };
@@ -386,14 +386,14 @@ async function loadM3uPlaylists(playlists, log) {
     const loaded = [];
     for (const pl of playlists) {
         try {
-            log(`плейлист ${pl.id} «${pl.name}»: загрузка`);
+            log(`playlist ${pl.id} «${pl.name}»: loading`);
             const keep = OwnPlaylist.groupFilter(pl.groups || '');
             const channels = pl.xtream ? await fetchXtreamChannels(pl.xtream, keep) : await fetchM3uChannels(pl.url, keep);
             if (!channels.length) throw new Error('плейлист пустой или не разобрался');
-            log(`плейлист ${pl.id} «${pl.name}»: ${channels.length} каналов`);
+            log(`playlist ${pl.id} «${pl.name}»: ${channels.length} channels`);
             loaded.push({ pl, channels });
         } catch (err) {
-            log(`плейлист ${pl.id} «${pl.name}»: ОШИБКА ${err.message}`);
+            log(`playlist ${pl.id} «${pl.name}»: ERROR ${err.message}`);
             loaded.push({ pl, error: err.message });
         }
     }

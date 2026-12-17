@@ -68,7 +68,7 @@ function createTmdb({ getKey, getLang, file, log }) {
                 fs.mkdirSync(path.dirname(file), { recursive: true });
                 fs.writeFileSync(file, JSON.stringify(cache));
             } catch (e) {
-                log(`TMDB: кеш не сохранён: ${e.message}`);
+                log(`TMDB: cache not saved: ${e.message}`);
             }
         }, SAVE_DELAY_MS);
         if (saveTimer.unref) saveTimer.unref();

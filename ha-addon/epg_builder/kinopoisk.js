@@ -105,7 +105,7 @@ function createKinopoisk({ getKey, file, log }) {
                 fs.mkdirSync(path.dirname(file), { recursive: true });
                 fs.writeFileSync(file, JSON.stringify(cache));
             } catch (e) {
-                log(`Кинопоиск: кеш не сохранён: ${e.message}`);
+                log(`Kinopoisk: cache not saved: ${e.message}`);
             }
         }, SAVE_DELAY_MS);
         if (saveTimer.unref) saveTimer.unref();
@@ -191,7 +191,7 @@ function createKinopoisk({ getKey, file, log }) {
         try {
             return card(id, await get(`/api/v2.2/films/${id}`, {}));
         } catch (e) {
-            log(`Кинопоиск: фильм ${id}: ${e.message}`);
+            log(`Kinopoisk: film ${id}: ${e.message}`);
             return null;
         }
     }
@@ -204,7 +204,7 @@ function createKinopoisk({ getKey, file, log }) {
             const f = d && d.items && d.items[0];
             return f && f.kinopoiskId ? film(f.kinopoiskId) : null;
         } catch (e) {
-            log(`Кинопоиск: IMDb ${imdbId}: ${e.message}`);
+            log(`Kinopoisk: IMDb ${imdbId}: ${e.message}`);
             return null;
         }
     }
@@ -228,13 +228,13 @@ function createKinopoisk({ getKey, file, log }) {
                 // вторым запросом — карточка: в поиске рейтинг приходит строкой и без числа рецензий,
                 // а число рецензий решает, показывать ли на телевизоре кнопку «Рецензии»
                 const full = await get(`/api/v2.2/films/${id}`, {}).catch(e => {
-                    log(`Кинопоиск: карточка ${id}: ${e.message}`);
+                    log(`Kinopoisk: card ${id}: ${e.message}`);
                     return null;
                 });
                 data = card(id, full, f);
             }
         } catch (e) {
-            log(`Кинопоиск: «${title}»: ${e.message}`);
+            log(`Kinopoisk: «${title}»: ${e.message}`);
             return hit ? hit.data : null;   // сеть отвалилась — лучше просроченный кеш, чем пусто
         }
         cache.items[key] = { t: Date.now(), data };
@@ -277,7 +277,7 @@ function createKinopoisk({ getKey, file, log }) {
             if (reviewCache.size > REVIEW_CACHE) reviewCache.delete(reviewCache.keys().next().value);
             return data;
         } catch (e) {
-            log(`Кинопоиск: рецензии ${id}: ${e.message}`);
+            log(`Kinopoisk: reviews ${id}: ${e.message}`);
             return hit ? hit.data : empty;
         }
     }
@@ -296,7 +296,7 @@ function createKinopoisk({ getKey, file, log }) {
             quotaHit = { t: Date.now(), data };
             return data;
         } catch (e) {
-            log(`Кинопоиск: квота: ${e.message}`);
+            log(`Kinopoisk: quota: ${e.message}`);
             return null;
         }
     }

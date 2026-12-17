@@ -75,7 +75,7 @@ function createFavorites({ file, log }) {
             if (!prev) return false;
             items = items.filter(i => !VodSources.sameId(idOf(i), id));
             save();
-            log(`избранное: убрано «${prev.title}» (${id}), осталось ${items.length}`);
+            log(`favourites: removed «${prev.title}» (${id}), left ${items.length}`);
             return false;
         }
         const title = String(item.title || (prev && prev.title) || '').trim();
@@ -94,7 +94,7 @@ function createFavorites({ file, log }) {
         };
         items = [entry].concat(items.filter(i => !VodSources.sameId(idOf(i), id))).slice(0, MAX_ITEMS);
         save();
-        log(`избранное: добавлено «${title}» (${id}), всего ${items.length}`);
+        log(`favourites: added «${title}» (${id}), total ${items.length}`);
         return true;
     }
 

@@ -76,7 +76,7 @@ function createArchiveChecker({ file, log }) {
             if (!todo.length) return false;
 
             const t0 = Date.now();
-            log(`архив: проверяю ${todo.length} каналов`);
+            log(`archive: checking ${todo.length} channels`);
             let changed = false;
             let errors = 0;
             let i = 0;
@@ -95,8 +95,8 @@ function createArchiveChecker({ file, log }) {
             await Promise.all(Array.from({ length: CONCURRENCY }, worker));
             save();
             const ok = [...urls].filter(url => cache[url] && cache[url].ok).length;
-            log(`архив: проверено за ${((Date.now() - t0) / 1000).toFixed(0)} с, архив есть у ${ok} из ${urls.size}` +
-                (errors ? `, не ответили ${errors}` : ''));
+            log(`archive: checked in ${((Date.now() - t0) / 1000).toFixed(0)} s, archive available on ${ok} of ${urls.size}` +
+                (errors ? `, no answer from ${errors}` : ''));
             return changed;
         })().finally(() => { running = null; });
         return running;

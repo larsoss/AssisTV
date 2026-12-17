@@ -43,7 +43,7 @@ function createSandbox({ log = () => {} } = {}) {
             child = null;
             for (const w of waiting.values()) { clearTimeout(w.timer); w.reject(new Error('plugin_host_exit')); }
             waiting.clear();
-            if (code || signal) log(`плагины: процесс песочницы завершился (${code || signal}), перезапуск при следующем вызове`);
+            if (code || signal) log(`plugins: sandbox process exited (${code || signal}), restarting on next call`);
             loaded = null;
         });
     }

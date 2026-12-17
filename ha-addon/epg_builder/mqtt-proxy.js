@@ -56,7 +56,7 @@ function attachMqttProxy({ server, authenticate, upstream, log = () => {} }) {
         function close(reason) {
             if (closed) return;
             closed = true;
-            if (reason) log(`MQTT-прокси: ${tvId || ip} — ${reason}`);
+            if (reason) log(`MQTT proxy: ${tvId || ip} — ${reason}`);
             try { ws.close(); } catch (e) { /* уже */ }
             if (up) up.destroy();
             if (tvId && byTv.has(tvId)) byTv.get(tvId).delete(ws);

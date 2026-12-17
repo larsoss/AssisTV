@@ -3,6 +3,15 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## Add-on 2.31.0
+
+- **Films & series tab much faster and steadier**: a row no longer waits for all ~30 poster downloads (up to 8 s
+  each) — after 1.2 s it answers and the card loads the remaining posters as they arrive. The poster cache holds
+  3000 instead of 600 (the tab shows far more than 600, so posters were deleted and downloaded again on every
+  visit), pruning runs at most every 10 minutes after the answer, rows are kept 15 minutes, and the catalogue lists
+  are loaded at start-up and every 3 hours, before the tab is opened. Test: `tools/vod-browse-test.js`.
+- **Log in English** (was Russian).
+
 ## Add-on 2.30.0
 
 - **Audio and subtitles in the film details** (Films & series card): the audio track (language, codec, 5.1/stereo)

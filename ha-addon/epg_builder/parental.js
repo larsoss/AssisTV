@@ -51,13 +51,13 @@ function createParental({ file, log }) {
         data.pin = { salt, hash: hash(salt, pin) };
         save();
         fails.clear();
-        log('родительский контроль: PIN задан');
+        log('parental control: PIN set');
     }
 
     function clearPin() {
         data.pin = null;
         save();
-        log('родительский контроль: PIN удалён, защита выключена');
+        log('parental control: PIN removed, protection off');
     }
 
     /** who — кто вводит ('tv:<id>' / 'card'). → {ok} | {ok:false, error:'wrong_pin'|'too_many'|'disabled', retry_in?, left?} */
@@ -75,7 +75,7 @@ function createParental({ file, log }) {
             f.count = 0;
             f.until = now + PAUSE_MS;
             fails.set(who, f);
-            log(`родительский контроль: ${who} — ${MAX_FAILS} неверных PIN, пауза ${PAUSE_MS / 1000} с`);
+            log(`parental control: ${who} — ${MAX_FAILS} wrong PINs, pause ${PAUSE_MS / 1000} s`);
             return { ok: false, error: 'too_many', retry_in: PAUSE_MS / 1000 };
         }
         fails.set(who, f);
@@ -91,7 +91,7 @@ function createParental({ file, log }) {
     function setGroups(list) {
         data.groups = [...new Set((list || []).map(String).filter(Boolean))];
         save();
-        log('родительский контроль: защищённые группы — ' + (data.groups.join(', ') || 'нет'));
+        log('parental control: protected groups — ' + (data.groups.join(', ') || 'none'));
     }
 
     function groupsChosen() { return !!data.groups; }

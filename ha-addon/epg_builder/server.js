@@ -250,7 +250,7 @@ function loadFromDisk() {
         if (!meta || meta.url !== pl.url) continue;
         try {
             setBundle(pl.id, fs.readFileSync(bundleFile(pl.id)), meta);
-            log(`плейлист ${pl.id} «${pl.name}»: загружена сборка от ${meta.generatedAt}`);
+            log(`playlist ${pl.id} «${pl.name}»: loaded build from ${meta.generatedAt}`);
         } catch (e) { /* файла нет — соберём */ }
     }
     tvChannels = readJson(TV_CHANNELS_FILE) || {};
@@ -304,9 +304,9 @@ function applyResults(results) {
             writeAtomic(metaFile(pl.id), JSON.stringify(meta));
             setBundle(pl.id, json, meta);
             const b = bundles[pl.id];
-            log(`плейлист ${pl.id} «${pl.name}»: совпало ${r.stats.matchedChannels}/${r.stats.playlistChannels} каналов, ` +
-                `${r.stats.programmes} передач, ${(b.json.length / 1048576).toFixed(2)} МБ ` +
-                `(gzip ${(b.gzip.length / 1048576).toFixed(2)} МБ)`);
+            log(`playlist ${pl.id} «${pl.name}»: matched ${r.stats.matchedChannels}/${r.stats.playlistChannels} channels, ` +
+                `${r.stats.programmes} programmes, ${(b.json.length / 1048576).toFixed(2)} MB ` +
+                `(gzip ${(b.gzip.length / 1048576).toFixed(2)} MB)`);
             return {
                 id: pl.id, name: pl.name, kind: 'tv', url: pl.url,
                 lastSuccess: r.data.generatedAt, sizeBytes: b.json.length, gzipBytes: b.gzip.length,
@@ -386,7 +386,7 @@ function saveEpgBaseline(epg, sig) {
     epgBaseline = epgStops(epg);
     epgBaselineSig = sig || null;
     try { writeAtomic(EPG_BASELINE_FILE, JSON.stringify({ savedAt: new Date().toISOString(), sig: epgBaselineSig, stops: epgBaseline })); }
-    catch (e) { log('EPG: не сохранил показатели для сравнения: ' + e.message); }
+    catch (e) { log('EPG: could not save comparison stats: ' + e.message); }
 }
 
 async function rebuild(force) {
@@ -411,15 +411,15 @@ async function rebuild(force) {
             epgRetryTimer = setTimeout(rebuild, EPG_RETRY_MS);
             if (epgCache) {
                 if (built.epg.infoFile) fs.rmSync(built.epg.infoFile, { force: true });
-                log(`EPG урезан: программа дальше 6 ч есть у ${bad.fresh} каналов против ${bad.old} в прежнем — ` +
-                    `оставляю прежний, повтор через ${EPG_RETRY_MS / 60000} мин`);
+                log(`EPG truncated: programmes beyond 6 h for ${bad.fresh} channels vs ${bad.old} in the previous one — ` +
+                    `keeping the previous one, retry in ${EPG_RETRY_MS / 60000} min`);
                 return;
             }
             // Аддон только что запустился: прежнего EPG в памяти нет, а без него не работают поиск по программе,
             // описания и ручное сопоставление. Урезанный берём в память, но плейлисты телевизорам остаются прежние
             // (сборки с диска) и показатели для сравнения не трогаем — повторная загрузка сравнится с ними же.
-            log(`EPG урезан: программа дальше 6 ч есть у ${bad.fresh} каналов против ${bad.old} до перезапуска — ` +
-                `плейлисты оставляю прежние, повтор через ${EPG_RETRY_MS / 60000} мин`);
+            log(`EPG truncated: programmes beyond 6 h for ${bad.fresh} channels vs ${bad.old} before the restart — ` +
+                `keeping the previous playlists, retry in ${EPG_RETRY_MS / 60000} min`);
             m3uCache = built.loaded; epgCache = built.epg; epgCacheTruncated = true; removeOldInfoFiles();
             // сборки на диске нет (плейлист добавили только что) — лучше урезанная программа, чем никакой
             if (tvLists.some(pl => !bundles[pl.id])) applyResults(built.results);
@@ -438,7 +438,7 @@ async function rebuild(force) {
         status.lastError = null;
     } catch (err) {
         status.lastError = { at: new Date().toISOString(), message: err.message };
-        log('ОШИБКА сборки: ' + (err.stack || err.message));
+        log('build FAILED: ' + (err.stack || err.message));
     } finally {
         finishBuild();
     }
@@ -457,7 +457,7 @@ function checkArchive() {
     if (!m3uCache) return;
     archiveChecker.check(m3uCache)
         .then(changed => { if (changed) rematch(); })
-        .catch(err => log('архив: ОШИБКА проверки ' + (err.stack || err.message)));
+        .catch(err => log('archive: check FAILED ' + (err.stack || err.message)));
 }
 
 /** Сколько передач канала EPG попадает в окно плейлиста (прошлые дни для архива не считаем). */
@@ -485,10 +485,10 @@ async function rematch() {
     try {
         const t0 = Date.now();
         applyResults(assemblePlaylists(m3uCache, epgCache, opts.manualMap, log, archiveChecker.snapshot()));
-        log(`сопоставление: пересобрано по скачанному EPG за ${((Date.now() - t0) / 1000).toFixed(1)} с`);
+        log(`mapping: rebuilt from the downloaded EPG in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
         return { ok: true };
     } catch (err) {
-        log('ОШИБКА сопоставления: ' + (err.stack || err.message));
+        log('mapping FAILED: ' + (err.stack || err.message));
         return { ok: false, error: err.message };
     } finally {
         finishBuild();
@@ -636,7 +636,7 @@ function tvForDuid(duid, model, ip) {
             tv_id: id, duid, model, name: 'Телевизор ' + (Object.keys(tvs).length + 1),
             remote_entity: '', media_player: '', registeredAt: new Date().toISOString()
         };
-        log(`TV: новый телевизор ${id} (${model}, ${ip})`);
+        log(`TV: new TV ${id} (${model}, ${ip})`);
     }
     return t;
 }
@@ -670,7 +670,7 @@ async function registerTv(body, ip) {
             token = makeToken();
             t.tokenHash = hashToken(token);
             t.legacy = false;
-            log(`TV ${t.tv_id}: новый плеер — токен выдан без кода (телевизор был зарегистрирован раньше)`);
+            log(`TV ${t.tv_id}: new player — token issued without a code (TV was registered before)`);
         }
         touchTv(t, model, ip, body);
         return { tv: t, token };
@@ -762,14 +762,14 @@ function updateCardData() {
             status.card.tvs[id] = { channels: data.channels.length, bytes };
         } catch (err) {
             status.card.error = err.message;
-            log('карточка HA: ошибка записи данных карточки: ' + err.message);
+            log('HA card: writing card data failed: ' + err.message);
         }
     }
     // список телевизоров — для визуального редактора карточки (выбор TV из выпадающего списка)
     try {
         card.writeCardData(Object.values(tvs).map(t => ({ tv_id: t.tv_id, name: t.name, model: t.model, media_player: t.media_player || '' })), 'tvs.json');
     } catch (err) {
-        log('карточка HA: tvs.json не записался: ' + err.message);
+        log('HA card: tvs.json not written: ' + err.message);
     }
 }
 
@@ -818,10 +818,10 @@ async function launchTvApp(target, appId) {
         if (!target.player) return { ok: false, app: appId, error: 'no_media_player' };
         try {
             await haService('webostv', 'command', { entity_id: target.player, command: 'system.launcher/launch', payload: { id: appId } });
-            log(`TV ${target.host}: запущено приложение ${appId} (webOS)`);
+            log(`TV ${target.host}: started app ${appId} (webOS)`);
             return { ok: true, app: appId };
         } catch (err) {
-            log(`TV ${target.host}: не удалось запустить ${appId} (webOS): ${err.message}`);
+            log(`TV ${target.host}: could not start ${appId} (webOS): ${err.message}`);
             return { ok: false, app: appId, error: err.message };
         }
     }
@@ -829,10 +829,10 @@ async function launchTvApp(target, appId) {
     try {
         const res = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(8000) });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        log(`TV: запущено приложение ${appId} на ${target.host}`);
+        log(`TV: started app ${appId} on ${target.host}`);
         return { ok: true, app: appId };
     } catch (err) {
-        log(`TV: не удалось запустить ${appId} на ${target.host}: ${err.message}`);
+        log(`TV: could not start ${appId} on ${target.host}: ${err.message}`);
         return { ok: false, app: appId, error: err.message };
     }
 }
@@ -906,20 +906,20 @@ async function webosPowerOn(target) {
     if (!target.player) return { ok: false, error: 'no_media_player' };
     for (let attempt = 1; attempt <= 3; attempt++) {
         if (await tvPowerState(target) === 'on') {
-            log(`TV ${target.host}: включён${attempt > 1 ? ' (попытка ' + (attempt - 1) + ')' : ' уже'}`);
+            log(`TV ${target.host}: on${attempt > 1 ? ' (attempt ' + (attempt - 1) + ')' : ' already'}`);
             return { ok: true, state: 'on', attempts: attempt - 1 };
         }
         if (target.powerOn) {
-            log(`TV ${target.host}: ${target.powerOn} (webOS, попытка ${attempt})`);
+            log(`TV ${target.host}: ${target.powerOn} (webOS, attempt ${attempt})`);
             await runPowerOnEntity(target.powerOn).catch(e => log(e.message));
         } else {
-            log(`TV ${target.host}: media_player.turn_on (webOS, попытка ${attempt})`);
+            log(`TV ${target.host}: media_player.turn_on (webOS, attempt ${attempt})`);
             await haService('media_player', 'turn_on', { entity_id: target.player }).catch(e => log(e.message));
         }
         for (let i = 0; i < 20; i++) {
             await sleep(1000);
             if (await tvPowerState(target) === 'on') {
-                log(`TV ${target.host}: включился (попытка ${attempt})`);
+                log(`TV ${target.host}: switched on (attempt ${attempt})`);
                 // интеграции нужно пару секунд, чтобы снова подключиться к TV, иначе запуск приложения теряется
                 await sleep(3000);
                 return { ok: true, state: 'on', attempts: attempt };
@@ -934,7 +934,7 @@ async function tvPowerOn(target) {
     if (target.platform === 'webos') {
         powerBusy.add(target.host);
         try { return await webosPowerOn(target); }
-        catch (err) { log(`TV ${target.host}: ошибка включения: ${err.message}`); return { ok: false, error: err.message }; }
+        catch (err) { log(`TV ${target.host}: power-on error: ${err.message}`); return { ok: false, error: err.message }; }
         finally { powerBusy.delete(target.host); }
     }
     powerBusy.add(target.host);
@@ -945,31 +945,31 @@ async function tvPowerOn(target) {
         for (let attempt = 1; attempt <= 6; attempt++) {
             const state = await tvPowerState(target);
             if (state === 'on') {
-                log(`TV ${target.host}: включён${attempt > 1 ? ' (попытка ' + (attempt - 1) + ')' : ' уже'}`);
+                log(`TV ${target.host}: on${attempt > 1 ? ' (attempt ' + (attempt - 1) + ')' : ' already'}`);
                 return { ok: true, state: 'on', attempts: attempt - 1 };
             }
             if (state === null) {
                 if (!target.player) return { ok: false, state, error: 'no_media_player' };
-                log(`TV ${target.host}: не отвечает — Wake-on-LAN через media_player.turn_on`);
+                log(`TV ${target.host}: not responding — Wake-on-LAN via media_player.turn_on`);
                 await haService('media_player', 'turn_on', { entity_id: target.player }).catch(e => log(e.message));
             } else {
                 if (!target.remote) return { ok: false, state, error: 'no_remote_entity' };
-                log(`TV ${target.host}: ${state} — KEY_POWER (попытка ${attempt})`);
+                log(`TV ${target.host}: ${state} — KEY_POWER (attempt ${attempt})`);
                 await haService('remote', 'send_command', { entity_id: target.remote, command: 'KEY_POWER' });
             }
             for (let i = 0; i < 6; i++) {
                 await sleep(1000);
                 if (await tvPowerState(target) === 'on') {
-                    log(`TV ${target.host}: включился (попытка ${attempt})`);
+                    log(`TV ${target.host}: switched on (attempt ${attempt})`);
                     return { ok: true, state: 'on', attempts: attempt };
                 }
             }
         }
         const state = await tvPowerState(target);
-        log(`TV ${target.host}: не включился, состояние ${state}`);
+        log(`TV ${target.host}: did not switch on, state ${state}`);
         return { ok: false, state, error: 'not_turned_on' };
     } catch (err) {
-        log(`TV ${target.host}: ошибка включения: ${err.message}`);
+        log(`TV ${target.host}: power-on error: ${err.message}`);
         return { ok: false, error: err.message };
     } finally {
         powerBusy.delete(target.host);
@@ -1127,25 +1127,25 @@ const CARD_ASK_TV = new Set(['set_channel', 'command', 'set_playlist', 'tv/power
  */
 function cardAsk(text) {
     let msg;
-    try { msg = JSON.parse(text); } catch (e) { return log('карточка: команда не JSON'); }
+    try { msg = JSON.parse(text); } catch (e) { return log('card: command is not JSON'); }
     const topic = msg && typeof msg.topic === 'string' ? msg.topic : '';
     const m = topic.match(/^iptv\/([^/]+)\/(.+)$/);
     const ok = CARD_ASK_COMMON.has(topic) || (m && tvs[m[1]] && CARD_ASK_TV.has(m[2]));
-    if (!ok) return log(`карточка: топик не разрешён: ${topic.slice(0, 80)}`);
+    if (!ok) return log(`card: topic not allowed: ${topic.slice(0, 80)}`);
     mqttPublish(topic, msg.payload == null ? '' : String(msg.payload));
 }
 
 async function startMqtt() {
     let mqtt;
-    try { mqtt = require('mqtt'); } catch (e) { log('MQTT: модуль mqtt не установлен'); return; }
-    try { mqttLogin = await mqttOptions(); } catch (err) { log('MQTT: нет данных для подключения: ' + err.message); return; }
+    try { mqtt = require('mqtt'); } catch (e) { log('MQTT: mqtt module not installed'); return; }
+    try { mqttLogin = await mqttOptions(); } catch (err) { log('MQTT: no connection details: ' + err.message); return; }
     const client = mqttClient = mqtt.connect(mqttLogin.url, {
         username: mqttLogin.username, password: mqttLogin.password,
         clientId: 'epg-builder-' + Math.random().toString(16).slice(2), reconnectPeriod: 10000
     });
     let writeTimer = null;
     client.on('connect', () => {
-        log(`MQTT: подключён к ${mqttLogin.url}`);
+        log(`MQTT: connected to ${mqttLogin.url}`);
         client.subscribe(['iptv/+/channels', 'iptv/+/availability', 'iptv/+/tv/power_on', 'iptv/+/tv/launch', 'iptv/+/tv/power_off',
             'iptv/+/set_channel/result', 'iptv/+/vod/play/result', 'iptv/+/command/result', 'iptv/+/state',
             'iptv/request', 'iptv/card/request', 'iptv/vod/search', 'iptv/vod/details', 'iptv/vod/browse', CARD_ASK_TOPIC]);
@@ -1184,7 +1184,7 @@ async function startMqtt() {
         if (sub === 'tv/power_off') {
             // плеер досчитал таймер сна (js/sleep-timer.js) — выключить телевизор может только HA
             if (!packet.retain) {
-                log(`таймер сна: плеер ${id} просит выключить телевизор`);
+                log(`sleep timer: player ${id} asks to turn the TV off`);
                 tvPowerOff(tvs[id]).then(r => mqttPublish(`${topic}/result`, Object.assign({ tv_id: id }, r)))
                     .catch(err => mqttPublish(`${topic}/result`, { tv_id: id, ok: false, error: err.message }));
             }
@@ -1212,11 +1212,11 @@ async function startMqtt() {
                 if (prev && prev.updatedAt === msg.updatedAt && prev.playlist === msg.playlist) return;
                 tvChannels[id] = { updatedAt: msg.updatedAt, playlist: msg.playlist || null, channels: msg.channels };
                 fs.writeFileSync(TV_CHANNELS_FILE, JSON.stringify(tvChannels));
-                log(`MQTT: плейлист с TV ${id} — ${msg.channels.length} каналов${msg.playlist ? ' («' + msg.playlist + '»)' : ''}`);
+                log(`MQTT: playlist from TV ${id} — ${msg.channels.length} channels${msg.playlist ? ' («' + msg.playlist + '»)' : ''}`);
                 clearTimeout(writeTimer);
                 writeTimer = setTimeout(updateCardData, 1000);
             } catch (err) {
-                log(`MQTT: не разобрал ${topic}: ${err.message}`);
+                log(`MQTT: could not parse ${topic}: ${err.message}`);
             }
         }
     });
@@ -1260,7 +1260,7 @@ const plugins = createPlugins({
 });
 // строки portal::[key:…] из опций переносятся в настройки плагина один раз (refreshVodSources), дальше их ведёт
 // раздел «Плагины»
-const pluginsReady = plugins.load().then(refreshVodSources).catch(err => log('плагины: ' + err.message));
+const pluginsReady = plugins.load().then(refreshVodSources).catch(err => log('plugins: ' + err.message));
 
 const vod = createVod({
     getSourceUrls: () => playlistIndex.filter(x => x.kind === 'vod').map(x => x.url),
@@ -1308,7 +1308,7 @@ function ensureFavoritePoster(item) {
                 const details = await vod.details(id);
                 local = details && details.poster && /^\/local\//.test(details.poster) ? details.poster : null;
             } catch (e) {
-                log(`избранное: не удалось восстановить постер «${item.title}» (${id}): ${e.message}`);
+                log(`favourites: could not restore poster «${item.title}» (${id}): ${e.message}`);
             }
         }
         if (local) favorites.setPosterLocal(id, local);
@@ -1452,8 +1452,8 @@ async function ensurePlayer(t, opts = {}) {
     // не случилось ни разу — только +8 с к голосовой команде. Плеер уже открыт — запуск выводит его на экран.
     // quick — голосовое «включи телевизор»: TV проснулся — ответить сразу, плеер дозапускается сам (иначе Лиза молчит ~20 с)
     if (opts.quick && state !== 'on') {
-        launchTvApp(target, appIdFor(target)).then(l => { if (!l.ok) log(`${t.tv_id}: плеер не запустился после включения TV`); })
-            .catch(e => log(`${t.tv_id}: запуск плеера: ${e.message}`));
+        launchTvApp(target, appIdFor(target)).then(l => { if (!l.ok) log(`${t.tv_id}: player did not start after the TV was switched on`); })
+            .catch(e => log(`${t.tv_id}: starting the player: ${e.message}`));
         return { ok: true, waking: true };
     }
     const l = await launchTvApp(target, appIdFor(target));
@@ -1781,7 +1781,7 @@ function reminderDue(r) {
         title: r.title, channel: r.channel, start: r.start, start_time: hhmm(r.start), minutes, message: text,
         tvs: shown.map(t => ({ tv_id: t.tv_id, name: t.name }))
     });
-    log(`напоминание: ${text} (плашка на ${shown.length} TV)`);
+    log(`reminder: ${text} (notice on ${shown.length} TV)`);
 }
 
 // ───────────────────────── «Что посмотреть вечером?» ─────────────────────────
@@ -2018,7 +2018,7 @@ async function requestMove(msg) {
             message: r.error === 'locked' ? tr('assist.channelLocked', { channel: what }) : tr('assist.moveFailed', { tv: to.name, error: r.error })
         });
     }
-    log(`перенос: «${what}» (${p.kind}) ${from.tv_id} → ${to.tv_id}`);
+    log(`move: «${what}» (${p.kind}) ${from.tv_id} → ${to.tv_id}`);
     let sourceOff = false;
     if (!(msg.keep === true || /^(true|1|yes|on)$/i.test(String(msg.keep)))) {   // из шаблона HA приходит и строкой
         await tvCommand(from, 'stop', undefined, 4000);
@@ -2050,8 +2050,8 @@ function setAddonSleep(t, minutes) {
         until: Date.now() + minutes * 60000,
         timer: setTimeout(() => {
             delete addonSleep[t.tv_id];
-            log(`таймер сна: выключаю ${t.tv_id}`);
-            tvPowerOff(t).catch(err => log('таймер сна: ' + err.message));
+            log(`sleep timer: turning off ${t.tv_id}`);
+            tvPowerOff(t).catch(err => log('sleep timer: ' + err.message));
         }, minutes * 60000)
     };
 }
@@ -2237,7 +2237,7 @@ async function handleRequest(msg, resultTopic = 'iptv/request/result') {
                 } catch (e) {
                     const name = String(msg.query || msg.title || '').trim();
                     if (!name || e.message === 'no_portal') throw e;
-                    log(`request: ${playFid} не открылся (${e.message}) — ищу «${name}»`);
+                    log(`request: ${playFid} did not open (${e.message}) — searching «${name}»`);
                     // ищем в том же источнике: у другого свои идентификаторы и своя озвучка
                     const r = await vod.search(name, { limit: VOICE_RESULTS, src: VodSources.splitId(playFid).type });
                     alternatives = r.results;
@@ -2310,7 +2310,7 @@ async function handleRequest(msg, resultTopic = 'iptv/request/result') {
         });
         const r = await wait;
         if (!r) return reply({ ok: false, error: 'timeout', tv_id: t.tv_id, tv_name: t.name, id: item.id, fid: item.fid, title: item.title, message: tr('assist.timeout') });
-        log(`request: ${action} «${item.title}» (${item.id}) на ${t.tv_id} — ${r.ok ? 'ok' : r.error}`);
+        log(`request: ${action} «${item.title}» (${item.id}) on ${t.tv_id} — ${r.ok ? 'ok' : r.error}`);
         const played = { title: r.title || item.title, tv: t.name };
         const ql = r.ok ? playedQuality(wantQuality, r, item) : {};
         return reply({
@@ -2540,7 +2540,7 @@ function markWatched(item) {
     watched.unshift({ id: String(item.id), title: item.title, year: item.year || null, kind: item.kind || 'movie', at: Date.now() });
     watched = watched.slice(0, WATCHED_MAX);
     try { fs.writeFileSync(WATCHED_FILE, JSON.stringify({ items: watched })); } catch (e) { log('watched.json: ' + e.message); }
-    log(`просмотрено: «${item.title}» (${item.id})`);
+    log(`watched: «${item.title}» (${item.id})`);
 }
 
 /** Что сейчас идёт на телевизоре: у серии — сам сериал (vod_fav от плеера). */
@@ -2678,7 +2678,7 @@ async function requestRecommend(msg) {
         }
     }
     recOffer = { at: Date.now(), tvs: shown ? [shown.tv_id] : [], options };
-    log(`request: vod_recommend${more ? ' (ещё)' : ''} — ${options.length} из ${titles.length}` + (shown ? ` на ${shown.tv_id}` : ', без экрана'));
+    log(`request: vod_recommend${more ? ' (more)' : ''} — ${options.length} of ${titles.length}` + (shown ? ` on ${shown.tv_id}` : ', no screen'));
     const list = options.slice(0, VOICE_RESULTS).map(o => o.n + '. ' + favName(o)).join('; ');
     return {
         ok: true, on_screen: !!shown, tv_id: shown ? shown.tv_id : undefined, tv_name: shown ? shown.name : undefined,
@@ -3176,7 +3176,7 @@ const server = http.createServer(async (req, res) => {
             const changed = before !== JSON.stringify(clean);
             if (changed) {
                 writeAtomic(TV_OWN_FILE, JSON.stringify(all));
-                log(`TV ${t.tv_id}: свой плейлист ${clean ? '«' + clean.name + '» (' + clean.type + ')' : 'убран'}`);
+                log(`TV ${t.tv_id}: own playlist ${clean ? '«' + clean.name + '» (' + clean.type + ')' : 'removed'}`);
                 // andere lijst/filter: minder kanalen in de gids is dan geen afgekapte bron (epgLooksTruncated)
                 if (building) rebuildPending = 'force'; else rebuild(true);
             }
@@ -3188,7 +3188,7 @@ const server = http.createServer(async (req, res) => {
             try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) { return sendJson(res, 400, { ok: false, error: 'bad_json' }); }
             const id = String(body.tv_id || '');
             const r = parental.check(body.pin, 'tv:' + (tvs[id] ? id : clientIp(req)));
-            if (!r.ok && r.error !== 'disabled') log(`родительский контроль: неверный PIN с TV ${id || clientIp(req)} (${r.error})`);
+            if (!r.ok && r.error !== 'disabled') log(`parental control: wrong PIN from TV ${id || clientIp(req)} (${r.error})`);
             return sendJson(res, 200, Object.assign(r, { message: r.ok ? '' : parentalError(r) }));
         }
         m = /^\/parental\/(pin|off|groups)$/.exec(url);
@@ -3269,10 +3269,10 @@ const server = http.createServer(async (req, res) => {
                 delete t.tokenHash;
                 t.legacy = false;
                 mqttProxy.disconnectTv(t.tv_id);
-                log(`TV ${t.tv_id}: привязка сброшена`);
+                log(`TV ${t.tv_id}: pairing reset`);
             } else {
                 t.legacy = new URLSearchParams(await readBody(req)).get('on') === '1';
-                log(`TV ${t.tv_id}: старый плеер без привязки — ${t.legacy ? 'разрешён' : 'запрещён'}`);
+                log(`TV ${t.tv_id}: old player without pairing — ${t.legacy ? 'allowed' : 'blocked'}`);
             }
             saveTvs();
             return send(res, 303, '', { Location: '../../' });
@@ -3291,7 +3291,7 @@ const server = http.createServer(async (req, res) => {
             fs.writeFileSync(TV_CHANNELS_FILE, JSON.stringify(tvChannels));
             try { fs.unlinkSync(path.join(card.WWW_DIR, `channels-${id}.json`)); } catch (e) { /* не было */ }
             updateCardData();
-            log(`TV ${id}: удалён`);
+            log(`TV ${id}: removed`);
             return send(res, 303, '', { Location: '../../' });
         }
         m = /^\/tvs\/([\w-]+)$/.exec(url);
@@ -3307,8 +3307,8 @@ const server = http.createServer(async (req, res) => {
             saveTvs();
             publishTvConfig(t);
             updateCardData();
-            log(`TV ${t.tv_id}: изменён — «${t.name}», remote ${t.remote_entity || '—'}, media_player ${t.media_player || '—'}, ` +
-                `защищённые группы — ${t.adult_mode === 'hide' ? 'скрыты' : 'с замком'}`);
+            log(`TV ${t.tv_id}: changed — «${t.name}», remote ${t.remote_entity || '—'}, media_player ${t.media_player || '—'}, ` +
+                `protected groups — ${t.adult_mode === 'hide' ? 'hidden' : 'locked'}`);
             // обратно на страницу; относительный адрес, чтобы работало и через ingress
             return send(res, 303, '', { Location: '../' });
         }
@@ -3370,7 +3370,7 @@ const server = http.createServer(async (req, res) => {
         if (m) {
             const code = plugins.code(m[1], { offlineOnly: !legacyReq });
             if (code == null) return sendJson(res, 404, { error: 'not_found' });
-            log(`плагин ${m[1]}.js -> ${clientIp(req)}`);
+            log(`plugin ${m[1]}.js -> ${clientIp(req)}`);
             return send(res, 200, code, { 'Content-Type': 'text/javascript; charset=utf-8' });
         }
         /**
@@ -3460,7 +3460,7 @@ const server = http.createServer(async (req, res) => {
             const map = readMapping();
             if (value) map[name] = value; else delete map[name];
             writeAtomic(MAPPING_FILE, JSON.stringify(map, null, 2));
-            log(`сопоставление: «${name}» → ${value == null ? 'автоматически' : value === NO_EPG ? 'без программы' : value}`);
+            log(`mapping: «${name}» → ${value == null ? 'automatic' : value === NO_EPG ? 'no guide' : value}`);
             return sendJson(res, 200, await rematch());
         }
         if (url === '/status' && !admin && !fromHassio(req)) {
@@ -3514,15 +3514,15 @@ async function setupLanguage() {
         } catch (e) { /* API недоступен */ }
     }
     I18n.setLanguage(I18n.normalize(code) || 'en');
-    log(`язык: ${I18n.language()}`);
+    log(`language: ${I18n.language()}`);
 }
 
 const mqttProxy = attachMqttProxy({ server, authenticate: tvForMqtt, upstream: () => mqttLogin, log });
-server.listen(PORT, () => log(`слушаю порт ${PORT}`));
+server.listen(PORT, () => log(`listening on port ${PORT}`));
 
-try { card.installCard(log); } catch (err) { log('карточка HA: не установилась: ' + err.message); }
+try { card.installCard(log); } catch (err) { log('HA card: not installed: ' + err.message); }
 // channels.json старой карточки без tv_id (до 2.1) — больше не пишется
-try { fs.unlinkSync(path.join(card.WWW_DIR, 'channels.json')); log('карточка HA: удалён старый channels.json'); } catch (e) { /* уже нет */ }
+try { fs.unlinkSync(path.join(card.WWW_DIR, 'channels.json')); log('HA card: removed old channels.json'); } catch (e) { /* уже нет */ }
 updateCardData();
 setInterval(updateCardData, 30 * 60 * 1000);
 setupLanguage().then(startMqtt);
@@ -3535,6 +3535,10 @@ setInterval(() => history.tick(Object.keys(tvs).filter(id => tvOnline[id]).map(i
 const refreshMs = Math.max(1, readOptions().refreshHours) * 3600e3;
 setInterval(rebuild, refreshMs);
 // «Посмотреть позже»: то, чего не было у источников, раз в сутки ищем снова (первый раз — через 10 мин после старта)
-const recheckWatchlist = () => pluginsReady.then(() => watchlist.recheckDue()).then(syncFavoritePosterPins).catch(e => log('посмотреть позже: ' + e.message));
+// catalogue lists ready before the Films & series tab is opened (and again when the source's cache expires)
+const warmVod = () => pluginsReady.then(() => vod.warmUp()).catch(e => log('movie sources: warm-up: ' + e.message));
+setTimeout(warmVod, 20000);
+setInterval(warmVod, 3 * 3600 * 1000);
+const recheckWatchlist = () => pluginsReady.then(() => watchlist.recheckDue()).then(syncFavoritePosterPins).catch(e => log('watch later: ' + e.message));
 setTimeout(recheckWatchlist, 10 * 60 * 1000);
 setInterval(recheckWatchlist, 3600 * 1000);

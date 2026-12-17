@@ -29,7 +29,13 @@ function requireShared(name) {
 const { VodSources } = requireShared('vod-sources.js');
 const ChannelMatch = requireShared('channel-match.js');
 
-const MAX_POSTERS = 600;
+// the Films & series card shows dozens of rows × 30 posters: with 600 the cache kept deleting and re-downloading
+// them, so every visit was slow again (17.12.2026). ~30 KB each → 3000 ≈ 90 MB in /config/www.
+const MAX_POSTERS = 3000;
+// a row waits at most this long for poster downloads; the rest is marked pending and the card retries them
+const POSTER_WAIT_MS = 1200;
+// rows of the catalogue are kept this long, so reopening the tab is instant
+const BROWSE_TTL_MS = 15 * 60 * 1000;
 const MIN_SCORE = 0.55;   // ниже — «не нашёл», для голоса лучше переспросить, чем включить не то
 const STRONG_SCORE = 0.9; // название совпало почти дословно — в остальных источниках можно не искать
 
@@ -224,6 +230,27 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         return posterJobs.get(fid);
     }
 
+    // pruning reads the whole posters folder: at most every 10 minutes, and after the answer, not before it
+    let pruneAt = 0;
+    function prunePostersSoon() {
+        if (Date.now() - pruneAt < 10 * 60 * 1000) return;
+        pruneAt = Date.now();
+        setTimeout(prunePosters, 2000);
+    }
+
+    /** Poster for a row: cached at once; otherwise wait up to the shared deadline, then answer with the
+     *  local path marked pending — the download goes on and the card loads the picture a moment later. */
+    async function posterQuick(id, url, deadline) {
+        if (!url || id == null) return { poster: null };
+        const cached = cachedPoster(id);
+        if (cached) return { poster: cached };
+        const job = poster(id, url);
+        const left = Math.max(0, deadline - Date.now());
+        const r = await Promise.race([job, new Promise(res => setTimeout(() => res(undefined), left))]);
+        if (r === undefined) return { poster: `/local/tizen-iptv/posters/${posterName(id)}.jpg`, pending: true };
+        return { poster: r };
+    }
+
     function prunePosters() {
         try {
             const files = fs.readdirSync(postersDir).map(f => ({ f, t: fs.statSync(path.join(postersDir, f)).mtimeMs }));
@@ -276,7 +303,7 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
                 add(r.items);
             } catch (e) {
                 if (e.message === 'no_portal') throw e;
-                log(`источник ${src || ''}: поиск «${text}»: ${e.message}`);
+                log(`source ${src || ''}: search «${text}»: ${e.message}`);
             }
         }
 
@@ -459,6 +486,8 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
      *   без request — строки каталога источника: {src, rows: [{title, request}]};
      *   с request  — одна страница строки: {src, items: [itemPublic…], count, next} (постеры — из кеша /local).
      */
+    const browseCache = new Map();   // key → {at, data}
+
     async function browse({ src, request, limit = 30 } = {}) {
         const c = await source(src || undefined);
         const type = VodSources.parseUrl(c.url).type;
@@ -466,12 +495,38 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
             const rows = ((c.root && c.root.categories) || []).map(x => ({ title: x.title, request: x.request }));
             return { src: type, rows };
         }
-        const page = await c.client.page(request);
+        const n = Math.min(Number(limit) || 30, 60);
+        const key = type + '|' + n + '|' + JSON.stringify(request);
+        const hit = browseCache.get(key);
+        let page;
+        if (hit && Date.now() - hit.at < BROWSE_TTL_MS) page = hit.page;
+        else {
+            page = await c.client.page(request);
+            browseCache.set(key, { at: Date.now(), page });
+            if (browseCache.size > 400) browseCache.delete(browseCache.keys().next().value);
+        }
         const list = (page && page.items) || [];
-        const items = await Promise.all(list.slice(0, Math.min(Number(limit) || 30, 60)).map(async i =>
-            itemPublic(i, await poster(VodSources.makeId(type, i.fid), i.poster), null, type)));
-        prunePosters();
+        const deadline = Date.now() + POSTER_WAIT_MS;
+        const items = await Promise.all(list.slice(0, n).map(async i => {
+            const p = await posterQuick(VodSources.makeId(type, i.fid), i.poster, deadline);
+            const out = itemPublic(i, p.poster, null, type);
+            if (p.pending) out.posterPending = true;
+            return out;
+        }));
+        prunePostersSoon();
         return { src: type, items, count: (page && page.count) || items.length, next: (page && page.nextRequest) || null };
+    }
+
+    /** At start-up and every few hours: load the catalogue lists (tens of thousands of titles) before anyone
+     *  opens the tab, so the first visit does not wait for them. */
+    async function warmUp() {
+        for (const url of getSourceUrls() || []) {
+            const type = VodSources.parseUrl(url).type;
+            try {
+                const c = await source(type);
+                for (const kind of ['movie', 'series']) await c.client.page({ kind, sort: 'new', page: 1 }).catch(() => null);
+            } catch (e) { /* source not reachable now — the card loads it when opened */ }
+        }
     }
 
     // ───────── nieuw per categorie ─────────
@@ -547,7 +602,7 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         return { items, category: catName, kind: kinds.length === 1 ? kinds[0] : '', days };
     }
 
-    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, browse, categories, newest, MIN_SCORE, STRONG_SCORE };
+    return { search, searchAll, info, details, meta, poster, cachedPoster, setPinnedPosters, source, browse, warmUp, categories, newest, MIN_SCORE, STRONG_SCORE };
 }
 
 module.exports = { createVod, parseQuery, parseQuality, cleanTitle, stem };

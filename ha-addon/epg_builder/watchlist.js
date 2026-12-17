@@ -180,7 +180,7 @@ function createWatchlist({ file, log, kp, vod, fetchImpl }) {
                 }
             } catch (e) {
                 if (e.message === 'no_portal') return null;
-                log(`посмотреть позже: поиск «${t}»: ${e.message}`);
+                log(`watch later: search «${t}»: ${e.message}`);
             }
         }
         return null;
@@ -264,8 +264,8 @@ function createWatchlist({ file, log, kp, vod, fetchImpl }) {
         if (prev) entry.addedAt = prev.addedAt;
         items = [entry].concat(items.filter(i => !sameEntry(i, entry))).slice(0, MAX_ITEMS);
         save();
-        log(`посмотреть позже: ${prev ? 'снова' : 'добавлено'} «${entry.title}»${entry.year ? ' (' + entry.year + ')' : ''} — ` +
-            (found ? 'есть: ' + found.id : 'у источников нет') + (by ? ', от ' + by : '') + `, всего ${items.length}`);
+        log(`watch later: ${prev ? 'again' : 'added'} «${entry.title}»${entry.year ? ' (' + entry.year + ')' : ''} — ` +
+            (found ? 'available: ' + found.id : 'not in the sources') + (by ? ', by ' + by : '') + `, total ${items.length}`);
         return { ok: true, item: entry, already: !!prev };
     }
 
@@ -274,7 +274,7 @@ function createWatchlist({ file, log, kp, vod, fetchImpl }) {
         if (!prev) return null;
         items = items.filter(i => i.key !== key);
         save();
-        log(`посмотреть позже: убрано «${prev.title}», осталось ${items.length}`);
+        log(`watch later: removed «${prev.title}», left ${items.length}`);
         return prev;
     }
 
@@ -288,7 +288,7 @@ function createWatchlist({ file, log, kp, vod, fetchImpl }) {
             const cur = find(key);
             if (!cur) return null;
             cur.checkedAt = Date.now();
-            if (found && !cur.found) log(`посмотреть позже: «${cur.title}» появился — ${found.id}`);
+            if (found && !cur.found) log(`watch later: «${cur.title}» appeared — ${found.id}`);
             if (found) {
                 cur.found = found;
                 if (found.poster && /^\/local\//.test(found.poster) && !cur.posterLocal) cur.posterLocal = found.poster;

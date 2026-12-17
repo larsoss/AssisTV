@@ -648,14 +648,17 @@
       .results .grid .tile { width: auto; }
       .msg { padding: 12px 18px; opacity: .75; font-size: 14px; } .msg.small { padding: 8px 0; }
       .modal { position: absolute; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-        display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; font-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif); }
+        display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+        /* iPhone: niet onder de statusbalk/notch en de home-balk (HA-app tekent tot in de rand) */
+        padding: max(16px, calc(env(safe-area-inset-top, 0px) + 8px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)) max(16px, env(safe-area-inset-left, 0px)); font-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif); }
       #toast2 { position: fixed; }
       .hero[hidden], .results[hidden], .rows[hidden], .toast[hidden] { display: none; }
-      .sheet { position: relative; width: min(760px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 20px;
+      .sheet { position: relative; width: min(760px, 100%); max-height: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; border-radius: 20px;
         background: rgba(18,18,22,.92); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #f4f4f6; }
       .d-bg { position: absolute; inset: 0 0 auto 0; height: 260px; background-size: cover; background-position: center 25%;
         filter: blur(24px) brightness(.45); transform: scale(1.15); }
-      .x { position: absolute; top: 10px; right: 10px; z-index: 2; border: 0; background: rgba(0,0,0,.45); color: #fff; width: 36px; height: 36px;
+      /* blijft rechtsboven in beeld, ook als je naar de afleveringen scrolt */
+      .x { position: sticky; top: 10px; margin: 10px 10px -46px auto; z-index: 3; border: 0; background: rgba(0,0,0,.45); color: #fff; width: 36px; height: 36px;
         border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
       .d-head { position: relative; display: flex; gap: 18px; padding: 22px; flex-wrap: wrap; }
       .d-poster { width: 150px; aspect-ratio: 2/3; object-fit: cover; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }

@@ -3,6 +3,11 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## Add-on 2.31.1
+
+- Films & series card: the details sheet keeps clear of the iPhone status bar and home bar (safe area), and the
+  close button stays in view while scrolling to the episodes.
+
 ## Add-on 2.31.0
 
 - **Films & series tab much faster and steadier**: a row no longer waits for all ~30 poster downloads (up to 8 s

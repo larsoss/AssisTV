@@ -1462,6 +1462,23 @@ async function ensurePlayer(t, opts = {}) {
     return online ? { ok: true, started: true } : { ok: false, error: 'player_not_online' };
 }
 
+/**
+ * Na een koude start van de speler: staat er na STARTUP_SETTLE_MS nog steeds de gevraagde zender op?
+ * Zo niet (de opstart zette de vorige zender terug) — set_channel één keer opnieuw sturen.
+ */
+const STARTUP_SETTLE_MS = [12000, 25000];
+function recheckChannel(t, query, unlockKey, wanted) {
+    let done = false;
+    STARTUP_SETTLE_MS.forEach(ms => setTimeout(() => {
+        if (done || !tvOnline[t.tv_id]) return;
+        const now = tvState[t.tv_id] && tvState[t.tv_id].channel;
+        if (!now || now === wanted) return;
+        done = true;
+        log(`${t.tv_id}: na het opstarten stond ${now} op in plaats van ${wanted} — opnieuw omschakelen`);
+        mqttPublish(`iptv/${t.tv_id}/set_channel`, unlockKey ? { name: String(query), key: unlockKey } : String(query));
+    }, ms));
+}
+
 let requestSeq = 0;
 
 /** Ответ «не понял, какой телевизор» из resolveTv. */
@@ -2219,6 +2236,9 @@ async function handleRequest(msg, resultTopic = 'iptv/request/result') {
             mqttPublish(`iptv/${t.tv_id}/set_channel`, unlockKey ? { name: String(msg.query), key: unlockKey } : String(msg.query));
             const r = await wait;
             if (!r) return reply({ ok: false, error: 'timeout', tv_id: t.tv_id, tv_name: t.name, message: tr('assist.timeout') });
+            // speler net gestart: hij rondt zijn opstart (afspeellijst, laatste zender) pas na deze opdracht af en
+            // zette dan zijn vorige zender terug (17.12.2026: RTL 5 → na 11 s weer RTL 4). Even later controleren.
+            if (r.ok && ready.started) recheckChannel(t, msg.query, unlockKey, r.channel);
             // «включи … с начала»: канал включён — теперь текущую передачу из архива с её начала
             if (r.ok && msg.from_start) {
                 const again = await tvCommand(t, 'from_start', undefined, 10000);

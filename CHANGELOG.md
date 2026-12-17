@@ -3,6 +3,12 @@
 Versions: the TV player (`config.xml`) and the Home Assistant add-on (`ha-addon/epg_builder/config.yaml`)
 are numbered separately. The installer (`installer/package.json`) has its own version too.
 
+## Add-on 2.28.2
+
+- Voice "put channel X on" while the player was not open: the player is started, switches to X, but used to
+  put its previous channel back when its own start-up finished a few seconds later. The add-on now checks the
+  channel 12 and 25 seconds after such a cold start and switches once more if needed.
+
 ## App 1.7.3 · Add-on 2.28.1
 
 - **TV guide matching**: channel names like "16K | NPO 2ᵁᴴᴰ", "NL | RTL 4ʳᵉᶜ" or "8K | SBS 6" now match the guide's

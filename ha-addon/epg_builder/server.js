@@ -1480,7 +1480,7 @@ function recheckChannel(t, query, unlockKey, wanted) {
 }
 
 /**
- * vod_new {kind?: movie|series, category?, days?: 7, limit?: 10} — nieuwste films/series, eventueel uit één
+ * vod_new {kind?: movie|series, category?, days?: 7, limit?: 10, details?: false} — nieuwste films/series, eventueel uit één
  * categorie («Bioscoop»). Voor Assist («wat is er nieuw bij Bioscoop?») en de dagelijkse melding.
  */
 async function requestVodNew(msg) {
@@ -1501,9 +1501,27 @@ async function requestVodNew(msg) {
     if (r.error === 'no_dates') return { ok: false, error: r.error, message: tr('assist.newNoDates') };
     const titles = r.items.map(x => x.title + (x.year ? ' (' + x.year + ')' : ''));
     const where = r.category || (kind === 'series' ? tr('vod.series') : kind === 'movie' ? tr('vod.movie') : '');
+    const items = r.items.map(x => ({ title: x.title, year: x.year, kind: x.kind, added: x.added, src: x.src, fid: x.fid }));
+    // details: true — per title also poster (local /local path and the source's address) and genres, for
+    // notifications with pictures; each title at most 10 s, a title without an answer simply stays without them
+    if (msg.details === true || msg.details === 'true') {
+        await Promise.all(r.items.map(async (x, n) => {
+            const d = await Promise.race([
+                vod.details(x.id).catch(() => null),
+                new Promise(res => setTimeout(() => res(null), 10000))
+            ]);
+            if (!d) return;
+            Object.assign(items[n], {
+                genres: (d.genres || []).slice(0, 3),
+                poster: d.poster || null,
+                poster_url: d.posterUrl || null,
+                rating: d.rating || null,
+                description: d.description || ''
+            });
+        }));
+    }
     return {
-        ok: true, count: r.items.length, category: r.category, kind: r.kind, days: r.days, titles,
-        items: r.items.map(x => ({ title: x.title, year: x.year, kind: x.kind, added: x.added, src: x.src, fid: x.fid })),
+        ok: true, count: r.items.length, category: r.category, kind: r.kind, days: r.days, titles, items,
         message: r.items.length
             ? tr('assist.newList', { n: r.items.length, where: where || '—', days: r.days, list: titles.slice(0, 5).join('; ') })
             : tr('assist.newNone', { where: where || '—', days: r.days })

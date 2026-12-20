@@ -478,7 +478,12 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
         // он объявит метод reviews(localId) и параметр reviews:own в адресе
         // (portal::[key:…;reviews:own]http://…) — тогда здесь вместо kpReviews отдаётся их число,
         // а ручка /vod/reviews спрашивает источник, а не Кинопоиск. Пока такого источника нет.
-        return Object.assign(out, await meta({ title: i.title, year: i.year, kind, description: out.description }));
+        const m = await meta({ title: i.title, year: i.year, kind, description: out.description });
+        // genres from TMDB/Kinopoisk first (in the add-on language); without them the source's own (Xtream: info.genre)
+        if (!(m.genres && m.genres.length) && i.genres && i.genres.length) m.genres = i.genres.slice();
+        // the source's own picture address, for messages (Telegram, Sheets) that cannot reach the /local copy
+        out.posterUrl = i.posterHi || i.poster || null;
+        return Object.assign(out, m);
     }
 
     /**

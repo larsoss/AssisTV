@@ -166,7 +166,8 @@ VodSources.register('xtream', {
                 if (ok && !ok.has(String(m.category_id || ''))) return null;
                 const t = cleanTitle(m.name, m.year || m.releaseDate || m.release_date);
                 return { id: 'm' + m.stream_id, sid: String(m.stream_id), t: t.title, y: t.year, p: m.stream_icon || null,
-                    c: String(m.category_id || ''), ext: m.container_extension || 'mp4', r: rating(m.rating), add: Number(m.added) || 0 };
+                    c: String(m.category_id || ''), ext: m.container_extension || 'mp4', r: rating(m.rating), add: Number(m.added) || 0,
+                    tm: String(m.tmdb || m.tmdb_id || '').replace(/\D/g, '') || undefined };
             }); });
         }
         function series() {
@@ -175,7 +176,8 @@ VodSources.register('xtream', {
                 const t = cleanTitle(s.name, s.year || s.releaseDate || s.release_date);
                 // plot only in details (get_series_info): kept here for 100 000 series it costs tens of MB
                 return { id: 's' + s.series_id, sid: String(s.series_id), t: t.title, y: t.year, p: s.cover || null,
-                    c: String(s.category_id || ''), r: rating(s.rating), add: Number(s.last_modified) || 0 };
+                    c: String(s.category_id || ''), r: rating(s.rating), add: Number(s.last_modified) || 0,
+                    tm: String(s.tmdb || s.tmdb_id || '').replace(/\D/g, '') || undefined };
             }); });
         }
         function categories(kind) {
@@ -185,9 +187,11 @@ VodSources.register('xtream', {
                     .filter(c => !keepGroup || keepGroup(c.name)));
         }
 
-        const movieItem = m => ({ type: 'stream', fid: m.id, title: m.t, year: m.y || null, poster: m.p, added: m.add || null, request: { id: m.id } });
+        // tmdb (when the panel lists it): Trakt marks and «continue watching» match on it before title + year
+        const movieItem = m => ({ type: 'stream', fid: m.id, title: m.t, year: m.y || null, poster: m.p, added: m.add || null,
+            tmdb: m.tm || undefined, request: { id: m.id } });
         const seriesItem = s => ({ type: 'multistream', fid: s.id, title: s.t, year: s.y || null, poster: s.p,
-            added: s.add || null, description: s.d || '', request: { id: s.id } });
+            added: s.add || null, description: s.d || '', tmdb: s.tm || undefined, request: { id: s.id } });
         const pad = n => (n < 10 ? '0' : '') + n;
         const link = (kind, id, ext) => base + '/' + kind + '/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' + id + '.' + (ext || 'mp4');
 

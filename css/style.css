@@ -188,6 +188,30 @@ body.home-open #clock, body.home-open #clock.left { left: auto; right: var(--hom
 .pairing-step { font-size: 32px; color: #ccc; margin: 14px 0; }
 .pairing-code { font-size: 140px; font-weight: bold; letter-spacing: 16px; margin: 40px 0; color: #fff; font-variant-numeric: tabular-nums; }
 .pairing-keys { font-size: 26px; color: #888; margin-top: 30px; }
+/* «Koppelen met Trakt» (js/trakt-ui.js) — over Instellingen, in de stijl van het logo */
+#trakt-view { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 90; display: flex; align-items: center; justify-content: center; color: #fff;
+    background: radial-gradient(ellipse 1100px 760px at 82% 6%, rgba(255,154,77,0.45) 0%, rgba(194,65,12,0.18) 42%, rgba(17,17,17,0) 75%),
+        linear-gradient(180deg, #2a2420 0%, #141110 55%, #0b0908 100%); }
+.trakt-box { width: 1560px; display: flex; justify-content: space-between; align-items: center; }
+.trakt-text { width: 980px; }
+.trakt-title { font-size: 60px; font-weight: 800; margin-bottom: 20px; }
+.trakt-about { font-size: 28px; line-height: 1.45; color: rgba(255,255,255,0.75); margin-bottom: 36px; }
+.trakt-steps { font-size: 32px; line-height: 1.5; white-space: pre-line; margin-bottom: 20px; }
+.trakt-code { font-size: 96px; font-weight: 800; letter-spacing: 12px; color: #ff9a4d; margin-bottom: 24px; min-height: 10px; }
+.trakt-status { font-size: 30px; color: rgba(255,255,255,0.85); margin-bottom: 36px; line-height: 1.4; }
+.trakt-status.ok { color: #7ee2a8; }
+.trakt-status.error { color: #ff8a80; }
+.trakt-keys { font-size: 28px; color: rgba(255,255,255,0.6); }
+.trakt-qr { width: 440px; height: 440px; background: #fff; border-radius: 28px; padding: 20px; box-sizing: border-box; }
+.trakt-qr:empty { display: none; }
+.trakt-qr svg { width: 100%; height: 100%; }
+/* Trakt-vinkje op een filmposter: gekeken volgens Trakt */
+.vod-watched { position: absolute; top: 8px; left: 8px; min-width: 40px; height: 40px; border-radius: 20px; background: #e8772e; color: #fff;
+    font-size: 26px; font-weight: bold; line-height: 40px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.5); box-sizing: border-box; }
+.vod-watched.count { padding: 0 12px; font-size: 22px; }
+/* gezien: poster iets gedimd, zodat in één oogopslag duidelijk is wat wel en niet gekeken is */
+.vod-tile.seen:not(.focused) .vod-poster img { opacity: 0.6; }
+
 /* «Instellen met telefoon» (js/phone-setup-ui.js, LG) — поверх Настроек */
 #phone-setup-view { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 35%, #16263d 0%, #070b12 70%); display: flex; align-items: center; justify-content: center; z-index: 90; }
 .phone-setup-box { width: 1560px; display: flex; justify-content: space-between; align-items: center; }

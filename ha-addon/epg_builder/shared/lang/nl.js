@@ -714,6 +714,26 @@
         'assist.newCategoryNotFound': "De categorie “{category}” bestaat niet. Bijvoorbeeld: {list}",
         'assist.newNoDates': "De filmbron geeft niet aan wanneer titels zijn toegevoegd, dus ik kan niet zeggen wat nieuw is",
         'assist.categories': "{n} categorieën, bijvoorbeeld: {list}",
+        // Trakt in de tv-app (js/trakt.js, js/trakt-ui.js)
+        'settings.sectionTrakt': "Trakt — bijhouden wat je kijkt",
+        'settings.traktLink': "Trakt: {status}",
+        'settings.traktClientId': "Trakt Client ID (alleen voor een test-app)",
+        'trakt.statusLinked': "gekoppeld als {user}",
+        'trakt.statusOff': "niet gekoppeld — OK om te koppelen",
+        'trakt.title': "Koppelen met Trakt",
+        'trakt.about': "Trakt houdt bij welke films en afleveringen je kijkt. Het is alleen een extra laag: alles komt nog steeds uit je eigen lijst.",
+        'trakt.steps': "1. Ga op je telefoon of computer naar {url} (of scan de QR-code).\n2. Log in bij Trakt en vul deze code in:",
+        'trakt.starting': "Code opvragen bij Trakt…",
+        'trakt.waiting': "Wachten op Trakt…",
+        'trakt.linked': "Gekoppeld met Trakt als {user}. Wat je uit je eigen lijst kijkt, komt nu in je Trakt-geschiedenis.",
+        'trakt.expired': "De code is verlopen — open dit scherm opnieuw.",
+        'trakt.denied': "Trakt weigerde de koppeling. Log in met een account dat deze app mag gebruiken.",
+        'trakt.failed': "Koppelen mislukt: {error}",
+        'trakt.noClient': "Er is in deze app nog geen Trakt Client ID ingesteld.",
+        'trakt.keys': "RETURN — sluiten",
+        'trakt.keysLinked': "OK — ontkoppelen · RETURN — sluiten",
+        'trakt.unlinked': "Trakt ontkoppeld",
+        'vod.continueTrakt': "Verder kijken (Trakt)",
     };
     if (typeof I18n !== 'undefined') I18n.add('nl', dict);
     if (typeof module !== 'undefined') module.exports = dict;

@@ -46,6 +46,15 @@ const SettingsUI = (() => {
             { key: 'osKey', label: I18n.t('settings.osKey') },
             { key: 'osUser', label: I18n.t('settings.osUser') },
             { key: 'osPass', label: I18n.t('settings.osPass') },
+            // Trakt (js/trakt.js): koppelen met een code op het scherm; de Client ID-regel alleen zonder ingebouwde ID
+            onTrakt && typeof TraktSync !== 'undefined'
+                ? { key: 'traktLink', type: 'button', section: I18n.t('settings.sectionTrakt'), onClick: () => onTrakt(),
+                    label: I18n.t('settings.traktLink', { status: TraktSync.linked()
+                        ? I18n.t('trakt.statusLinked', { user: TraktSync.status().user || 'Trakt' }) : I18n.t('trakt.statusOff') }) }
+                : null,
+            onTrakt && typeof window !== 'undefined' && !window.ULTIMATEIPTV_TRAKT_ID
+                ? { key: 'traktClientId', label: I18n.t('settings.traktClientId') }
+                : null,
             { key: 'addonUrl', label: I18n.t('settings.addonUrl'), section: I18n.t('settings.sectionPlaylists') },
             { key: 'mqttHost', label: I18n.t('settings.mqttHost'), section: 'Home Assistant (MQTT)' },
             { key: 'mqttPort', label: 'MQTT port (WebSocket)' },
@@ -89,6 +98,7 @@ const SettingsUI = (() => {
     let onAbout = null;
     let getInfo = () => [];
     let onPhoneSetup = null;
+    let onTrakt = null;
     let inputs = {};       // key -> <input> или, для переключателей, <div class="settings-choice">
     let choiceValues = {}; // key -> текущее значение переключателя
     let focusables = [];   // поля и кнопки в порядке на экране
@@ -138,6 +148,7 @@ const SettingsUI = (() => {
         onAbout = opts.onAbout || null;
         getInfo = opts.getInfo || getInfo;
         onPhoneSetup = opts.onPhoneSetup || null;
+        onTrakt = opts.onTrakt || null;
     }
 
     function section(text) {

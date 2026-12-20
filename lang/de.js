@@ -744,6 +744,26 @@
         'assist.newCategoryNotFound': "Die Kategorie „{category}“ gibt es nicht. Zum Beispiel: {list}",
         'assist.newNoDates': "Die Filmquelle sagt nicht, wann Titel hinzugefügt wurden — was neu ist, weiß ich daher nicht",
         'assist.categories': "{n} Kategorien, zum Beispiel: {list}",
+        // Trakt in de tv-app (js/trakt.js, js/trakt-ui.js)
+        'settings.sectionTrakt': "Trakt — festhalten, was du schaust",
+        'settings.traktLink': "Trakt: {status}",
+        'settings.traktClientId': "Trakt Client ID (nur für eine Test-App)",
+        'trakt.statusLinked': "verbunden als {user}",
+        'trakt.statusOff': "nicht verbunden — OK zum Verbinden",
+        'trakt.title': "Mit Trakt verbinden",
+        'trakt.about': "Trakt hält fest, welche Filme und Folgen du schaust. Es ist nur eine zusätzliche Ebene: alles kommt weiterhin aus deiner eigenen Playlist.",
+        'trakt.steps': "1. Öffne auf dem Handy oder Computer {url} (oder scanne den QR-Code).\n2. Melde dich bei Trakt an und gib diesen Code ein:",
+        'trakt.starting': "Code bei Trakt anfordern…",
+        'trakt.waiting': "Warten auf Trakt…",
+        'trakt.linked': "Mit Trakt verbunden als {user}. Was du aus deiner eigenen Playlist schaust, landet jetzt in deinem Trakt-Verlauf.",
+        'trakt.expired': "Der Code ist abgelaufen — öffne diesen Bildschirm erneut.",
+        'trakt.denied': "Trakt hat die Verbindung abgelehnt. Melde dich mit einem Konto an, das diese App nutzen darf.",
+        'trakt.failed': "Verbinden fehlgeschlagen: {error}",
+        'trakt.noClient': "In dieser App ist noch keine Trakt Client ID eingestellt.",
+        'trakt.keys': "RETURN — schließen",
+        'trakt.keysLinked': "OK — Verbindung trennen · RETURN — schließen",
+        'trakt.unlinked': "Trakt-Verbindung getrennt",
+        'vod.continueTrakt': "Weiterschauen (Trakt)",
     };
     if (typeof I18n !== 'undefined') I18n.add('de', dict);
     if (typeof module !== 'undefined') module.exports = dict;

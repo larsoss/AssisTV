@@ -78,6 +78,10 @@ const VodUI = (() => {
     const idOf = fid => VodSources.makeId(client && client.sourceType, fid);
 
     function init(el, options = {}) {
+        if (typeof TraktSync !== 'undefined') TraktSync.onChange(st => {
+            if (st.linked !== lastLinked) { lastLinked = st.linked; traktRowAt = 0; if (root) loadTraktRow(token); }
+            if (isOpen()) { tileCache.clear(); render(); }
+        });
         container = el;
         Object.assign(opts, options);
         container.innerHTML = '';
@@ -138,6 +142,7 @@ const VodUI = (() => {
         // список общий на все телевизоры — на втором его могли поменять, пока портал был закрыт
         VodFavorites.refresh().then(refreshFavRow);
         VodWatchlist.refresh().then(refreshWatchRow);
+        refreshTraktRow();
     }
 
     /** Показать снова (после просмотра) — на том же месте, с открытой карточкой. */
@@ -221,13 +226,67 @@ const VodUI = (() => {
                 loading: true, error: null, focusCol: 0, firstCol: 0
             })));
             render();
-            rows.filter(row => !row.favorites && !row.watch).forEach(row => loadRow(row, my));
+            rows.filter(row => !row.favorites && !row.watch && !row.trakt).forEach(row => loadRow(row, my));
+            loadTraktRow(my);
         } catch (e) {
             if (my !== token) return;
             rootError = e.message || String(e);
             render();
         }
     }
+
+    // ───────────────────────── Trakt: «Verder kijken» ─────────────────────────
+
+    /**
+     * Wat op Trakt halverwege staat (ook van een andere tv of app), maar alleen titels die in de EIGEN lijst
+     * te vinden zijn: per titel één zoekopdracht in de bron. Trakt bepaalt dus nooit wat er speelt.
+     */
+    async function loadTraktRow(my) {
+        const drop = () => {
+            const i = rows.findIndex(r => r.trakt);
+            if (i < 0) return;
+            rows.splice(i, 1);
+            if (rowIdx > i) rowIdx--;
+            if (firstRow > i) firstRow--;
+            if (isOpen() && screen === 'main') renderBody();
+        };
+        if (!(typeof TraktSync !== 'undefined') || !TraktSync.linked()) return drop();
+        if (!client || !root || !client.searchRequest) return;
+        traktRowAt = Date.now();
+        let list;
+        try { list = await TraktSync.continueItems(20); } catch (e) { return; }
+        const want = kind === 'series' ? ['episode'] : kind === 'movies' ? ['movie'] : ['movie', 'episode'];
+        const seen = new Set();
+        list = list.filter(t => want.includes(t.type) && !seen.has(t.type + norm(t.title)) && seen.add(t.type + norm(t.title))).slice(0, 10);
+        const found = [];
+        for (const t of list) {
+            if (my !== token) return;
+            try {
+                const p = await client.page(client.searchRequest(root, t.title));
+                const isShow = t.type === 'episode';
+                const hit = ((p && p.items) || []).find(it => (it.type === 'multistream') === isShow &&
+                    TraktSync.sameTitle({ title: it.title, year: it.year, tmdb: it.tmdb }, t));
+                if (hit) found.push(Object.assign({}, hit, { traktProgress: t.progress, traktEpisode: isShow ? { season: t.season, episode: t.episode } : null }));
+            } catch (e) { /* bron antwoordt niet: deze titel overslaan */ }
+        }
+        if (my !== token) return;
+        drop();
+        if (!found.length) return;
+        rows.unshift({ title: I18n.t('vod.continueTrakt'), request: null, trakt: true, cacheKey: 'tk' + Date.now(),
+            items: found, count: null, loading: false, error: null, focusCol: 0, firstCol: 0 });
+        if (rowIdx > 0 || firstRow > 0) { rowIdx++; firstRow++; }
+        if (isOpen() && screen === 'main') renderBody();
+    }
+
+    // opnieuw bij elk openen van het scherm (Trakt kan net gekoppeld zijn, of op een andere tv verder gekeken), hooguit eens per minuut
+    let traktRowAt = 0;
+    let lastLinked = typeof TraktSync !== 'undefined' && TraktSync.linked();
+    function refreshTraktRow() {
+        if (!root || Date.now() - traktRowAt < 60000) return;
+        loadTraktRow(token);
+    }
+
+    const norm = t => (typeof TraktSync !== 'undefined' ? TraktSync.norm(t) : String(t || '').toLowerCase());
 
     async function loadRow(row, my) {
         try {
@@ -262,6 +321,7 @@ const VodUI = (() => {
     function openRowAll(row) {
         if (row.favorites) return openList('favorites', row.title, null, ofKind(VodFavorites.asItems()));
         if (row.watch) return openList('watch', row.title, null, ofKind(VodWatchlist.asItems()));
+        if (row.trakt) return openList('trakt', row.title, null, row.items);
         if (row.items.length) {
             list = {
                 kind: 'category', title: row.title, request: null, items: row.items.slice(),
@@ -668,13 +728,41 @@ const VodUI = (() => {
             t.addEventListener('click', () => openItem(item));
             return t;
         });
+        // Vinkje «gezien»: altijd uit het eigen kijklogboek (js/watch-log.js) en VodHistory, en — als Trakt
+        // gekoppeld is — ook wat Trakt als gezien heeft. Serie: aantal geziene afleveringen («✓ 12»).
+        const markText = watchedMark(item);
+        let mark = tile.querySelector('.vod-watched');
+        if (markText && !mark) {
+            mark = document.createElement('div');
+            mark.className = 'vod-watched';
+            tile.querySelector('.vod-poster').appendChild(mark);
+        } else if (!markText && mark) { mark.remove(); mark = null; }
+        if (mark) { mark.textContent = markText; mark.classList.toggle('count', markText.length > 1); }
+        tile.classList.toggle('seen', markText === '✓');
         // просмотренность меняется после просмотра — обновляем на каждой отрисовке
-        const progress = item.fid != null ? VodHistory.getProgress(idOf(item.fid)) : 0;
+        const progress = (item.fid != null ? VodHistory.getProgress(idOf(item.fid)) : 0) || (item.traktProgress || 0) / 100;
         const bar = tile.querySelector('.vod-progress');
         bar.classList.toggle('hidden', !progress);
         bar.firstChild.style.width = Math.round(progress * 100) + '%';
         return tile;
     }
+
+    /** '' (niet gezien), '✓' (film gezien) of '✓ n' (serie: n afleveringen gezien). */
+    function watchedMark(item) {
+        const id = item.fid != null ? idOf(item.fid) : null;
+        const trakt = typeof TraktSync !== 'undefined';
+        if (item.type === 'multistream') {
+            const n = Math.max(id != null ? WatchLog.seriesCount(id) : 0,
+                trakt ? TraktSync.showCount({ title: item.title, tmdb: item.tmdb }) : 0);
+            return n ? '✓ ' + n : '';
+        }
+        const seen = (id != null && (VodHistory.isWatched(id) || WatchLog.has(id))) ||
+            (trakt && TraktSync.isMovieWatched({ title: item.title, year: item.year, tmdb: item.tmdb }));
+        return seen ? '✓' : '';
+    }
+
+    /** Na het uitkijken van iets: vinkjes opnieuw tekenen. */
+    function refreshMarks() { if (isOpen()) render(); }
 
     function allTile(key, row) {
         return cached(key, () => {
@@ -765,7 +853,12 @@ const VodUI = (() => {
             d.loading = false;
             // сериал: фокус на последней просмотренной серии
             const lastId = VodHistory.getLastEpisode(idOf(item.fid));
-            const idx = d.episodes.findIndex(e => idOf(e.fid) === lastId);
+            let idx = d.episodes.findIndex(e => idOf(e.fid) === lastId);
+            // geopend vanuit «Verder kijken» (Trakt): op de aflevering waar je was
+            if (item.traktEpisode) {
+                const te = d.episodes.findIndex(e => e.season === item.traktEpisode.season && e.episode === item.traktEpisode.episode);
+                if (te >= 0) idx = te;
+            }
             d.epIdx = idx >= 0 ? idx : 0;
             renderDetails();
             loadMeta(d);
@@ -1126,7 +1219,9 @@ const VodUI = (() => {
         for (let i = from; i < to; i++) {
             const ep = d.episodes[i];
             const el = document.createElement('div');
-            const watched = VodHistory.isWatched(idOf(ep.fid));
+            const watched = VodHistory.isWatched(idOf(ep.fid)) || WatchLog.has(idOf(ep.fid)) ||
+                (typeof TraktSync !== 'undefined' && TraktSync.isEpisodeWatched({ title: (d.full && d.full.title) || d.item.title, tmdb: d.full && d.full.tmdb },
+                    ep.season, ep.episode));
             const progress = VodHistory.getProgress(idOf(ep.fid));
             el.className = 'vod-episode' + (d.zone === 'episodes' && i === d.epIdx ? ' focused' : '') +
                 (watched ? ' watched' : '');
@@ -1524,7 +1619,7 @@ const VodUI = (() => {
 
     return {
         init, open, show, hide, isOpen, getPortalUrl, getKind, handleKey, isEditing, stopEditing,
-        prepareEpisode, playId, openItem, qualitiesOf, qualityLabel, formatTime, setAddonUrl
+        prepareEpisode, playId, openItem, qualitiesOf, qualityLabel, formatTime, setAddonUrl, refreshMarks
     };
 })();
 

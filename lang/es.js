@@ -743,6 +743,26 @@
         'assist.newCategoryNotFound': "No existe la categoría «{category}». Por ejemplo: {list}",
         'assist.newNoDates': "La fuente de películas no indica cuándo se añadieron los títulos, así que no puedo saber qué es nuevo",
         'assist.categories': "{n} categorías, por ejemplo: {list}",
+        // Trakt in de tv-app (js/trakt.js, js/trakt-ui.js)
+        'settings.sectionTrakt': "Trakt — registra lo que ves",
+        'settings.traktLink': "Trakt: {status}",
+        'settings.traktClientId': "Client ID de Trakt (solo para una app de prueba)",
+        'trakt.statusLinked': "vinculado como {user}",
+        'trakt.statusOff': "sin vincular — OK para vincular",
+        'trakt.title': "Vincular con Trakt",
+        'trakt.about': "Trakt registra las películas y episodios que ves. Solo es una capa extra: todo sigue saliendo de tu propia lista.",
+        'trakt.steps': "1. En tu móvil u ordenador, ve a {url} (o escanea el código QR).\n2. Inicia sesión en Trakt e introduce este código:",
+        'trakt.starting': "Pidiendo un código a Trakt…",
+        'trakt.waiting': "Esperando a Trakt…",
+        'trakt.linked': "Vinculado con Trakt como {user}. Lo que ves de tu propia lista llega ahora a tu historial de Trakt.",
+        'trakt.expired': "El código ha caducado — vuelve a abrir esta pantalla.",
+        'trakt.denied': "Trakt rechazó la vinculación. Inicia sesión con una cuenta que pueda usar esta app.",
+        'trakt.failed': "Error al vincular: {error}",
+        'trakt.noClient': "Esta app aún no tiene un Client ID de Trakt.",
+        'trakt.keys': "RETURN — cerrar",
+        'trakt.keysLinked': "OK — desvincular · RETURN — cerrar",
+        'trakt.unlinked': "Trakt desvinculado",
+        'vod.continueTrakt': "Seguir viendo (Trakt)",
     };
     if (typeof I18n !== 'undefined') I18n.add('es', dict);
     if (typeof module !== 'undefined') module.exports = dict;

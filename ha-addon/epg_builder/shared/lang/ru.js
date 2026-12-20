@@ -744,6 +744,26 @@
         'assist.newCategoryNotFound': "Категории «{category}» нет. Например: {list}",
         'assist.newNoDates': "Источник фильмов не сообщает, когда добавлены фильмы, — что нового, сказать не могу",
         'assist.categories': "Категорий: {n}, например: {list}",
+        // Trakt in de tv-app (js/trakt.js, js/trakt-ui.js)
+        'settings.sectionTrakt': "Trakt — keep track of what you watch",
+        'settings.traktLink': "Trakt: {status}",
+        'settings.traktClientId': "Trakt Client ID (only for a test app)",
+        'trakt.statusLinked': "linked as {user}",
+        'trakt.statusOff': "not linked — OK to link",
+        'trakt.title': "Link with Trakt",
+        'trakt.about': "Trakt keeps track of the movies and episodes you watch. It is only an extra layer: everything still comes from your own playlist.",
+        'trakt.steps': "1. On your phone or computer, go to {url} (or scan the QR code).\n2. Sign in to Trakt and enter this code:",
+        'trakt.starting': "Asking Trakt for a code…",
+        'trakt.waiting': "Waiting for Trakt…",
+        'trakt.linked': "Linked with Trakt as {user}. What you watch from your own playlist now goes to your Trakt history.",
+        'trakt.expired': "The code has expired — open this screen again.",
+        'trakt.denied': "Trakt refused the link. Sign in with an account that may use this app.",
+        'trakt.failed': "Linking failed: {error}",
+        'trakt.noClient': "No Trakt Client ID is set in this app yet.",
+        'trakt.keys': "RETURN — close",
+        'trakt.keysLinked': "OK — unlink · RETURN — close",
+        'trakt.unlinked': "Trakt unlinked",
+        'vod.continueTrakt': "Continue watching (Trakt)",
     };
     if (typeof I18n !== 'undefined') I18n.add('ru', dict);
     if (typeof module !== 'undefined') module.exports = dict;

@@ -743,6 +743,26 @@
         'assist.newCategoryNotFound': "Il n’y a pas de catégorie « {category} ». Par exemple : {list}",
         'assist.newNoDates': "La source de films n’indique pas quand les titres ont été ajoutés, je ne peux donc pas dire ce qui est nouveau",
         'assist.categories': "{n} catégories, par exemple : {list}",
+        // Trakt in de tv-app (js/trakt.js, js/trakt-ui.js)
+        'settings.sectionTrakt': "Trakt — suivre ce que vous regardez",
+        'settings.traktLink': "Trakt : {status}",
+        'settings.traktClientId': "Client ID Trakt (seulement pour une application de test)",
+        'trakt.statusLinked': "associé à {user}",
+        'trakt.statusOff': "non associé — OK pour associer",
+        'trakt.title': "Associer à Trakt",
+        'trakt.about': "Trakt garde une trace des films et épisodes que vous regardez. Ce n’est qu’une couche en plus : tout vient toujours de votre propre playlist.",
+        'trakt.steps': "1. Sur votre téléphone ou ordinateur, allez sur {url} (ou scannez le code QR).\n2. Connectez-vous à Trakt et saisissez ce code :",
+        'trakt.starting': "Demande d’un code à Trakt…",
+        'trakt.waiting': "En attente de Trakt…",
+        'trakt.linked': "Associé à Trakt en tant que {user}. Ce que vous regardez depuis votre playlist arrive maintenant dans votre historique Trakt.",
+        'trakt.expired': "Le code a expiré — rouvrez cet écran.",
+        'trakt.denied': "Trakt a refusé l’association. Connectez-vous avec un compte autorisé à utiliser cette application.",
+        'trakt.failed': "Échec de l’association : {error}",
+        'trakt.noClient': "Aucun Client ID Trakt n’est encore défini dans cette application.",
+        'trakt.keys': "RETURN — fermer",
+        'trakt.keysLinked': "OK — dissocier · RETURN — fermer",
+        'trakt.unlinked': "Trakt dissocié",
+        'vod.continueTrakt': "Reprendre (Trakt)",
     };
     if (typeof I18n !== 'undefined') I18n.add('fr', dict);
     if (typeof module !== 'undefined') module.exports = dict;

@@ -951,6 +951,20 @@ function saveVodPosition() {
     const pos = Player.getPosition();
     const dur = Player.getDuration();
     if (pos > 0) VodHistory.setPosition(media.id, pos, dur);
+    noteWatched(media);
+}
+
+/**
+ * Uitgekeken (VodHistory: bijna tot het eind) → in het kijklogboek (js/watch-log.js), ook zonder Trakt: daar komen
+ * de vinkjes vandaan. Is Trakt gekoppeld, dan heeft het scrobbelen het al gemeld (synced); zo niet, dan stuurt
+ * TraktSync het later alsnog — ook als Trakt pas maanden later gekoppeld wordt.
+ */
+function noteWatched(media) {
+    if (!media || !VodHistory.isWatched(media.id)) return;
+    if (WatchLog.record(media, { synced: TraktSync.linked() })) {
+        TraktSync.syncHistory().catch(() => {});
+        if (VodUI.isOpen()) VodUI.refreshMarks();
+    }
 }
 
 /** RETURN при просмотре фильма — обратно на карточку, позиция запоминается. */
@@ -1990,6 +2004,7 @@ async function main() {
             return;
         }
         VodHistory.setPosition(media.id, dur || 1, dur || 1);
+        noteWatched(media);
         if (!vodEpisodeStep(1)) leaveVodPlayback();
     });
     // Позиция фильма пишется и по ходу просмотра — на случай, если приложение закроют кнопкой HOME.
@@ -1999,9 +2014,22 @@ async function main() {
         onSave: reloadFromSettings,
         getInfo: settingsInfo,
         onAbout: () => AboutUI.open(appVersion()),
-        onPhoneSetup: openPhoneSetup
+        onPhoneSetup: openPhoneSetup,
+        onTrakt: () => TraktUI.open()
     });
     PhoneSetupUI.init(document.getElementById('phone-setup-view'));
+    // Trakt (js/trakt.js): alleen een laag op de eigen lijst — wat speelt gaat naar de Trakt-geschiedenis
+    TraktSync.init({
+        getClientId: () => (window.ULTIMATEIPTV_TRAKT_ID || SettingsUI.getStored().traktClientId || ''),
+        sampler: () => {
+            if (!Player.isVod()) return null;
+            const m = Player.getCurrentMedia();
+            if (!m) return null;
+            return { key: m.id || m.fid, media: m, state: Player.getPlaybackState(),
+                position: Player.getPosition() / 1000, duration: Player.getDuration() / 1000 };
+        }
+    });
+    TraktUI.init(document.getElementById('trakt-view'));
     AboutUI.init(document.getElementById('about-view'));
 
     // Register channel-change listeners before the first playChannel() call below,
@@ -2289,6 +2317,12 @@ async function main() {
             if (WizardUI.isOpen() && !ExitDialogUI.isOpen()) {
                 if (name === 'wantsLongEnter') return false;
                 WizardUI.handleKey(name);
+                return;
+            }
+            // «Koppelen met Trakt»: OK — ontkoppelen (als gekoppeld), RETURN — sluiten
+            if (TraktUI.isOpen()) {
+                if (name === 'wantsLongEnter') return false;
+                if (TraktUI.handleKey(name) === 'unlinked') showToast(I18n.t('trakt.unlinked'), 'ok', 3000);
                 return;
             }
             // «Instellen met telefoon» (LG): OK или RETURN — закрыть

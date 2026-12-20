@@ -2020,7 +2020,7 @@ async function main() {
     PhoneSetupUI.init(document.getElementById('phone-setup-view'));
     // Trakt (js/trakt.js): alleen een laag op de eigen lijst — wat speelt gaat naar de Trakt-geschiedenis
     TraktSync.init({
-        getClientId: () => (window.ULTIMATEIPTV_TRAKT_ID || SettingsUI.getStored().traktClientId || ''),
+        getClientId: () => (SettingsUI.getStored().traktClientId || window.ULTIMATEIPTV_TRAKT_ID || ''),
         sampler: () => {
             if (!Player.isVod()) return null;
             const m = Player.getCurrentMedia();

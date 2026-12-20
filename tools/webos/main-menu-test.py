@@ -1,6 +1,6 @@
 import json, sys, threading, http.server, functools, socketserver, os, subprocess, shutil
 from playwright.sync_api import sync_playwright
-# Main menu (Live TV · Movies · Series) with an own M3U playlist, no Home Assistant. Needs Playwright + Chrome
+# Main menu (Movies · Series · Live TV) with an own M3U playlist, no Home Assistant. Needs Playwright + Chrome
 # and ffmpeg for a test clip. Usage:
 #   node tools/webos/build-ipk.js --keep-stage /tmp/stage && python3 tools/webos/main-menu-test.py /tmp/stage
 STAGE = sys.argv[1]; PORT = 8773
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     check("Live TV" in txt and "Movies" in txt and "Series" in txt and "2 channels" in txt, "tiles with labels %s" % json.dumps(txt))
     pg.screenshot(path="/tmp/menu.png")
 
-    key("ArrowRight"); check(focus() == "movies", "► → Movies")
+    check(focus() == "movies", "starts on Movies (first tile)")
     key("Enter", 2000)
     check(vis("vod-view") and not vis("main-menu"), "OK opens the movies screen")
     vt = pg.evaluate("document.getElementById('vod-view').innerText")
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     back()
     check(focus() == "series", "back on Series")
 
-    key("ArrowLeft"); key("ArrowLeft"); check(focus() == "live", "◄◄ → Live TV")
+    key("ArrowRight"); check(focus() == "live", "► → Live TV")
     key("Enter", 800)
     check(vis("home-view") and not vis("main-menu"), "OK on Live TV opens the channel grid")
     key("Enter", 1500)   # opens with focus on the groups bar → OK goes to the tiles

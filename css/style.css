@@ -488,28 +488,41 @@ body.vod-open #clock.left { left: auto; right: 40px; }
     text-shadow: 0 2px 4px #000, 0 0 2px #000;
 }
 
-/* ── Hoofdmenu (js/main-menu-ui.js): Live TV · Films · Series ── */
-#main-menu { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 45; overflow: hidden;
-    background: radial-gradient(ellipse at 30% 20%, #1d2a4a 0%, #0b1020 55%, #05070d 100%); }
+/* ── Hoofdmenu (js/main-menu-ui.js): Films · Series · Live TV — stijl van het logo: donker glas, warme gloed ── */
+#main-menu { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 45; overflow: hidden; color: #fff;
+    background: radial-gradient(ellipse 1100px 760px at 82% 6%, rgba(255,154,77,0.55) 0%, rgba(194,65,12,0.22) 42%, rgba(17,17,17,0) 75%),
+        radial-gradient(ellipse 900px 600px at 8% 100%, rgba(194,65,12,0.16) 0%, rgba(17,17,17,0) 70%),
+        linear-gradient(180deg, #2a2420 0%, #141110 55%, #0b0908 100%); }
 .menu-inner { width: 1680px; height: 1080px; margin: 0 auto; position: relative; }
-.menu-head { position: absolute; top: 44px; left: 0; font-size: 44px; font-weight: bold; letter-spacing: 1px; color: #fff; opacity: 0.9; }
+.menu-head { position: absolute; top: 44px; left: 0; height: 84px; display: flex; align-items: center; }
+.menu-logo { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+.menu-brand { margin-left: 24px; font-size: 46px; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
+.menu-brand b { color: #ff9a4d; font-weight: 800; }
 .menu-tiles { position: absolute; top: 230px; left: 0; width: 1680px; height: 500px; display: flex; justify-content: space-between; align-items: center; }
-.menu-tile { width: 520px; height: 460px; border-radius: 32px; box-sizing: border-box; padding: 56px 44px 40px; position: relative;
-    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; color: #fff;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.55); transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, opacity 0.18s; opacity: 0.82; }
-.menu-live { background: linear-gradient(140deg, #ff5f6d 0%, #c0392b 100%); }
-.menu-movies { background: linear-gradient(140deg, #36a3ff 0%, #1f4fbf 100%); }
-.menu-series { background: linear-gradient(140deg, #b06cff 0%, #6a2fc2 100%); }
-.menu-tile.focused { transform: scale(1.07); opacity: 1; box-shadow: 0 0 0 6px #fff, 0 0 46px rgba(255,255,255,0.45), 0 24px 50px rgba(0,0,0,0.6); }
-.menu-tile.disabled { opacity: 0.28; filter: grayscale(0.8); }
-.menu-icon { position: absolute; top: 48px; left: 44px; width: 132px; height: 132px; }
-.menu-icon svg { width: 132px; height: 132px; }
-.menu-label { font-size: 72px; font-weight: bold; line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,0.35); }
-.menu-sub { font-size: 28px; margin-top: 10px; opacity: 0.92; min-height: 36px; max-width: 432px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-tile { width: 520px; height: 460px; border-radius: 40px; box-sizing: border-box; padding: 56px 44px 40px; position: relative;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; color: #fff; overflow: hidden;
+    background: linear-gradient(150deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 100%);
+    border: 2px solid rgba(255,255,255,0.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 18px 40px rgba(0,0,0,0.5);
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s, opacity 0.18s; opacity: 0.88; }
+/* warme gloed rechtsboven in elke tegel, zoals in het logo */
+.menu-tile::before { content: ''; position: absolute; top: -140px; right: -120px; width: 420px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,154,77,0.42) 0%, rgba(194,65,12,0.12) 45%, rgba(0,0,0,0) 70%);
+    opacity: 0.55; transition: opacity 0.18s; }
+.menu-tile.focused { transform: scale(1.07); opacity: 1; border-color: rgba(255,178,122,0.9);
+    box-shadow: 0 0 0 4px rgba(255,154,77,0.85), 0 0 60px rgba(255,154,77,0.45), 0 24px 50px rgba(0,0,0,0.6);
+    background: linear-gradient(150deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 100%); }
+.menu-tile.focused::before { opacity: 1; }
+.menu-tile.disabled { opacity: 0.3; filter: grayscale(1); }
+.menu-icon { position: absolute; top: 48px; left: 44px; width: 132px; height: 132px; z-index: 1; }
+.menu-icon svg { width: 132px; height: 132px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
+.menu-label { position: relative; z-index: 1; font-size: 72px; font-weight: 800; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+.menu-sub { position: relative; z-index: 1; font-size: 28px; margin-top: 10px; color: rgba(255,255,255,0.8); min-height: 36px; max-width: 432px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-buttons { position: absolute; top: 800px; left: 0; width: 1680px; display: flex; justify-content: center; }
-.menu-button { font-size: 32px; color: #fff; padding: 16px 40px; margin: 0 18px; border-radius: 40px; background: rgba(255,255,255,0.1);
-    transition: background 0.15s, transform 0.15s; }
-.menu-button.focused { background: #fff; color: #0b1020; transform: scale(1.06); }
-.menu-hint { position: absolute; bottom: 40px; left: 0; width: 1680px; text-align: center; font-size: 32px; color: rgba(255,255,255,0.75); }
+.menu-button { font-size: 32px; color: #fff; padding: 16px 40px; margin: 0 18px; border-radius: 40px;
+    background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.16); transition: background 0.15s, transform 0.15s, border-color 0.15s; }
+.menu-button.focused { background: #e8772e; border-color: #ffb27a; color: #fff; transform: scale(1.06); box-shadow: 0 0 30px rgba(255,154,77,0.5); }
+.menu-hint { position: absolute; bottom: 40px; left: 0; width: 1680px; text-align: center; font-size: 30px; color: rgba(255,255,255,0.7); }
 body.menu-open #clock, body.menu-open #clock.left { left: auto; right: 120px; top: 40px; }
 body.menu-open #key-hints { display: none; }

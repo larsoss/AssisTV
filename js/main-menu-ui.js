@@ -1,5 +1,5 @@
 /**
- * Hoofdmenu (#main-menu): drie grote tegels — Live TV, Films, Series — en daaronder knoppen
+ * Hoofdmenu (#main-menu): drie grote tegels — Films, Series, Live TV — en daaronder knoppen
  * «Afspeellijsten» (alleen als er iets te kiezen is) en «Instellingen». Het is het beginscherm van de app
  * (instelling «Bij opstarten») en het scherm waar RETURN op de groepenbalk van de zenders en op de
  * hoofdpagina van films/series naartoe gaat. Afspelen staat stil zolang het open is (dat doet app.js).
@@ -11,7 +11,8 @@
  * Uitgeschakelde tegels (geen bron met films/series) blijven zichtbaar maar grijs en worden overgeslagen.
  */
 const MainMenuUI = (() => {
-    const TILES = ['live', 'movies', 'series'];
+    const TILES = ['movies', 'series', 'live'];
+    const LIVE = TILES.indexOf('live');   // altijd bruikbaar: terugval als films/series er niet zijn
 
     // Eenvoudige lijn-iconen (wit), 96×96 — geen afbeeldingen nodig in het pakket
     const ICONS = {
@@ -45,9 +46,10 @@ const MainMenuUI = (() => {
         const inner = document.createElement('div');
         inner.className = 'menu-inner';
 
+        // logo en woordmerk in de stijl van het app-icoon (icon.png zit in het pakket)
         const head = document.createElement('div');
         head.className = 'menu-head';
-        head.textContent = 'Ultimate IPTV';
+        head.innerHTML = '<img class="menu-logo" src="icon.png" alt=""><span class="menu-brand">Ultimate <b>IPTV</b></span>';
         inner.appendChild(head);
 
         const row = document.createElement('div');
@@ -92,10 +94,18 @@ const MainMenuUI = (() => {
 
     function enabled(id) { return !!(state[id] && state[id].enabled); }
 
-    /** Eerste bruikbare tegel vanaf idx in richting dir (Live TV is altijd bruikbaar). */
+    /** Eerste bruikbare tegel vanaf idx in richting dir (Live TV is altijd bruikbaar); -1 als er in die richting geen is. */
     function nextEnabled(idx, dir) {
         for (let i = idx; i >= 0 && i < TILES.length; i += dir) if (enabled(TILES[i])) return i;
         return -1;
+    }
+
+    /** Bruikbare tegel het dichtst bij idx: eerst naar rechts, dan naar links, anders Live TV. */
+    function firstEnabled(idx) {
+        const r = nextEnabled(idx, 1);
+        if (r >= 0) return r;
+        const l = nextEnabled(idx, -1);
+        return l >= 0 ? l : LIVE;
     }
 
     function render() {
@@ -116,7 +126,7 @@ const MainMenuUI = (() => {
 
     function setState(s) {
         state = Object.assign({}, state, s);
-        if (!enabled(TILES[tileIdx])) tileIdx = Math.max(0, nextEnabled(tileIdx, -1));
+        if (!enabled(TILES[tileIdx])) tileIdx = firstEnabled(tileIdx);
         render();
     }
 
@@ -128,7 +138,7 @@ const MainMenuUI = (() => {
         zone = 'tiles';
         const i = TILES.indexOf(focus);
         if (i >= 0 && enabled(TILES[i])) tileIdx = i;
-        else if (!enabled(TILES[tileIdx])) tileIdx = 0;
+        else if (!enabled(TILES[tileIdx])) tileIdx = firstEnabled(0);
         render();
     }
 

@@ -10,6 +10,8 @@ their texts from the files in this folder:
 | `uk.js` | Ukrainian |
 | `de.js` | German |
 | `nl.js` | Dutch |
+| `fr.js` | French |
+| `es.js` | Spanish |
 
 Where the language is chosen:
 

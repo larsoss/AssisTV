@@ -36,6 +36,48 @@
             tvOff: 'De tv staat uit — wordt aangezet…', tvNoPower: 'De tv staat uit en gaat niet aan. Zet hem aan en probeer het opnieuw.',
             tvNoPlayer: 'De tv is aan, maar Ultimate IPTV start niet. Open de app op de tv en probeer het opnieuw.'
         },
+        de: {
+            title: 'Filme & Serien', search: 'Film oder Serie suchen…', play: 'Auf dem TV abspielen', info: 'Mehr Infos',
+            audio: 'Audio', subs: 'Untertitel', origDesc: 'Originalbeschreibung',
+            fromStart: 'Von Anfang an', episodes: 'Folgen', season: 'Staffel {n}', loading: 'Wird geladen…',
+            noTv: 'Wähle in den Karteneinstellungen einen Fernseher (tv_id) zum Abspielen.', sending: 'Wird an den TV gesendet…',
+            starting: 'Fernseher wird eingeschaltet…', playing: 'Läuft jetzt auf dem TV: {title}', failed: 'Fehlgeschlagen: {error}',
+            noResults: 'Nichts gefunden für „{q}“.', empty: 'Keine Filme oder Serien gefunden.', series: 'Serie',
+            movie: 'Film', noAddon: 'Das Ultimate-IPTV-Add-on antwortet nicht ({error}).', more: 'Mehr', close: 'Schließen',
+            min: '{n} Min.', hours: '{h} Std. {m} Min.', results: 'Suchergebnisse', retry: 'Erneut versuchen',
+            now: 'Jetzt im TV', myList: 'Meine Liste', favAdd: 'Meine Liste', favOn: 'In meiner Liste',
+            favAdded: '{title} ist in deiner Liste', favRemoved: '{title} wurde aus deiner Liste entfernt',
+            tvOff: 'Der Fernseher ist aus — wird eingeschaltet…', tvNoPower: 'Der Fernseher ist aus und geht nicht an. Schalte ihn ein und versuche es erneut.',
+            tvNoPlayer: 'Der Fernseher ist an, aber Ultimate IPTV startet nicht. Öffne die App auf dem TV und versuche es erneut.'
+        },
+        fr: {
+            title: 'Films & séries', search: 'Chercher un film ou une série…', play: 'Lire sur la TV', info: 'Plus d’infos',
+            audio: 'Audio', subs: 'Sous-titres', origDesc: 'Description originale',
+            fromStart: 'Depuis le début', episodes: 'Épisodes', season: 'Saison {n}', loading: 'Chargement…',
+            noTv: 'Choisissez un téléviseur (tv_id) dans les réglages de la carte pour lire.', sending: 'Envoi au téléviseur…',
+            starting: 'Allumage du téléviseur…', playing: 'En cours sur la TV : {title}', failed: 'Échec : {error}',
+            noResults: 'Rien trouvé pour « {q} ».', empty: 'Aucun film ni série trouvé.', series: 'Série',
+            movie: 'Film', noAddon: 'Le module Ultimate IPTV ne répond pas ({error}).', more: 'Plus', close: 'Fermer',
+            min: '{n} min', hours: '{h} h {m} min', results: 'Résultats de recherche', retry: 'Réessayer',
+            now: 'En cours sur la TV', myList: 'Ma liste', favAdd: 'Ma liste', favOn: 'Dans ma liste',
+            favAdded: '{title} est dans votre liste', favRemoved: '{title} a été retiré de votre liste',
+            tvOff: 'Le téléviseur est éteint — allumage…', tvNoPower: 'Le téléviseur est éteint et ne s’allume pas. Allumez-le et réessayez.',
+            tvNoPlayer: 'Le téléviseur est allumé, mais Ultimate IPTV ne démarre pas. Ouvrez l’application sur la TV et réessayez.'
+        },
+        es: {
+            title: 'Películas y series', search: 'Busca una película o serie…', play: 'Reproducir en la TV', info: 'Más información',
+            audio: 'Audio', subs: 'Subtítulos', origDesc: 'Descripción original',
+            fromStart: 'Desde el principio', episodes: 'Episodios', season: 'Temporada {n}', loading: 'Cargando…',
+            noTv: 'Elige un televisor (tv_id) en los ajustes de la tarjeta para reproducir.', sending: 'Enviando al televisor…',
+            starting: 'Encendiendo el televisor…', playing: 'Ahora en la TV: {title}', failed: 'Error: {error}',
+            noResults: 'No se encontró nada para «{q}».', empty: 'No se encontraron películas ni series.', series: 'Serie',
+            movie: 'Película', noAddon: 'El complemento Ultimate IPTV no responde ({error}).', more: 'Más', close: 'Cerrar',
+            min: '{n} min', hours: '{h} h {m} min', results: 'Resultados de búsqueda', retry: 'Reintentar',
+            now: 'Ahora en la TV', myList: 'Mi lista', favAdd: 'Mi lista', favOn: 'En mi lista',
+            favAdded: '{title} está en tu lista', favRemoved: '{title} se quitó de tu lista',
+            tvOff: 'El televisor está apagado — encendiéndolo…', tvNoPower: 'El televisor está apagado y no se enciende. Enciéndelo y vuelve a intentarlo.',
+            tvNoPlayer: 'El televisor está encendido, pero Ultimate IPTV no arranca. Abre la app en la TV y vuelve a intentarlo.'
+        },
         en: {
             title: 'Movies & series', search: 'Search a movie or series…', play: 'Play on TV', info: 'More info',
             audio: 'Audio', subs: 'Subtitles', origDesc: 'Original description',
@@ -73,7 +115,8 @@
             const first = !this._hass;
             this._hass = hass;
             if (first) {
-                this._lang = String(hass.language || 'en').slice(0, 2) === 'nl' ? 'nl' : 'en';
+                const hl = String(hass.language || 'en').slice(0, 2);
+                this._lang = TEXTS[hl] ? hl : 'en';
                 this._hassLang = String(hass.language || 'en');
                 this._root = this.attachShadow({ mode: 'open' });
                 this._armPosterRetry();

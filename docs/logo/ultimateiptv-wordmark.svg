@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400">
-  <g transform="translate(40 72) scale(0.5)">
-    <rect width="512" height="512" rx="112" fill="#18BCF2"/>
-    <path d="M232 92 Q256 64 280 92 L410 412 Q414 424 400 424 H344 Q334 424 330 414 L256 226 L182 414 Q178 424 168 424 H112 Q98 424 102 412 Z" fill="#0F1B2A"/>
-    <path d="M228 308 Q228 292 242 300 L306 338 Q320 346 306 354 L242 392 Q228 400 228 384 Z" fill="#FFFFFF"/>
-  </g>
-  <text x="336" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="150" font-weight="600" fill="#0F1B2A">Assis<tspan fill="#18BCF2">TV</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400">
+<g transform="translate(50.0,50.0) scale(0.5859375)">
+  <defs>
+    <radialGradient id="glow" cx=".7" cy=".25" r=".8"><stop offset="0" stop-color="#FF9A4D" stop-opacity=".85"/><stop offset=".45" stop-color="#C2410C" stop-opacity=".35"/><stop offset="1" stop-color="#111" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2420"/><stop offset="1" stop-color="#0D0B0A"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <rect x="88" y="118" width="336" height="236" rx="56" fill="url(#glass)" stroke="url(#edge)" stroke-width="4"/>
+  <path d="M220 182v108c0 10 11 16 19 11l86-54c8-5 8-17 0-22l-86-54c-8-5-19 1-19 11z" fill="#fff"/>
+  <rect x="200" y="388" width="112" height="16" rx="8" fill="#fff" fill-opacity=".55"/>
+</g>
+<text x="370" y="228" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-weight="800" font-size="82" fill="#1b1b1f">Ultimate <tspan fill="#E8772E">IPTV</tspan></text>
 </svg>

@@ -10,8 +10,8 @@
  */
 const I18n = (() => {
     const FALLBACK = 'en';
-    const NAMES = { ru: 'Русский', en: 'English', uk: 'Українська', de: 'Deutsch', nl: 'Nederlands' };
-    const LOCALES = { ru: 'ru-RU', en: 'en-GB', uk: 'uk-UA', de: 'de-DE', nl: 'nl-NL' };
+    const NAMES = { ru: 'Русский', en: 'English', uk: 'Українська', de: 'Deutsch', nl: 'Nederlands', fr: 'Français', es: 'Español' };
+    const LOCALES = { ru: 'ru-RU', en: 'en-GB', uk: 'uk-UA', de: 'de-DE', nl: 'nl-NL', fr: 'fr-FR', es: 'es-ES' };
     const dicts = {};
     let lang = FALLBACK;
 

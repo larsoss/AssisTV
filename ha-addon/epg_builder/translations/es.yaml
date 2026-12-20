@@ -1,0 +1,37 @@
+configuration:
+  playlists:
+    name: Listas
+    description: 'Listas. Elige un tipo: m3u — pega el enlace M3U; xtream (Xtream Codes / Xtream API) — dirección del servidor (http://host:puerto), usuario y contraseña. Ambos dan canales y también películas y series. Sin tipo: solo canales, como antes. Opcional groups: solo los grupos que contienen estas palabras completas, p. ej. ES, MX. Un televisor también puede entregar su propia lista (introducida en la TV o con el móvil) tras vincularse.'
+  epg_urls:
+    name: Fuentes de la guía de TV (XMLTV)
+    description: Uno o varios enlaces .xml o .xml.gz. En caso de conflicto gana el de arriba.
+  past_hours:
+    name: Horas pasadas
+    description: Cuántas horas de programas pasados se guardan en la lista para el televisor.
+  future_hours:
+    name: Horas futuras
+    description: Cuántas horas por adelantado se guardan.
+  refresh_hours:
+    name: Regenerar cada (horas)
+    description: Cada cuánto se vuelven a descargar las listas y la guía de TV.
+  manual_map:
+    name: Asociación manual de canales
+    description: 'Líneas del tipo: Nombre en la lista = id EPG o nombre EPG. Más fácil en la página del complemento (+ Asociar canal).'
+  mqtt_ws_port:
+    name: Puerto WebSocket de Mosquitto
+    description: El complemento da este puerto a los televisores (el reproductor se conecta a MQTT por WebSocket).
+  language:
+    name: Idioma
+    description: Idioma de la página del complemento y de las respuestas de voz y chat (Assist). auto — el idioma de Home Assistant.
+  tmdb_key:
+    name: Clave API de TMDB
+    description: 'Valoraciones, géneros y descripciones de películas desde themoviedb.org. La clave es gratuita: en la web, Ajustes → API → API Key (v3 auth). Déjalo vacío para desactivarlo.'
+  kinopoisk_key:
+    name: Clave API de Kinopoisk
+    description: Puntuación de Kinopoisk y reseñas en ruso. Clave gratuita en kinopoiskapiunofficial.tech (API no oficial). Vacío — sin reseñas, valoraciones solo de TMDB.
+  trakt_client_id:
+    name: Client ID de Trakt
+    description: 'Registra las películas y episodios vistos en tu historial de Trakt. Crea una app Development en developer.trakt.tv (Redirect URI: http://localhost) y pega aquí su Client ID. Tras guardar y reiniciar, una notificación en Home Assistant muestra el código para trakt.tv/activate. Déjalo vacío para desactivarlo.'
+  trakt_client_secret:
+    name: Client Secret de Trakt
+    description: 'Solo para apps antiguas de Trakt que aún tienen Client Secret. Las nuevas (PKCE) no tienen: déjalo vacío.'

@@ -58,7 +58,7 @@ const { I18n } = requireShared('i18n.js');
 const { VodSources } = requireShared('vod-sources.js');
 const { OwnPlaylist } = requireShared('own-playlist.js');
 const ChannelMatch = requireShared('channel-match.js');
-['ru', 'en', 'uk', 'de', 'nl'].forEach(code => I18n.add(code, requireShared('lang/' + code + '.js')));
+['ru', 'en', 'uk', 'de', 'nl', 'fr', 'es'].forEach(code => I18n.add(code, requireShared('lang/' + code + '.js')));
 const tr = (key, params) => I18n.t(key, params);
 
 /** Файл из shared/ (в контейнере) или из исходников плеера (запуск на компьютере) — как в build.js. */

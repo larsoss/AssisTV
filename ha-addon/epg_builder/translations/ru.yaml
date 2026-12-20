@@ -31,7 +31,7 @@ configuration:
     description: "Оценка Кинопоиска и рецензии зрителей на русском. Бесплатный ключ — на kinopoiskapiunofficial.tech (неофициальное API). Пусто — рецензий не будет, рейтинг останется только с TMDB."
   trakt_client_id:
     name: Trakt client ID
-    description: "Keep track of watched movies and episodes in your Trakt history. Create an app at trakt.tv/oauth/applications (Redirect uri: urn:ietf:wg:oauth:2.0:oob) and paste its Client ID here. Leave empty to turn this off."
+    description: "Keep track of watched movies and episodes in your Trakt history. Create a Development app at developer.trakt.tv (Redirect URI: http://localhost) and paste its Client ID here. After saving and restarting, a notification in Home Assistant shows the code for trakt.tv/activate. Leave empty to turn this off."
   trakt_client_secret:
     name: Trakt client secret
-    description: "The Client Secret of the same Trakt app. After saving and restarting, a notification in Home Assistant shows the code for trakt.tv/activate."
+    description: "Only for old Trakt apps that still have a Client Secret. New apps (PKCE) have none: leave empty."

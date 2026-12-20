@@ -1,5 +1,5 @@
 name: AssisTV
-version: "2.33.1"
+version: "2.33.2"
 slug: epg_builder
 # описание и названия опций на других языках — translations/*.yaml
 description: IPTV player for Samsung Tizen and LG webOS TVs with voice control — playlists, TV guide, movies and TVs
@@ -53,7 +53,7 @@ options:
   # ключ TMDB (themoviedb.org, «API Key (v3 auth)») — рейтинги и жанры фильмов; пусто — без них
   tmdb_key: ""
   kinopoisk_key: ""
-  # Trakt.tv (trakt.tv/oauth/applications): gekeken films en afleveringen naar je Trakt-geschiedenis; leeg — uit
+  # Trakt.tv (developer.trakt.tv, alleen Client ID; secret alleen bij oude apps): gekeken films en afleveringen naar je Trakt-geschiedenis; leeg — uit
   trakt_client_id: ""
   trakt_client_secret: ""
 schema:

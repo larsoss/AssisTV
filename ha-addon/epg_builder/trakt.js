@@ -11,6 +11,13 @@
  * Tokens live in `file` and are refreshed before they expire.
  */
 const API = 'https://api.trakt.tv';
+// sign-in moved to auth.trakt.tv; apps made on developer.trakt.tv since 2026-10 have no client secret (PKCE only)
+const AUTH = 'https://auth.trakt.tv';
+const crypto = require('crypto');
+const pkcePair = () => {
+    const verifier = crypto.randomBytes(48).toString('base64url');
+    return { verifier, challenge: crypto.createHash('sha256').update(verifier).digest('base64url') };
+};
 
 function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
     const fs = require('fs');
@@ -24,15 +31,15 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
     const sessions = {};        // tvId -> {key, body, action, progress, at}
 
     const creds = () => { const c = getCreds() || {}; return { id: (c.id || '').trim(), secret: (c.secret || '').trim() }; };
-    const enabled = () => { const c = creds(); return !!(c.id && c.secret); };
+    const enabled = () => !!creds().id;   // secret only for old apps
     const linked = () => !!(store.access_token && store.client_id === creds().id);
 
-    async function call(method, p, body, auth = true) {
+    async function call(method, p, body, auth = true, base = API) {
         const c = creds();
         const headers = { 'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': c.id,
             'User-Agent': 'AssisTV/' + version };
         if (auth && store.access_token) headers.Authorization = 'Bearer ' + store.access_token;
-        const res = await fetch(API + p, { method, headers, body: body ? JSON.stringify(body) : undefined,
+        const res = await fetch(base + p, { method, headers, body: body ? JSON.stringify(body) : undefined,
             signal: AbortSignal.timeout(15000) });
         let data = null;
         try { data = await res.json(); } catch (e) { /* empty body */ }
@@ -44,7 +51,9 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
     async function startLogin() {
         if (!enabled() || linked() || device) return status();
         const c = creds();
-        const r = await call('POST', '/oauth/device/code', { client_id: c.id }, false);
+        const pk = c.secret ? null : pkcePair();
+        const r = await call('POST', '/oauth/device/code', pk
+            ? { client_id: c.id, code_challenge: pk.challenge, code_challenge_method: 'S256' } : { client_id: c.id }, false, AUTH);
         if (r.status !== 200 || !r.data) { lastError = 'device code: HTTP ' + r.status; log('Trakt: ' + lastError); return status(); }
         device = { user_code: r.data.user_code, verification_url: r.data.verification_url,
             expires_at: Date.now() + r.data.expires_in * 1000 };
@@ -55,7 +64,9 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
             if (!device) return;
             if (Date.now() > device.expires_at) { device = null; lastError = 'code expired'; log('Trakt: login code expired'); return; }
             let t;
-            try { t = await call('POST', '/oauth/device/token', { code: r.data.device_code, client_id: c.id, client_secret: c.secret }, false); }
+            const body = { code: r.data.device_code, client_id: c.id };
+            if (pk) body.code_verifier = pk.verifier; else body.client_secret = c.secret;
+            try { t = await call('POST', '/oauth/device/token', body, false, AUTH); }
             catch (e) { pollTimer = setTimeout(poll, every); return; }
             if (t.status === 200 && t.data) {
                 keepTokens(t.data);
@@ -66,6 +77,7 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
                 return;
             }
             // 400 — not yet entered, 429 — too fast; 404/409/410/418 — invalid, used, expired, denied
+            // (418 also when a Development app is approved by an account that is not its owner or on its allow list)
             if (t.status === 400 || t.status === 429) { pollTimer = setTimeout(poll, t.status === 429 ? every * 2 : every); return; }
             device = null;
             lastError = 'login: HTTP ' + t.status;
@@ -85,8 +97,9 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
         if (!linked() || !store.refresh_token) return;
         if (store.expires_at && store.expires_at - Date.now() > 2 * 86400000) return;
         const c = creds();
-        const r = await call('POST', '/oauth/token', { refresh_token: store.refresh_token, client_id: c.id,
-            client_secret: c.secret, redirect_uri: 'urn:ietf:wg:oauth:2.0:oob', grant_type: 'refresh_token' }, false);
+        const body = { refresh_token: store.refresh_token, client_id: c.id, grant_type: 'refresh_token' };
+        if (c.secret) Object.assign(body, { client_secret: c.secret, redirect_uri: 'urn:ietf:wg:oauth:2.0:oob' });
+        const r = await call('POST', '/oauth/token', body, false, AUTH);
         if (r.status === 200 && r.data) { keepTokens(r.data); log('Trakt: token refreshed'); }
         else { lastError = 'refresh: HTTP ' + r.status; log('Trakt: ' + lastError); if (r.status === 401) { store = {}; save(); } }
     }

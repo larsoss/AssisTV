@@ -3,7 +3,7 @@
 //
 //   node tools/webos/build-ipk.js                         → .buildResult/<id>_<версия>_all.ipk
 //   node tools/webos/build-ipk.js --defaults my-defaults.js
-//   node tools/webos/build-ipk.js --out C:\temp\assistv.ipk
+//   node tools/webos/build-ipk.js --out C:\temp\ultimateiptv.ipk
 //
 // Что делается:
 //   1) в пакет идут только файлы плеера (index.html, css, js, libs, lang, images);
@@ -20,7 +20,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_ID = 'io.github.indoor25.assistv';
+const APP_ID = 'io.github.larsoss.ultimateiptv';
 // JS-сервис приложения (Node на телевизоре): страница «Instellen met telefoon», tools/webos/service
 const SERVICE_ID = APP_ID + '.service';
 const SERVICE_FILES = ['services.json', 'package.json', 'service.js', 'phone-setup.js'];
@@ -127,10 +127,10 @@ function main() {
     const version = (/<widget[^>]*\sversion="([\d.]+)"/.exec(cfg) || [])[1];
     if (!version || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('versie uit config.xml niet gevonden: ' + version);
 
-    const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'assistv-webos-'));
+    const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'ultimateiptv-webos-'));
     try {
         for (const f of ['config.xml', 'index.html']) fs.copyFileSync(path.join(root, f), path.join(stage, f));
-        for (const d of ['css', 'js', 'libs', 'lang', 'images']) copyDir(path.join(root, d), path.join(stage, d));
+        for (const d of ['css', 'js', 'libs', 'lang', 'images']) if (fs.existsSync(path.join(root, d))) copyDir(path.join(root, d), path.join(stage, d));
         const defaults = arg('defaults');
         if (defaults) {
             fs.copyFileSync(path.resolve(defaults), path.join(stage, 'js', 'local-defaults.js'));
@@ -170,10 +170,10 @@ function main() {
         fs.writeFileSync(path.join(stage, 'appinfo.json'), JSON.stringify({
             id: APP_ID,
             version,
-            vendor: 'AssisTV',
+            vendor: 'Ultimate IPTV',
             type: 'web',
             main: 'index.html',
-            title: 'AssisTV',
+            title: 'Ultimate IPTV',
             icon: 'icon.png',
             largeIcon: 'largeIcon.png',
             bgColor: '#000000',
@@ -188,7 +188,7 @@ function main() {
         const pkgBase = './usr/palm/packages/' + APP_ID;
         const svcBase = './usr/palm/services/' + SERVICE_ID;
         const packageinfo = Buffer.from(JSON.stringify({
-            app: APP_ID, id: APP_ID, loc_name: 'AssisTV', package_format_version: 2, vendor: 'AssisTV', version,
+            app: APP_ID, id: APP_ID, loc_name: 'Ultimate IPTV', package_format_version: 2, vendor: 'Ultimate IPTV', version,
             services: [SERVICE_ID]
         }, null, 4));
         const svcDir = path.join(__dirname, 'service');
@@ -207,10 +207,10 @@ function main() {
             'Priority: optional',
             'Architecture: all',
             'Installed-Size: ' + Math.ceil(size / 1024),
-            'Maintainer: AssisTV',
-            'Description: AssisTV IPTV player (webOS)',
+            'Maintainer: Ultimate IPTV',
+            'Description: Ultimate IPTV IPTV player (webOS)',
             'webOS-Package-Format-Version: 2',
-            'webOS-Packager-Version: assistv-build-ipk',
+            'webOS-Packager-Version: ultimateiptv-build-ipk',
             ''
         ].join('\n')) }]);
         const ipk = ar([

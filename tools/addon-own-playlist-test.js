@@ -66,7 +66,7 @@ function call(port, method, p, body, token) {
 (async () => {
     await new Promise(r => provider.listen(0, '127.0.0.1', r));
     const pport = provider.address().port;
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assistv-addon-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ultimateiptv-addon-'));
     fs.writeFileSync(path.join(dir, 'options.json'), JSON.stringify({
         playlists: [], epg_urls: [], past_hours: 3, future_hours: 36, refresh_hours: 6, manual_map: [],
         mqtt_ws_port: 1884, language: 'en', tmdb_key: '', kinopoisk_key: ''

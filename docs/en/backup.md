@@ -6,9 +6,9 @@
 
 **The add-on.**
 - Installed from the app store (way A) — Home Assistant shows the update itself in
-  Settings → Apps → AssisTV → **Update**.
+  Settings → Apps → Ultimate IPTV → **Update**.
 - Copied as a folder (way B) — download the new version of the project, replace the `addons/epg_builder`
-  folder through Samba, then Settings → Apps → Install app → ⋮ → "Check for updates" → AssisTV →
+  folder through Samba, then Settings → Apps → Install app → ⋮ → "Check for updates" → Ultimate IPTV →
   **Update** (if the version went up) or ⋮ → **Rebuild**.
 - From source (way C) — `.\ha-addon\deploy.ps1 -PiHost <HA IP>`.
 
@@ -25,7 +25,7 @@ Settings, channel order, logos and movie positions are kept.
 
 **Which version is installed.** The add-on — the number at the top of its page in "Apps". The player — on
 the TV: Settings → "This TV" → "Player version"; or from a computer, in a browser:
-`http://<TV IP>:8001/api/v2/applications/TzIptvPl01.IPTVTizen` (the `version` field).
+`http://<TV IP>:8001/api/v2/applications/UltIptv001.UltimateIPTV` (the `version` field).
 
 ## Backups
 

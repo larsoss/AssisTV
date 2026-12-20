@@ -1,9 +1,9 @@
 {
-    "id": "io.github.indoor25.assistv.service",
-    "description": "AssisTV: set up the playlist from a phone (local web page while the QR code is shown)",
+    "id": "io.github.larsoss.ultimateiptv.service",
+    "description": "Ultimate IPTV: set up the playlist from a phone (local web page while the QR code is shown)",
     "services": [
         {
-            "name": "io.github.indoor25.assistv.service"
+            "name": "io.github.larsoss.ultimateiptv.service"
         }
     ]
 }

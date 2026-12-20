@@ -7,7 +7,7 @@
 Please **do not open a public issue** for security problems. Use GitHub's private reporting instead:
 **Security → Report a vulnerability** on this repository. You will get an answer within a week.
 
-Helpful details: the AssisTV player and add-on versions, what an attacker can do, and steps to reproduce.
+Helpful details: the Ultimate IPTV player and add-on versions, what an attacker can do, and steps to reproduce.
 
 ## What is in scope
 
@@ -17,7 +17,7 @@ Helpful details: the AssisTV player and add-on versions, what an attacker can do
 
 Out of scope: third-party plugins (report to their authors), your IPTV provider, Home Assistant itself.
 
-## How AssisTV protects you (short)
+## How Ultimate IPTV protects you (short)
 
 - A TV gets access only after you confirm its 6-digit code on the add-on page; the add-on stores only a hash of
   the TV's token.

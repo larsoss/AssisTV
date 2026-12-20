@@ -1,5 +1,5 @@
 'use strict';
-// AssisTV Installer — установка AssisTV (или своего .wgt) на телевизор Samsung без Tizen Studio.
+// Ultimate IPTV Installer — установка Ultimate IPTV (или своего .wgt) на телевизор Samsung без Tizen Studio.
 // Программа поднимает страницу-мастер на 127.0.0.1 и открывает её в браузере. Наружу ничего не слушает.
 
 const http = require('http');
@@ -21,13 +21,13 @@ if (require.extensions && !require.extensions['.html']) {
 const PAGE = require('../ui/index.html');
 
 const VERSION = '0.1.0';
-const DEFAULT_REPO = 'indoor25/AssisTV';
+const DEFAULT_REPO = 'larsoss/ultimate-iptv';
 const REMOTE_DIR = '/home/owner/share/tmp/sdk_tools';
 const SAMSUNG_PORT = 4794; // сюда Samsung возвращает вход — адрес задан у Samsung, поменять нельзя
 const MAX_PACKAGE = 200 * 1024 * 1024;
 
-const configDir = process.env.ASSISTV_INSTALLER_DIR
-    || (process.env.APPDATA ? path.join(process.env.APPDATA, 'AssisTV-Installer') : path.join(os.homedir(), '.config', 'assistv-installer'));
+const configDir = process.env.ULTIMATEIPTV_INSTALLER_DIR
+    || (process.env.APPDATA ? path.join(process.env.APPDATA, 'UltimateIPTV-Installer') : path.join(os.homedir(), '.config', 'ultimateiptv-installer'));
 const certs = new Certs(configDir);
 const token = crypto.randomBytes(16).toString('hex');
 
@@ -104,7 +104,7 @@ async function loadFromGitHub(repo) {
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw fail('bad_repo');
     setProgress('download', 0);
     const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
-        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'assistv-installer' },
+        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'ultimateiptv-installer' },
         signal: AbortSignal.timeout(30000)
     });
     if (res.status === 404) throw fail('no_release', repo);
@@ -113,7 +113,7 @@ async function loadFromGitHub(repo) {
     const asset = (release.assets || []).find((a) => /\.wgt$/i.test(a.name));
     if (!asset) throw fail('no_release', repo);
     if (asset.size > MAX_PACKAGE) throw fail('too_big');
-    const file = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'assistv-installer' }, signal: AbortSignal.timeout(180000) });
+    const file = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'ultimateiptv-installer' }, signal: AbortSignal.timeout(180000) });
     if (!file.ok) throw fail('github_error', 'HTTP ' + file.status);
     return setPackage(Buffer.from(await file.arrayBuffer()), repo + ' · ' + asset.name);
 }
@@ -191,7 +191,7 @@ async function install(opts) {
 
 // ---------- вход в Samsung (порт 4794) ----------
 
-const samsungPage = (title, text) => '<!doctype html><meta charset="utf-8"><title>AssisTV Installer</title>'
+const samsungPage = (title, text) => '<!doctype html><meta charset="utf-8"><title>Ultimate IPTV Installer</title>'
     + '<body style="font:18px system-ui,sans-serif;background:#0f1b2a;color:#fff;display:grid;place-items:center;height:100vh;margin:0">'
     + '<div style="max-width:560px;padding:24px;text-align:center"><h2>' + title + '</h2><p>' + text + '</p></div>';
 
@@ -221,17 +221,17 @@ const samsungPasteForm = '<form method="POST" style="margin-top:20px"><p style="
 
 function samsungHandler(req, res) {
     const send = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); };
-    if (req.method !== 'POST') return send(200, samsungPage('AssisTV Installer', 'Waiting for Samsung sign-in… / Ожидание входа в Samsung…' + samsungPasteForm));
+    if (req.method !== 'POST') return send(200, samsungPage('Ultimate IPTV Installer', 'Waiting for Samsung sign-in… / Ожидание входа в Samsung…' + samsungPasteForm));
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
     req.on('end', () => {
-        if (state.samsung.state !== 'waiting') return send(409, samsungPage('AssisTV Installer', 'Not expected now. / Сейчас вход не ожидается.'));
+        if (state.samsung.state !== 'waiting') return send(409, samsungPage('Ultimate IPTV Installer', 'Not expected now. / Сейчас вход не ожидается.'));
         const access = parseAccess(new URLSearchParams(body).get('code') || body);
         if (!access) {
             state.samsung = { state: 'error', error: 'bad_samsung_answer' };
             return send(400, samsungPage('Error', 'Unexpected answer from Samsung. / Неожиданный ответ Samsung.'));
         }
-        send(200, samsungPage('✓', 'Signed in. Return to the AssisTV Installer tab — you can close this one.<br><br>Вход выполнен. Вернитесь на вкладку AssisTV Installer, эту можно закрыть.'));
+        send(200, samsungPage('✓', 'Signed in. Return to the Ultimate IPTV Installer tab — you can close this one.<br><br>Вход выполнен. Вернитесь на вкладку Ultimate IPTV Installer, эту можно закрыть.'));
         acceptSamsung(access);
     });
 }
@@ -339,20 +339,20 @@ function openBrowser(url) {
 async function main() {
     samsungPortError = await startSamsungListener();
     const server = http.createServer((req, res) => { handle(req, res).catch(() => { try { res.end(); } catch (e) { /* уже закрыто */ } }); });
-    server.listen(Number(process.env.ASSISTV_INSTALLER_PORT) || 0, '127.0.0.1', () => {
+    server.listen(Number(process.env.ULTIMATEIPTV_INSTALLER_PORT) || 0, '127.0.0.1', () => {
         const url = 'http://127.0.0.1:' + server.address().port + '/?k=' + token;
-        console.log('AssisTV Installer ' + VERSION);
+        console.log('Ultimate IPTV Installer ' + VERSION);
         console.log('');
         console.log('  ' + url);
         console.log('');
         console.log('The page opens in your browser. Keep this window open until the installation is finished.');
         console.log('Страница откроется в браузере. Не закрывайте это окно, пока идёт установка.');
-        if (!process.env.ASSISTV_INSTALLER_NO_BROWSER) openBrowser(url);
+        if (!process.env.ULTIMATEIPTV_INSTALLER_NO_BROWSER) openBrowser(url);
     });
 }
 
 // в собранном .exe (Node SEA) require.main нет — запускаемся и там
 const isSea = (() => { try { return require('node:sea').isSea(); } catch (e) { return false; } })();
-if (!process.env.ASSISTV_NO_MAIN && (isSea || require.main === module)) main();
+if (!process.env.ULTIMATEIPTV_NO_MAIN && (isSea || require.main === module)) main();
 
 module.exports = { parseInstall, splitHost, parseAccess };

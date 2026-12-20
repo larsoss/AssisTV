@@ -28,7 +28,7 @@ const form = o => Object.keys(o).map(k => encodeURIComponent(k) + '=' + encodeUR
     let stopped = 0;
     const page = await PhoneSetup.start({
         ip: '127.0.0.1', host: '127.0.0.1', ports: [18823, 18824],
-        labels: { title: 'AssisTV — afspeellijst', save: 'Naar tv sturen' },
+        labels: { title: 'Ultimate IPTV — afspeellijst', save: 'Naar tv sturen' },
         prefill: { type: 'xtream', name: 'Oud', url: 'http://old:8080', user: 'lars', epg: '', hasPass: true },
         onConfig: c => got.push(c), onStop: () => stopped++
     });
@@ -37,7 +37,7 @@ const form = o => Object.keys(o).map(k => encodeURIComponent(k) + '=' + encodeUR
     let r = await req(page.url.replace(/\/s\/.*/, '/s/wrongtoken'));
     check(r.status === 404, 'wrong token → 404');
     r = await req(page.url);
-    check(r.status === 200 && r.body.indexOf('AssisTV — afspeellijst') >= 0 && r.body.indexOf('Naar tv sturen') >= 0, 'page with labels');
+    check(r.status === 200 && r.body.indexOf('Ultimate IPTV — afspeellijst') >= 0 && r.body.indexOf('Naar tv sturen') >= 0, 'page with labels');
     check(r.body.indexOf('value="http://old:8080"') >= 0 && r.body.indexOf('class="xtream"') >= 0, 'prefilled, xtream selected');
     check(!/name="pass"[^>]*value=/.test(r.body), 'password never sent to the phone');
 

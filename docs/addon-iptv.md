@@ -1,4 +1,4 @@
-# Аддон «AssisTV»: все настройки
+# Аддон «Ultimate IPTV»: все настройки
 
 🇬🇧 [English](en/addon-iptv.md)
 

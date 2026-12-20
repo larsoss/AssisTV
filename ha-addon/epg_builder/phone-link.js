@@ -1,8 +1,8 @@
 /**
- * «Посмотреть позже» с телефона: адреса webhook для приложения «AssisTV: To TV» (android/ в репозитории).
+ * «Посмотреть позже» с телефона: адреса webhook для приложения «Ultimate IPTV: To TV» (android/ в репозитории).
  *
  * Аддон сам ищет в Home Assistant автоматизацию с триггером webhook, которая вызывает watchlist_add
- * (пример — ha-config/assistv-watchlist-webhook.yaml), и собирает из неё адрес для каждого человека из
+ * (пример — ha-config/ultimateiptv-watchlist-webhook.yaml), и собирает из неё адрес для каждого человека из
  * списка phones (…/api/webhook/<id>?to=<имя>). Начало адреса — внешний адрес HA (или внутренний, если
  * внешнего нет или webhook только для домашней сети). Нет такой автоматизации — раздел просто объясняет,
  * зачем он нужен. Адрес webhook — секрет: страница с ним открывается только через панель в HA.
@@ -93,7 +93,7 @@ async function info({ fresh } = {}) {
 /** Ссылка, по которой приложение на телефоне само сохраняет адрес (камера → QR → приложение). Та же сборка — в
  *  скрипте страницы (renderPhoneSection в server.js), когда начало адреса берётся из браузера. */
 function setupLink(url) {
-    return 'assistv-send://setup?url=' + encodeURIComponent(url);
+    return 'ultimateiptv-send://setup?url=' + encodeURIComponent(url);
 }
 
 module.exports = { info, setupLink, _test: { webhookTrigger, findPhones } };

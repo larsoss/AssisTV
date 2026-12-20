@@ -2,7 +2,7 @@
   "name": "epg-builder",
   "version": "1.1.0",
   "private": true,
-  "description": "EPG для плеера AssisTV и данные для карточки Home Assistant",
+  "description": "EPG для плеера Ultimate IPTV и данные для карточки Home Assistant",
   "main": "server.js",
   "dependencies": {
     "mqtt": "5.10.1",

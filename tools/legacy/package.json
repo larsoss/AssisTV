@@ -1,5 +1,5 @@
 {
-  "name": "assistv-legacy-build",
+  "name": "ultimateiptv-legacy-build",
   "private": true,
   "description": "Сборка для старых TV (Tizen 3–5): JS в ES5, полифилы, CSS-заплатки. Вызывается из tools/build-wgt.ps1 -Legacy",
   "dependencies": {

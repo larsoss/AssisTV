@@ -1,5 +1,5 @@
 /**
- * Built-in AssisTV source plugin: movies and series of an Xtream Codes provider (player_api.php).
+ * Built-in Ultimate IPTV source plugin: movies and series of an Xtream Codes provider (player_api.php).
  * The add-on creates it by itself for a playlist of type "xtream" in the add-on options (server, user name,
  * password); it can also be set up by hand on the "Plugins" page.
  *
@@ -17,7 +17,7 @@
  */
 VodSources.register('xtream', {
     meta: {
-        name: 'Xtream Codes (movies and series)', version: '1.2.0', author: 'AssisTV', api: 1,
+        name: 'Xtream Codes (movies and series)', version: '1.2.0', author: 'Ultimate IPTV', api: 1,
         settings: [
             { key: 'url', label: 'Server, e.g. http://provider.example:8080', required: true },
             { key: 'username', label: 'User name', required: true },

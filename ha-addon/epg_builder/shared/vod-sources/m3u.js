@@ -1,5 +1,5 @@
 /**
- * Built-in AssisTV source plugin: movies and series from an ordinary M3U playlist (for example a provider's
+ * Built-in Ultimate IPTV source plugin: movies and series from an ordinary M3U playlist (for example a provider's
  * m3u_plus link). The add-on creates it by itself for a playlist of type "m3u" in the add-on options;
  * it can also be set up by hand on the "Plugins" page (address = the M3U link).
  *
@@ -16,7 +16,7 @@
  */
 VodSources.register('m3u', {
     meta: {
-        name: 'M3U (movies and series)', version: '1.1.0', author: 'AssisTV', api: 1,
+        name: 'M3U (movies and series)', version: '1.1.0', author: 'Ultimate IPTV', api: 1,
         settings: [
             { key: 'url', label: 'M3U link', required: true },
             { key: 'refresh', label: 'Read again every N hours (default 12)' },

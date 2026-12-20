@@ -7,14 +7,14 @@
  * (the password itself is never sent to the phone); onConfig(config) for every form the phone sends.
  */
 const PhoneSetupUI = (() => {
-    const SERVICE = 'luna://io.github.indoor25.assistv.service/';
+    const SERVICE = 'luna://io.github.larsoss.ultimateiptv.service/';
     let container = null;
     let sub = null;
     let onConfig = () => {};
 
     /** Only in the webOS build, which brings the service along. */
-    const available = () => typeof window !== 'undefined' && window.ASSISTV_PLATFORM === 'webos' &&
-        !!window.AssisTVWebOS && typeof qrcode === 'function';
+    const available = () => typeof window !== 'undefined' && window.ULTIMATEIPTV_PLATFORM === 'webos' &&
+        !!window.UltimateIptvWebOS && typeof qrcode === 'function';
 
     function init(el) { container = el; }
 
@@ -72,7 +72,7 @@ const PhoneSetupUI = (() => {
         render();
         container.classList.remove('hidden');
         if (sub) sub.cancel();
-        sub = window.AssisTVWebOS.call(SERVICE + 'start', { subscribe: true, labels: labels(), prefill: prefill || {} }, r => {
+        sub = window.UltimateIptvWebOS.call(SERVICE + 'start', { subscribe: true, labels: labels(), prefill: prefill || {} }, r => {
             if (!isOpen()) return;
             if (r.returnValue === false) { status(I18n.t('phone.failed', { error: r.errorText || '?' }), true); return; }
             if (r.url) showUrl(r.url);
@@ -84,7 +84,7 @@ const PhoneSetupUI = (() => {
 
     function close() {
         if (sub) { sub.cancel(); sub = null; }
-        if (window.AssisTVWebOS) window.AssisTVWebOS.call(SERVICE + 'stop', {}, null);
+        if (window.UltimateIptvWebOS) window.UltimateIptvWebOS.call(SERVICE + 'stop', {}, null);
         if (container) container.classList.add('hidden');
     }
 

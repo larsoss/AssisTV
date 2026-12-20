@@ -13,7 +13,7 @@ Every script has a description from which the AI works out when and how to call 
 
 Before this step the add-on ([step 1](install-ha-addons.md)) and the player on the TV
 ([step 2](install-tv.md)) must be working. The scripts in the repository expect a recent add-on —
-**2.17.1** or newer (Settings → Apps → AssisTV — the version is at the top) and player **1.1.0**
+**2.17.1** or newer (Settings → Apps → Ultimate IPTV — the version is at the top) and player **1.1.0**
 or newer (on the TV: Settings → "This TV"). With an older player everything works except the suggestion
 page on the screen.
 
@@ -155,7 +155,7 @@ actions:
       payload: '{"text": "The laundry is done", "seconds": 20}'
 ```
 
-How the AI knows which TV is meant: by the TV's name on the AssisTV page or by the room (area) of its
+How the AI knows which TV is meant: by the TV's name on the Ultimate IPTV page or by the room (area) of its
 "IPTV …" device in Home Assistant. If no room is named and the player is running on one TV — that one. If it
 is running on several — the AI asks. If it is running on none — it asks which one to turn on.
 
@@ -172,9 +172,9 @@ is running on several — the AI asks. If it is running on none — it asks whic
 | The AI reads out long lists | that is its manner; add "answer briefly, in one or two sentences" to the assistant's instructions |
 | The scripts are not in the list | an error in `scripts.yaml` — Developer tools → YAML → "Check configuration" shows the line |
 | "The IPTV add-on did not answer" | the add-on is not running or is too old; there is no "IPTV add-on" device with the `sensor.iptv_otvet` sensor — the add-on is not connected to MQTT |
-| "I don't know the TV …" | give the TV a name on the AssisTV page or an area to the "IPTV …" device |
+| "I don't know the TV …" | give the TV a name on the Ultimate IPTV page or an area to the "IPTV …" device |
 | The channel is "protected by parental control" | by design: protected channels are never turned on by voice or chat |
-| Turning on a TV that is off does not work | remote and media_player are not chosen for the TV on the AssisTV page |
+| Turning on a TV that is off does not work | remote and media_player are not chosen for the TV on the Ultimate IPTV page |
 
 ## How it works (for the curious)
 

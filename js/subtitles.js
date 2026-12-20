@@ -16,8 +16,8 @@
  */
 const Subtitles = (() => {
     const API = 'https://api.opensubtitles.com/api/v1';
-    const UA = 'AssisTV v1';
-    const TOKEN_KEY = 'assistv.os.token';
+    const UA = 'Ultimate IPTV v1';
+    const TOKEN_KEY = 'ultimateiptv.os.token';
     const TOKEN_TTL = 20 * 3600 * 1000;
 
     let overlay = null;
@@ -47,7 +47,7 @@ const Subtitles = (() => {
     function init(opts) {
         toast = (opts && opts.toast) || toast;
         overlay = document.getElementById('subtitle-overlay');
-        window.addEventListener('assistv-tracks', () => { if (media && !autoDone) autoPick(); });
+        window.addEventListener('ultimateiptv-tracks', () => { if (media && !autoDone) autoPick(); });
     }
 
     // ───────────────────────── start / stop per film ─────────────────────────

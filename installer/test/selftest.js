@@ -79,7 +79,7 @@ function checkSignature(xml, files) {
 
     // --- подпись сертификатом Tizen ---
     if (!process.argv.includes('--offline')) {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assistv-installer-test-'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ultimateiptv-installer-test-'));
         try {
             const certs = new Certs(dir);
             const profile = await certs.tizenProfile();

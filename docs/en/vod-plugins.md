@@ -17,7 +17,7 @@ channels work as usual.
 
 # Part 1. Installing a ready-made plugin
 
-Everything happens on the add-on page in Home Assistant: sidebar → **AssisTV** → section **"Plugins"**.
+Everything happens on the add-on page in Home Assistant: sidebar → **Ultimate IPTV** → section **"Plugins"**.
 No Samba and no restarts.
 
 > 🎬 **No source of your own? Start with the ready-made example.** The

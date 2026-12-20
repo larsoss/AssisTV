@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AssisTV Installer</title>
+<title>Ultimate IPTV Installer</title>
 <style>
 :root { --bg:#0f1b2a; --card:#17273a; --line:#2a3d55; --text:#e8eef5; --dim:#9db0c4; --accent:#18bcf2; --ok:#3ecf8e; --bad:#ff6b6b; }
 * { box-sizing: border-box; }
@@ -53,14 +53,14 @@ footer a { color:var(--dim); }
 <main>
 <header>
   <div class="logo">A</div>
-  <h1>AssisTV Installer</h1>
+  <h1>Ultimate IPTV Installer</h1>
   <select id="lang" aria-label="Language">
     <option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option>
   </select>
 </header>
 <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
 <div class="card" id="card"></div>
-<footer><span id="ver"></span> · <a href="https://github.com/indoor25/AssisTV" target="_blank" rel="noopener">github.com/indoor25/AssisTV</a>
+<footer><span id="ver"></span> · <a href="https://github.com/larsoss/ultimate-iptv" target="_blank" rel="noopener">github.com/larsoss/ultimate-iptv</a>
   <div style="margin-top:12px"><button class="ghost" id="quit" type="button"></button></div></footer>
 </main>
 <script>
@@ -80,7 +80,7 @@ en: {
   waitingDev: 'Waiting for the TV…', devWrongIp: 'Developer mode is on, but Host PC IP is {ip}. Enter the address shown above and restart the TV.',
   devOkRestart: 'Developer mode is on. If connecting fails, restart the TV: hold the power button for 5 seconds.',
   connecting: 'Connecting to the TV…', tryConnect: 'Check now',
-  s3: 'What to install', s3tv: '{name} · Tizen {ver}', appDefault: 'AssisTV', appDefaultHint: 'Latest version from GitHub',
+  s3: 'What to install', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Latest version from GitHub',
   appFile: 'My own .wgt file', appFileHint: 'Any Tizen web app package from this computer', appRepo: 'From GitHub', appRepoHint: 'owner/repository — the .wgt from its latest release',
   load: 'Load', loading: 'Downloading…', chosen: '{name} {ver}', install: 'Install on the TV',
   s4: 'Sign in to Samsung', s4hint: 'TVs from 2023 on (Tizen 7+) only accept apps signed with your own free Samsung certificate. Sign in once; the installer creates the certificate for this TV by itself. Your password goes only to Samsung.',
@@ -111,7 +111,7 @@ ru: {
   waitingDev: 'Жду телевизор…', devWrongIp: 'Режим разработчика включён, но в Host PC IP вписан {ip}. Впишите адрес, показанный выше, и перезагрузите телевизор.',
   devOkRestart: 'Режим разработчика включён. Если подключиться не удаётся — перезагрузите телевизор: удерживайте кнопку питания 5 секунд.',
   connecting: 'Подключаюсь к телевизору…', tryConnect: 'Проверить сейчас',
-  s3: 'Что установить', s3tv: '{name} · Tizen {ver}', appDefault: 'AssisTV', appDefaultHint: 'Последняя версия с GitHub',
+  s3: 'Что установить', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Последняя версия с GitHub',
   appFile: 'Свой файл .wgt', appFileHint: 'Любой пакет веб-приложения Tizen с этого компьютера', appRepo: 'С GitHub', appRepoHint: 'владелец/репозиторий — .wgt из последнего релиза',
   load: 'Загрузить', loading: 'Скачиваю…', chosen: '{name} {ver}', install: 'Установить на телевизор',
   s4: 'Вход в Samsung', s4hint: 'Телевизоры с 2023 года (Tizen 7 и новее) принимают только приложения, подписанные вашим бесплатным сертификатом Samsung. Войдите один раз — сертификат для этого телевизора программа сделает сама. Пароль уходит только в Samsung.',
@@ -142,7 +142,7 @@ uk: {
   waitingDev: 'Чекаю на телевізор…', devWrongIp: 'Режим розробника увімкнено, але в Host PC IP вписано {ip}. Впишіть адресу, показану вище, і перезавантажте телевізор.',
   devOkRestart: 'Режим розробника увімкнено. Якщо підключитися не вдається — перезавантажте телевізор: утримуйте кнопку живлення 5 секунд.',
   connecting: 'Підключаюся до телевізора…', tryConnect: 'Перевірити зараз',
-  s3: 'Що встановити', s3tv: '{name} · Tizen {ver}', appDefault: 'AssisTV', appDefaultHint: 'Остання версія з GitHub',
+  s3: 'Що встановити', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Остання версія з GitHub',
   appFile: 'Свій файл .wgt', appFileHint: 'Будь-який пакет вебзастосунку Tizen з цього комп\'ютера', appRepo: 'З GitHub', appRepoHint: 'власник/репозиторій — .wgt з останнього релізу',
   load: 'Завантажити', loading: 'Завантажую…', chosen: '{name} {ver}', install: 'Встановити на телевізор',
   s4: 'Вхід у Samsung', s4hint: 'Телевізори з 2023 року (Tizen 7 і новіші) приймають лише застосунки, підписані вашим безкоштовним сертифікатом Samsung. Увійдіть один раз — сертифікат для цього телевізора програма зробить сама. Пароль іде лише до Samsung.',
@@ -173,7 +173,7 @@ de: {
   waitingDev: 'Warte auf den Fernseher…', devWrongIp: 'Der Entwicklermodus ist an, aber als Host PC IP steht {ip}. Tragen Sie die oben gezeigte Adresse ein und starten Sie den Fernseher neu.',
   devOkRestart: 'Der Entwicklermodus ist an. Klappt die Verbindung nicht, starten Sie den Fernseher neu: Ein/Aus-Taste 5 Sekunden halten.',
   connecting: 'Verbinde mit dem Fernseher…', tryConnect: 'Jetzt prüfen',
-  s3: 'Was installieren', s3tv: '{name} · Tizen {ver}', appDefault: 'AssisTV', appDefaultHint: 'Neueste Version von GitHub',
+  s3: 'Was installieren', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Neueste Version von GitHub',
   appFile: 'Eigene .wgt-Datei', appFileHint: 'Beliebiges Tizen-Web-App-Paket von diesem Computer', appRepo: 'Von GitHub', appRepoHint: 'Besitzer/Repository — die .wgt aus dem neuesten Release',
   load: 'Laden', loading: 'Lade herunter…', chosen: '{name} {ver}', install: 'Auf dem Fernseher installieren',
   s4: 'Bei Samsung anmelden', s4hint: 'Fernseher ab 2023 (Tizen 7+) nehmen nur Apps an, die mit Ihrem eigenen kostenlosen Samsung-Zertifikat signiert sind. Melden Sie sich einmal an — das Zertifikat für diesen Fernseher erstellt das Programm selbst. Ihr Passwort geht nur an Samsung.',

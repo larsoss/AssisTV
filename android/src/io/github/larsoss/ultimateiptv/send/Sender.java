@@ -1,4 +1,4 @@
-package io.github.indoor25.assistv.send;
+package io.github.larsoss.ultimateiptv.send;
 
 import android.app.Activity;
 import android.content.Context;

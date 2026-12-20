@@ -1,9 +1,9 @@
 /**
- * custom:assistv-vod-card — films en series als een streamingdienst: uitgelichte titel, rijen per categorie,
+ * custom:ultimate-iptv-vod-card — films en series als een streamingdienst: uitgelichte titel, rijen per categorie,
  * zoeken, details met afleveringen per seizoen en "Afspelen op tv".
  *
- *   type: custom:assistv-vod-card
- *   tv_id: 65up77006l_cv9i      # op welke tv afspelen (AssisTV-pagina) — nodig om af te spelen
+ *   type: custom:ultimate-iptv-vod-card
+ *   tv_id: 65up77006l_cv9i      # op welke tv afspelen (Ultimate IPTV-pagina) — nodig om af te spelen
  *   title: Films & series       # optioneel
  *   src: xtream                 # optioneel: bron (type), standaard de eerste
  *   max_rows: 30                # optioneel: hoeveel categorierijen
@@ -29,12 +29,12 @@
             noTv: 'Kies in de kaartinstellingen een tv (tv_id) om af te spelen.', sending: 'Naar de tv…',
             starting: 'Tv wordt aangezet…', playing: 'Speelt nu op de tv: {title}', failed: 'Mislukt: {error}',
             noResults: 'Niets gevonden voor “{q}”.', empty: 'Geen films of series gevonden.', series: 'Serie',
-            movie: 'Film', noAddon: 'De AssisTV-add-on antwoordt niet ({error}).', more: 'Meer', close: 'Sluiten',
+            movie: 'Film', noAddon: 'De Ultimate IPTV-add-on antwoordt niet ({error}).', more: 'Meer', close: 'Sluiten',
             min: '{n} min', hours: '{h} u {m} min', results: 'Zoekresultaten', retry: 'Opnieuw',
             now: 'Nu op tv', subs: 'Ondertitels', myList: 'Mijn lijst', favAdd: 'Mijn lijst', favOn: 'In mijn lijst',
             favAdded: '{title} staat in je lijst', favRemoved: '{title} is uit je lijst gehaald',
             tvOff: 'De tv staat uit — wordt aangezet…', tvNoPower: 'De tv staat uit en gaat niet aan. Zet hem aan en probeer het opnieuw.',
-            tvNoPlayer: 'De tv is aan, maar AssisTV start niet. Open de app op de tv en probeer het opnieuw.'
+            tvNoPlayer: 'De tv is aan, maar Ultimate IPTV start niet. Open de app op de tv en probeer het opnieuw.'
         },
         en: {
             title: 'Movies & series', search: 'Search a movie or series…', play: 'Play on TV', info: 'More info',
@@ -43,12 +43,12 @@
             noTv: 'Pick a TV (tv_id) in the card settings to play.', sending: 'Sending to the TV…',
             starting: 'Turning the TV on…', playing: 'Now playing on the TV: {title}', failed: 'Failed: {error}',
             noResults: 'Nothing found for “{q}”.', empty: 'No movies or series found.', series: 'Series',
-            movie: 'Movie', noAddon: 'The AssisTV add-on does not answer ({error}).', more: 'More', close: 'Close',
+            movie: 'Movie', noAddon: 'The Ultimate IPTV add-on does not answer ({error}).', more: 'More', close: 'Close',
             min: '{n} min', hours: '{h} h {m} min', results: 'Search results', retry: 'Retry',
             now: 'Now on TV', subs: 'Subtitles', myList: 'My list', favAdd: 'My list', favOn: 'In my list',
             favAdded: '{title} is in your list', favRemoved: '{title} was removed from your list',
             tvOff: 'The TV is off — turning it on…', tvNoPower: 'The TV is off and does not turn on. Turn it on and try again.',
-            tvNoPlayer: 'The TV is on, but AssisTV does not start. Open the app on the TV and try again.'
+            tvNoPlayer: 'The TV is on, but Ultimate IPTV does not start. Open the app on the TV and try again.'
         }
     };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -60,7 +60,7 @@
             ? s.replace(/[\p{L}\p{N}+]+/gu, w => (w.replace('+', '').length <= 3 ? w : w.charAt(0) + w.slice(1).toLowerCase())) : s;
     };
 
-    class AssisTVVodCard extends HTMLElement {
+    class UltimateIptvVodCard extends HTMLElement {
         static getStubConfig() { return { tv_id: '', title: '' }; }
 
         setConfig(config) {
@@ -231,7 +231,7 @@
         /** Detailvenster: eigen element op document.body — binnen de kaart vangt backdrop-filter position: fixed. */
         _modal() {
             if (this._modalHost && this._modalHost.isConnected) return this._modalRoot.getElementById('modal');
-            const host = document.createElement('assistv-vod-dialog');
+            const host = document.createElement('ultimateiptv-vod-dialog');
             host.style.cssText = 'position:fixed;inset:0;z-index:1000;display:none';
             const root = host.attachShadow({ mode: 'open' });
             root.innerHTML = `<style>${CSS}</style><div id="modal" class="modal"></div><div id="toast2" class="toast" hidden></div>`;
@@ -688,13 +688,15 @@
         box-shadow: 0 8px 24px rgba(0,0,0,.4); }
     `;
 
-    if (!customElements.get('assistv-vod-card')) {
-        customElements.define('assistv-vod-card', AssisTVVodCard);
+    if (!customElements.get('ultimate-iptv-vod-card')) {
+        customElements.define('ultimate-iptv-vod-card', UltimateIptvVodCard);
         window.customCards = window.customCards || [];
         window.customCards.push({
-            type: 'assistv-vod-card', name: 'AssisTV — Films & series',
+            type: 'ultimate-iptv-vod-card', name: 'Ultimate IPTV — Films & series',
             description: 'Films and series like a streaming service: rows per category, search, play on the TV.',
-            preview: false, documentationURL: 'https://github.com/indoor25/AssisTV'
+            preview: false, documentationURL: 'https://github.com/larsoss/ultimate-iptv'
         });
     }
+    // name before the rename: dashboards made with it keep working
+    if (!customElements.get('assistv-vod-card')) customElements.define('assistv-vod-card', class extends UltimateIptvVodCard {});
 })();

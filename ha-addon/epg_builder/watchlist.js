@@ -115,7 +115,7 @@ async function pageTitle(url, fetchImpl = fetch) {
             return '';
         }
         const r = await fetchImpl(url, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AssisTV)', 'Accept-Language': 'ru,en;q=0.8' },
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Ultimate IPTV)', 'Accept-Language': 'ru,en;q=0.8' },
             redirect: 'follow', signal: AbortSignal.timeout(PAGE_TIMEOUT_MS)
         });
         if (!r.ok) return '';

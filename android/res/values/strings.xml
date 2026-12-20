@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AssisTV: To TV</string>
+    <string name="app_name">Ultimate IPTV: To TV</string>
     <string name="action_label">To TV</string>
     <string name="url_label">Home Assistant webhook address</string>
     <string name="url_hint">https://…/api/webhook/…</string>

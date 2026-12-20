@@ -16,7 +16,7 @@
  * DecompressionStream (Chromium 80+: not on webOS 6) — otherwise it is skipped.
  */
 const OwnPlaylist = (() => {
-    const CACHE_KEY = 'assistv.own.channels.v2';
+    const CACHE_KEY = 'ultimateiptv.own.channels.v2';
     const CACHE_MAX = 3 * 1024 * 1024;
     const MANY = 3000;
     const enc = s => encodeURIComponent(String(s || ''));

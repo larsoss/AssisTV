@@ -1,8 +1,8 @@
-# AssisTV
+# Ultimate IPTV
 
-Плейлисты, EPG и реестр телевизоров для плеера AssisTV.
+Плейлисты, EPG и реестр телевизоров для плеера Ultimate IPTV.
 
-**English:** full documentation — <https://github.com/indoor25/AssisTV/tree/main/docs/en>.
+**English:** full documentation — <https://github.com/larsoss/ultimate-iptv/tree/main/docs/en>.
 
 Плейлисты настраиваются здесь, телевизоры их только выбирают. Для M3U-плейлиста аддон качает
 большой XMLTV (например, `epg.it999.ru/epg.xml.gz`, 42 МБ gzip / 386 МБ XML), сопоставляет каналы
@@ -112,7 +112,7 @@ recorder:
 
 ## Карточка на дашборд
 
-Изменить дашборд → Добавить карточку → «AssisTV» → выбрать телевизор. Или YAML:
+Изменить дашборд → Добавить карточку → «Ultimate IPTV» → выбрать телевизор. Или YAML:
 
 ```yaml
 type: custom:tizen-iptv-card

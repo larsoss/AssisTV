@@ -1,5 +1,5 @@
 /**
- * custom:tizen-iptv-card — карточка Home Assistant для плеера AssisTV.
+ * custom:tizen-iptv-card — карточка Home Assistant для плеера Ultimate IPTV.
  *
  *   type: custom:tizen-iptv-card
  *   tv_id: qe55qn85c_xxxx                             # какой телевизор (страница аддона IPTV) — обязательно
@@ -11,7 +11,7 @@
  *   collapse_channels: true                           # необязательно: список каналов свёрнут под строкой «Каналы»,
  *                                                     # плеер — во всю ширину; раскрывается нажатием
  *
- * Новый телевизор: Изменить дашборд → Добавить карточку → «AssisTV» → выбрать TV в списке
+ * Новый телевизор: Изменить дашборд → Добавить карточку → «Ultimate IPTV» → выбрать TV в списке
  * (визуальный редактор ниже, список берётся из /local/tizen-iptv/tvs.json, его пишет аддон).
  *
  * Команды уходят через mqtt.publish в топики этого телевизора — iptv/<tv_id>/set_channel,
@@ -289,7 +289,7 @@
                 state_entity: 'sensor.iptv_' + tvId + '_playback',
                 tv_entity: null,
                 data_url: '/local/tizen-iptv/channels-' + tvId + '.json',
-                app_id: 'TzIptvPl01.IPTVTizen',
+                app_id: 'UltIptv001.UltimateIPTV',
                 title: ''
             }, config || {});
             this._tvId = tvId;
@@ -1631,10 +1631,10 @@
         window.customCards = window.customCards || [];
         window.customCards.push({
             type: 'tizen-iptv-card',
-            name: 'AssisTV',
+            name: 'Ultimate IPTV',
             description: _t('card.description'),
             preview: false,
-            documentationURL: 'https://github.com/indoor25/AssisTV'
+            documentationURL: 'https://github.com/larsoss/ultimate-iptv'
         });
     }
 })();

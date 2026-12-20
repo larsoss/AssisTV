@@ -1,10 +1,10 @@
 # «Посмотреть позже» с телефона / "Watch later" from a phone (docs/usage.md, docs/en/usage.md).
 #
-# Телефон (приложение android/ «AssisTV: На TV» или HTTP Shortcuts) шлёт POST на https://<ваш HA>/api/webhook/<webhook_id>
+# Телефон (приложение android/ «Ultimate IPTV: На TV» или HTTP Shortcuts) шлёт POST на https://<ваш HA>/api/webhook/<webhook_id>
 # с JSON {"text": "…", "clip": "…"}: text — то, чем поделились, clip — буфер обмена (если поделиться нечем).
 # Аддон добавляет фильм в «Посмотреть позже», ответ приходит пушем в приложение Home Assistant.
 #
-# Адреса и QR-коды для телефонов потом — на странице аддона (панель AssisTV → «Посмотреть позже» с телефона).
+# Адреса и QR-коды для телефонов потом — на странице аддона (панель Ultimate IPTV → «Посмотреть позже» с телефона).
 #
 # Добавить: Настройки → Автоматизации → «+» → ⋮ → «Редактировать в YAML», вставить, сохранить.
 # Нужен скрипт iptv_zapros из iptv-assist-scripts.yaml.
@@ -14,7 +14,7 @@
 #
 # Ответ — на телефон того, кто отправил: в адрес на его телефоне допишите ?to=<имя из списка phones>
 # (…/api/webhook/<webhook_id>?to=anna). Без ?to= или с чужим именем — на первый телефон списка.
-alias: "AssisTV: Watch later from the phone"
+alias: "Ultimate IPTV: Watch later from the phone"
 description: The phone shares a title or a link; the add-on adds the movie to "Watch later" and answers with a push.
 mode: parallel
 triggers:
@@ -41,5 +41,5 @@ actions:
     response_variable: r
   - action: "{{ notify }}"
     data:
-      title: AssisTV
+      title: Ultimate IPTV
       message: "{{ r.message }}"

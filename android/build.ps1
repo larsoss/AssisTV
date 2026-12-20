@@ -1,10 +1,10 @@
-# Сборка APK «AssisTV: На TV» без Android Studio и Gradle — только JDK 17 и Android SDK
-# (platforms;android-35, build-tools;35.0.0). Готовый пакет — android\build\assistv-send.apk.
+# Сборка APK «Ultimate IPTV: На TV» без Android Studio и Gradle — только JDK 17 и Android SDK
+# (platforms;android-35, build-tools;35.0.0). Готовый пакет — android\build\ultimateiptv-send.apk.
 #
 #   .\android\build.ps1 -Sdk C:\android\sdk -Jdk C:\android\jdk17 -Keystore my.jks
 #
 # Keystore — ключ подписи; нет файла — создаётся (храните его: обновление приложения подписывается тем же ключом).
-# Пароль ключа — переменная окружения ASSISTV_KEY_PASS (по умолчанию «android»).
+# Пароль ключа — переменная окружения ULTIMATEIPTV_KEY_PASS (по умолчанию «android»).
 param(
     [Parameter(Mandatory = $true)][string]$Sdk,
     [Parameter(Mandatory = $true)][string]$Jdk,
@@ -17,7 +17,7 @@ $bt = Join-Path $Sdk 'build-tools\35.0.0'
 $androidJar = Join-Path $Sdk 'platforms\android-35\android.jar'
 $env:JAVA_HOME = $Jdk
 $env:Path = (Join-Path $Jdk 'bin') + ';' + $env:Path
-$pass = if ($env:ASSISTV_KEY_PASS) { $env:ASSISTV_KEY_PASS } else { 'android' }
+$pass = if ($env:ULTIMATEIPTV_KEY_PASS) { $env:ULTIMATEIPTV_KEY_PASS } else { 'android' }
 
 function Run([string]$exe, [string[]]$params) {
     & $exe @params
@@ -52,14 +52,14 @@ Run (Join-Path $bt 'zipalign.exe') @('-f', '-p', '4', (Join-Path $out 'unsigned.
 if (-not (Test-Path $Keystore)) {
     $dir = Split-Path -Parent $Keystore
     if ($dir) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    Run 'keytool' @('-genkeypair', '-keystore', $Keystore, '-alias', 'assistv', '-keyalg', 'RSA', '-keysize', '2048',
-        '-validity', '10000', '-storepass', $pass, '-keypass', $pass, '-dname', 'CN=AssisTV')
+    Run 'keytool' @('-genkeypair', '-keystore', $Keystore, '-alias', 'ultimateiptv', '-keyalg', 'RSA', '-keysize', '2048',
+        '-validity', '10000', '-storepass', $pass, '-keypass', $pass, '-dname', 'CN=Ultimate IPTV')
     Write-Host "создан ключ подписи: $Keystore"
 }
-$apk = Join-Path $out 'assistv-send.apk'
-Run (Join-Path $bt 'apksigner.bat') @('sign', '--ks', $Keystore, '--ks-key-alias', 'assistv', '--ks-pass', "pass:$pass",
+$apk = Join-Path $out 'ultimateiptv-send.apk'
+Run (Join-Path $bt 'apksigner.bat') @('sign', '--ks', $Keystore, '--ks-key-alias', 'ultimateiptv', '--ks-pass', "pass:$pass",
     '--key-pass', "pass:$pass", '--out', $apk, $aligned)
 # копия рядом с исходниками — готовый файл для установки на другой телефон (просьба пользователя)
-$ready = Join-Path $here 'AssisTV-To-TV.apk'
+$ready = Join-Path $here 'UltimateIPTV-To-TV.apk'
 Copy-Item $apk $ready -Force
 Write-Host ("пакет: {0} ({1:N0} КБ)" -f $ready, ((Get-Item $ready).Length / 1KB))

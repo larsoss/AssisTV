@@ -37,7 +37,7 @@ function createTrakt({ getCreds, file, log, notify, lookup, version = '1' }) {
     async function call(method, p, body, auth = true, base = API) {
         const c = creds();
         const headers = { 'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': c.id,
-            'User-Agent': 'AssisTV/' + version };
+            'User-Agent': 'UltimateIPTV/' + version };
         if (auth && store.access_token) headers.Authorization = 'Bearer ' + store.access_token;
         const res = await fetch(base + p, { method, headers, body: body ? JSON.stringify(body) : undefined,
             signal: AbortSignal.timeout(15000) });

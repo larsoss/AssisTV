@@ -1,10 +1,10 @@
 # Сборка пакета телевизора (.wgt) из чистой копии: в пакет идут только файлы плеера —
-# без .git, документации, аддона и личных файлов. Готовый пакет — .buildResult\AssisTV.wgt.
+# без .git, документации, аддона и личных файлов. Готовый пакет — .buildResult\Ultimate IPTV.wgt.
 #
 #   .\tools\build-wgt.ps1 -Cert mytv
 #   .\tools\build-wgt.ps1 -Cert mytv -Install 192.168.1.20:26101
 #   .\tools\build-wgt.ps1 -Cert mytv -Defaults my-defaults.js   # свои умолчания (см. js/local-defaults.js)
-#   .\tools\build-wgt.ps1 -Cert mytv -Legacy                     # для старых TV (Tizen 3–5) → AssisTV-legacy.wgt
+#   .\tools\build-wgt.ps1 -Cert mytv -Legacy                     # для старых TV (Tizen 3–5) → UltimateIPTV-legacy.wgt
 #   .\tools\build-wgt.ps1 -Unsigned -Legacy -Out x.wgt            # без подписи и без Tizen Studio — для GitHub Releases
 #
 # Cert — профиль сертификата Tizen Studio (tizen security-profiles list).
@@ -31,7 +31,7 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ('tizen-wgt-' + [Guid]::NewGuid().
 New-Item -ItemType Directory $stage | Out-Null
 try {
     foreach ($f in 'config.xml', 'index.html', 'icon.png') { Copy-Item (Join-Path $root $f) $stage }
-    foreach ($d in 'css', 'js', 'libs', 'lang', 'images') { Copy-Item -Recurse (Join-Path $root $d) $stage }
+    foreach ($d in 'css', 'js', 'libs', 'lang', 'images') { if (Test-Path (Join-Path $root $d)) { Copy-Item -Recurse (Join-Path $root $d) $stage } }
     if ($Defaults) {
         Copy-Item (Resolve-Path $Defaults) (Join-Path $stage 'js\local-defaults.js') -Force
         Write-Host "умолчания: $Defaults"
@@ -50,7 +50,7 @@ try {
     if ($Unsigned) {
         # обычный zip из чистой копии; пути внутри — через «/» (.NET в PowerShell 7)
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        $pkg = if ($Out) { [IO.Path]::GetFullPath($Out, (Get-Location).Path) } else { Join-Path $root ('.buildResult\AssisTV' + $(if ($Legacy) { '-legacy' } else { '' }) + '-unsigned.wgt') }
+        $pkg = if ($Out) { [IO.Path]::GetFullPath($Out, (Get-Location).Path) } else { Join-Path $root ('.buildResult\Ultimate IPTV' + $(if ($Legacy) { '-legacy' } else { '' }) + '-unsigned.wgt') }
         New-Item -ItemType Directory -Force (Split-Path $pkg) | Out-Null
         Remove-Item $pkg -ErrorAction SilentlyContinue
         [IO.Compression.ZipFile]::CreateFromDirectory($stage, $pkg, [IO.Compression.CompressionLevel]::Optimal, $false)

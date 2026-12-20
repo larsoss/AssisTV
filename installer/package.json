@@ -1,7 +1,7 @@
 {
-  "name": "assistv-installer",
+  "name": "ultimateiptv-installer",
   "version": "0.1.0",
-  "description": "Install AssisTV (or any .wgt) on a Samsung Tizen TV without Tizen Studio",
+  "description": "Install Ultimate IPTV (or any .wgt) on a Samsung Tizen TV without Tizen Studio",
   "license": "GPL-3.0-only",
   "private": true,
   "main": "src/main.js",

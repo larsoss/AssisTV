@@ -12,13 +12,13 @@ Before this step the add-on must be running — [install-ha-addons.md](install-h
 Signing and sending to the TV are done by the **installer** — this is the easy way, about 10 minutes.
 Below it is the manual way with Tizen Studio (about an hour); you need it if you change the player's code.
 
-## Easy way: AssisTV Installer (Windows)
+## Easy way: Ultimate IPTV Installer (Windows)
 
 You need: a Windows computer in the same home network as the TV; a Samsung account (the one on the TV or any
 other — free) — only for TVs from 2023 on.
 
-1. **Download** [AssisTV-Installer.exe](https://github.com/indoor25/AssisTV/releases/latest/download/AssisTV-Installer.exe)
-   (all versions — [Releases](https://github.com/indoor25/AssisTV/releases)) and start it.
+1. **Download** [UltimateIPTV-Installer.exe](https://github.com/larsoss/ultimate-iptv/releases/latest/download/UltimateIPTV-Installer.exe)
+   (all versions — [Releases](https://github.com/larsoss/ultimate-iptv/releases)) and start it.
    Windows may warn that the program is unknown: **"More info" → "Run anyway"** (the program has no paid
    publisher signature). A terminal window and a page in your browser open — keep the window open while
    installing.
@@ -28,7 +28,7 @@ other — free) — only for TVs from 2023 on.
    on the TV **Apps** → on the remote **1 2 3 4 5** → **Developer mode — On**, **Host PC IP** — the address from
    the page → **OK** → hold the power button for 5 seconds (restart). The page notices when the TV is ready and
    continues by itself.
-4. **Choose what to install:** "AssisTV" — the latest version from GitHub. Here you can also install your own
+4. **Choose what to install:** "Ultimate IPTV" — the latest version from GitHub. Here you can also install your own
    `.wgt` file or an app from another GitHub repository (`owner/repository`).
 5. **"Install on the TV".** A TV from 2023 on (Tizen 7+) asks you to **sign in to Samsung** once: Samsung's page
    opens, and after you sign in the installer gets a certificate for your TV by itself and continues.
@@ -36,8 +36,8 @@ other — free) — only for TVs from 2023 on.
 6. **"Installed"** → "Open on the TV" → then the [first start](#27-first-start).
    **"Close the installer"** ends the program.
 
-**Updating** is the same: start the installer, choose the TV and "AssisTV". The player's settings are kept.
-The installer keeps certificates in `%APPDATA%\AssisTV-Installer` — **do not delete this folder**: an app can be
+**Updating** is the same: start the installer, choose the TV and "Ultimate IPTV". The player's settings are kept.
+The installer keeps certificates in `%APPDATA%\UltimateIPTV-Installer` — **do not delete this folder**: an app can be
 updated in place only with the same certificate; with a new one it has to be removed first, and its settings on
 the TV are lost.
 
@@ -57,8 +57,8 @@ Its source code — the [`installer/`](../../installer/README.md) folder.
 
 ## 2.1. Download the project
 
-On the repository page on GitHub: **Code → Download ZIP** and unpack it, for example to `C:\AssisTV`.
-(Or `git clone https://github.com/indoor25/AssisTV.git C:\AssisTV`.)
+On the repository page on GitHub: **Code → Download ZIP** and unpack it, for example to `C:\UltimateIPTV`.
+(Or `git clone https://github.com/larsoss/ultimate-iptv.git C:\UltimateIPTV`.)
 
 > Use a path without spaces or non-Latin letters — Tizen tools sometimes break on them.
 
@@ -105,29 +105,29 @@ On the repository page on GitHub: **Code → Download ZIP** and unpack it, for e
 
 ## 2.6. Build and install the app
 
-Open **PowerShell** (Windows) and run, with your own values (`C:\AssisTV` — the project folder,
+Open **PowerShell** (Windows) and run, with your own values (`C:\UltimateIPTV` — the project folder,
 `192.168.1.20` — the TV's IP, `mytv` — the certificate profile name):
 
 ```powershell
-cd C:\AssisTV
+cd C:\UltimateIPTV
 .\tools\build-wgt.ps1 -Cert mytv -Install 192.168.1.20:26101
 ```
 
 The script builds the package from a clean copy (only the player's files go into it), connects to the TV
 (`sdb connect`), installs the package and disconnects. Without `-Install` it only builds
-`.buildResult\AssisTV.wgt`. It looks for Tizen Studio in `C:\tizen-studio`.
+`.buildResult\Ultimate IPTV.wgt`. It looks for Tizen Studio in `C:\tizen-studio`.
 
 - The build may ask for the certificate password — the one from step 2.5.
 - Cannot connect — check that developer mode on the TV has this computer's IP.
-- A successful installation ends with `Installed the package: Id(TzIptvPl01)` or similar.
+- A successful installation ends with `Installed the package: Id(UltIptv001)` or similar.
 
 **A 2017–2020 TV** (Tizen 3–5.5; the model shows the year: …M… — 2017, …N… — 2018, …R… — 2019,
 …T… — 2020): add **`-Legacy`** — the script converts the code for the TV's older browser and builds
-`.buildResult\AssisTV-legacy.wgt`. It needs [Node.js](https://nodejs.org) (run `npm install` once in
+`.buildResult\UltimateIPTV-legacy.wgt`. It needs [Node.js](https://nodejs.org) (run `npm install` once in
 `tools\legacy`):
 
 ```powershell
-cd C:\AssisTV\tools\legacy; npm install; cd C:\AssisTV
+cd C:\UltimateIPTV\tools\legacy; npm install; cd C:\UltimateIPTV
 .\tools\build-wgt.ps1 -Cert mytv -Legacy -Install 192.168.1.20:26101
 ```
 
@@ -138,13 +138,13 @@ On macOS/Linux the script runs in PowerShell 7 (`pwsh`) when Tizen Studio is in 
 
 ## 2.7. First start
 
-1. On the TV open **Apps** — **AssisTV** is there. Start it. The **setup wizard** opens (buttons: ▲▼ select,
+1. On the TV open **Apps** — **Ultimate IPTV** is there. Start it. The **setup wizard** opens (buttons: ▲▼ select,
    ◄► switch, OK — press, RETURN — back).
 2. **Step 1 — language.** ◄► — the interface language ("Like the TV" or one of four), OK on **"Next"**.
 3. **Step 2 — add-on address.** OK on the field — the keyboard appears. Enter `<HA IP>:8765`
    (for example `192.168.1.10:8765`), close the keyboard, OK on **"Next"**. The player checks the address
    right away; if the add-on does not answer, the error is shown under the field.
-4. **Step 3 — pairing.** The TV shows a **6-digit code**. In Home Assistant open the **AssisTV** item in the
+4. **Step 3 — pairing.** The TV shows a **6-digit code**. In Home Assistant open the **Ultimate IPTV** item in the
    sidebar → the **"Pair a TV"** section: there is a request with the same code — press **"Pair"**.
    Pairing is needed once: this way another device on the network does not get your playlists and controls.
    Wrong address — OK on the code screen takes you back to step 2.
@@ -153,7 +153,7 @@ On macOS/Linux the script runs in PowerShell 7 (`pwsh`) when Tizen Studio is in 
 
 The language and the address can be changed later in Settings (home screen → **Settings** at the top).
 
-On the AssisTV page in Home Assistant give the TV a name, a remote, a media_player and a room
+On the Ultimate IPTV page in Home Assistant give the TV a name, a remote, a media_player and a room
 (see [install-ha-addons.md](install-ha-addons.md), step 1.5).
 
 Leave the **MQTT** field in the settings empty: the TV gets Home Assistant's commands through the add-on,
@@ -178,10 +178,10 @@ kept.
 |--------------|-----------|
 | `sdb connect` — `failed to connect` | developer mode is off or has the wrong computer IP; the TV was not restarted after turning the mode on |
 | `install` — a certificate / `author signature` error | the TV's DUID is not in the certificate (step 2.5) or the package was signed with another profile |
-| `install` — `Failed to install Tizen application` with no details | the project path has spaces or non-Latin letters — move it to `C:\AssisTV` |
+| `install` — `Failed to install Tizen application` with no details | the project path has spaces or non-Latin letters — move it to `C:\UltimateIPTV` |
 | A black screen with red text | that is a start-up error and the text says what; a frequent cause is a wrong add-on address |
 | Channels are there but the card and voice do not see the TV | check Mosquitto's port 1884 (step 1.1) and the MQTT field in the settings (above) |
-| A pairing code on screen, but no request in HA | reload the AssisTV page; the add-on address in Settings must point to this Home Assistant |
+| A pairing code on screen, but no request in HA | reload the Ultimate IPTV page; the add-on address in Settings must point to this Home Assistant |
 | The playlist window says "failed to load — check the link in the add-on" | the playlist link in the add-on options is wrong or expired — details in `/status` (`lastError`) |
 | "Home Assistant add-on is unavailable" | Home Assistant is off or the add-on address is wrong; the player works with the saved channels and retries every minute |
 
@@ -191,11 +191,11 @@ set-up mistake.
 ## For developers
 
 - The app is a plain Tizen Web App: HTML/CSS/JS with no bundlers, video through `webapis.avplay`.
-- In `config.xml` the `package` is exactly 10 characters (`TzIptvPl01`) and `<name>` has no spaces
-  (`AssisTV`); breaking either rule breaks installation with no clear error.
+- In `config.xml` the `package` is exactly 10 characters (`UltIptv001`) and `<name>` has no spaces
+  (`Ultimate IPTV`); breaking either rule breaks installation with no clear error.
 - Your own defaults (several TVs — no typing on each): a file with
   `window.LOCAL_DEFAULTS = { addonUrl: 'http://<HA IP>:8765' }` (example — `js/local-defaults.js`) and
   the build `.\tools\build-wgt.ps1 -Cert mytv -Defaults <file>`. Then the wizard does not open — the TV shows the pairing code right away.
 - Bump `version` in `config.xml` with every build you install — it is the only way to tell from the network
   which player a TV has.
-- `tizen run -p TzIptvPl01.IPTVTizen -s <TV IP>:26101` starts the app from the computer.
+- `tizen run -p UltIptv001.UltimateIPTV -s <TV IP>:26101` starts the app from the computer.

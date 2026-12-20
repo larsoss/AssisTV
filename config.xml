@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
-        id="https://indoor25.github.io/AssisTV"
+        id="https://larsoss.github.io/ultimate-iptv"
         version="1.7.3"
         viewmodes="maximized">
-    <tizen:application id="TzIptvPl01.IPTVTizen" package="TzIptvPl01" required_version="6.0"/>
-    <name>AssisTV</name>
+    <tizen:application id="UltIptv001.UltimateIPTV" package="UltIptv001" required_version="6.0"/>
+    <name>Ultimate IPTV</name>
     <icon src="icon.png"/>
     <content src="index.html"/>
 

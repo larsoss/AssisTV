@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «На TV» — отправить название фильма или ссылку в «Посмотреть позже» AssisTV (webhook Home Assistant).
+<!-- «На TV» — отправить название фильма или ссылку в «Посмотреть позже» Ultimate IPTV (webhook Home Assistant).
      Пункт в меню выделенного текста (PROCESS_TEXT), цель «Поделиться» (SEND) и плитка в шторке (буфер обмена). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.indoor25.assistv.send"
+    package="io.github.larsoss.ultimateiptv.send"
     android:versionCode="3"
     android:versionName="1.0.2">
 
@@ -25,12 +25,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- QR-код со страницы аддона: assistv-send://setup?url=<адрес webhook> — приложение спросит и сохранит адрес -->
+            <!-- QR-код со страницы аддона: ultimateiptv-send://setup?url=<адрес webhook> — приложение спросит и сохранит адрес -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="assistv-send" android:host="setup" />
+                <data android:scheme="ultimateiptv-send" android:host="setup" />
             </intent-filter>
         </activity>
 

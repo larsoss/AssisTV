@@ -1,22 +1,22 @@
 'use strict';
 /**
- * webOS JS service of the AssisTV app (LG): the phone setup page (phone-setup.js).
+ * webOS JS service of the Ultimate IPTV app (LG): the phone setup page (phone-setup.js).
  *
- *   luna://io.github.indoor25.assistv.service/start  {subscribe: true, labels, prefill}
+ *   luna://io.github.larsoss.ultimateiptv.service/start  {subscribe: true, labels, prefill}
  *       → {returnValue, url}            the address for the QR code
  *       → {returnValue, config: {...}}  each time the phone sends the form
  *     the page lives as long as this subscription (the app cancels it when the QR screen closes)
- *   luna://io.github.indoor25.assistv.service/stop  {}
+ *   luna://io.github.larsoss.ultimateiptv.service/stop  {}
  */
 const Service = require('webos-service');
 const PhoneSetup = require('./phone-setup.js');
 
-const service = new Service('io.github.indoor25.assistv.service');
+const service = new Service('io.github.larsoss.ultimateiptv.service');
 let current = null;       // {stop, url} of the running page
 let subscribers = [];
 let keepAlive = null;     // activity: without it webOS stops an idle service after a few seconds
 
-function log(msg) { console.log('[assistv.service] ' + msg); }
+function log(msg) { console.log('[ultimateiptv.service] ' + msg); }
 
 function stopAll() {
     const c = current;
@@ -38,7 +38,7 @@ service.register('start', message => {
     const payload = message.payload || {};
     subscribers.push(message);
     if (current) { message.respond({ returnValue: true, url: current.url }); return; }
-    service.activityManager.create('assistv-phone-setup', activity => { keepAlive = activity; });
+    service.activityManager.create('ultimateiptv-phone-setup', activity => { keepAlive = activity; });
     PhoneSetup.start({
         labels: payload.labels,
         prefill: payload.prefill,

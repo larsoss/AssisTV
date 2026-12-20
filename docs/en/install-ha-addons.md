@@ -2,7 +2,7 @@
 
 🇷🇺 [Русский](../install-ha-addons.md)
 
-After this step the "AssisTV" add-on will be running: it downloads your playlist and TV guide and
+After this step the "Ultimate IPTV" add-on will be running: it downloads your playlist and TV guide and
 prepares them for the TVs. The app is installed on the TV in the next step —
 [install-tv.md](install-tv.md).
 
@@ -45,7 +45,7 @@ works, but you will have to turn the TV on with the remote.
 
 > The **SmartThings** integration will not do — you need **Samsung Smart TV** (the local one).
 
-## 1.3. Installing the "AssisTV" add-on
+## 1.3. Installing the "Ultimate IPTV" add-on
 
 Pick one of the ways.
 
@@ -54,13 +54,13 @@ Pick one of the ways.
 The easiest is the button (it opens your Home Assistant and offers to add the repository; then go
 straight to item 3):
 
-[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Findoor25%2FAssisTV)
+[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Flarsoss%2Fultimate-iptv)
 
 Or by hand:
 
 1. **Settings → Apps → Install app** → the **⋮** menu at the top right → **Repositories**.
-2. Paste `https://github.com/indoor25/AssisTV` → **Add** → **Close**.
-3. Refresh the page (⋮ → "Check for updates"), find **AssisTV** → **Install**.
+2. Paste `https://github.com/larsoss/ultimate-iptv` → **Add** → **Close**.
+3. Refresh the page (⋮ → "Check for updates"), find **Ultimate IPTV** → **Install**.
    Installation takes under a minute: Home Assistant downloads a ready-made image of the add-on from GitHub.
 
 > While the GitHub repository is private, Home Assistant cannot download it — use way B.
@@ -68,7 +68,7 @@ Or by hand:
 ### Way B — copy the folder (always works)
 
 1. **Download the project**: on the repository page on GitHub press **Code → Download ZIP** and unpack the
-   archive. (Or `git clone https://github.com/indoor25/AssisTV.git`.)
+   archive. (Or `git clone https://github.com/larsoss/ultimate-iptv.git`.)
 2. Install the **Samba share** app: Settings → Apps → Install app → Samba share → **Install**. On the
    "Configuration" tab set a user name and a password → Save → **Start**.
 3. Open the network folder on your computer:
@@ -79,7 +79,7 @@ Or by hand:
 4. Copy the whole **`ha-addon/epg_builder`** folder from the unpacked project there.
    The result must be `addons/epg_builder/config.yaml`.
 5. In Home Assistant: **Settings → Apps → Install app** → **⋮** → **Check for updates**. A **Local apps**
-   section with **AssisTV** appears at the top → open it → **Install** (a few minutes).
+   section with **Ultimate IPTV** appears at the top → open it → **Install** (a few minutes).
 
 ### Way C — one command from your computer (for developers)
 
@@ -94,10 +94,10 @@ add-on over SSH and installs or updates it. You need the **Terminal & SSH** app 
 
 ## 1.4. Configuring the add-on: your playlists and TV guide
 
-1. Open **AssisTV** → the **"Configuration"** tab.
+1. Open **Ultimate IPTV** → the **"Configuration"** tab.
 2. **playlists** — the list of playlists, each with a name and a link:
    - a regular channel playlist: `name: TV`, `url: http://…/playlist.m3u8`;
-   - movies and series come from plugins: once the add-on runs — AssisTV panel → "Plugins"
+   - movies and series come from plugins: once the add-on runs — Ultimate IPTV panel → "Plugins"
      ([vod-plugins.md](vod-plugins.md)).
 
    Delete the `example.com` samples or replace them with yours. (The sample names are in Russian — rename
@@ -118,7 +118,7 @@ The first build takes about half a minute. To see how it went:
 
 ## 1.5. The add-on page: TVs
 
-An **AssisTV** item has appeared in the Home Assistant sidebar. It has:
+An **Ultimate IPTV** item has appeared in the Home Assistant sidebar. It has:
 
 - **TVs** — they appear by themselves when the player starts on them for the first time (the next step).
   Give each one a clear **name** ("Living room TV") and choose its **remote** and **media_player** from the
@@ -142,4 +142,4 @@ Details — [addon-iptv.md](addon-iptv.md).
 | `HTTP 401/403/404` for the playlist in the log | the playlist link is wrong or the token expired — open it in a browser |
 | Few channels matched | the TV guide is the wrong one or the channels are named differently — map them by hand on the add-on page |
 | `MQTT: нет данных для подключения` ("no connection data") | Mosquitto broker is not installed or not running (step 1.1) |
-| The add-on page is read-only | settings are changed only through the **AssisTV** item in the HA sidebar, not at `:8765` |
+| The add-on page is read-only | settings are changed only through the **Ultimate IPTV** item in the HA sidebar, not at `:8765` |

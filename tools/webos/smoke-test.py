@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.goto(f"http://127.0.0.1:{PORT}/index.html")
     pg.wait_for_timeout(2500)
     check(not errors, "no page errors at startup " + json.dumps(errors[:3]))
-    check(pg.evaluate("window.ASSISTV_PLATFORM") == "webos", "platform flag")
+    check(pg.evaluate("window.ULTIMATEIPTV_PLATFORM") == "webos", "platform flag")
     check(pg.evaluate("document.getElementById('av-player').tagName") == "VIDEO", "av-player is <video>")
     want = json.load(open(STAGE + "/appinfo.json"))["version"]
     check(pg.evaluate("tizen.application.getCurrentApplication().appInfo.version") == want, "app version from build")

@@ -83,7 +83,7 @@ const AddonClient = (() => {
      */
     function deviceInfo() {
         // platform: 'webos' ставит js/platform/webos-shim.js — аддону нужно знать, как включать TV и запускать плеер
-        const info = { duid: '', model: '', platform: (typeof window !== 'undefined' && window.ASSISTV_PLATFORM) || 'tizen' };
+        const info = { duid: '', model: '', platform: (typeof window !== 'undefined' && window.ULTIMATEIPTV_PLATFORM) || 'tizen' };
         try {
             if (typeof webapis !== 'undefined' && webapis.productinfo) {
                 info.duid = webapis.productinfo.getDuid() || '';
@@ -91,6 +91,8 @@ const AddonClient = (() => {
                     webapis.productinfo.getModel() || '';
             }
         } catch (e) { console.warn('[Addon] productinfo недоступен', e); }
+        // own app id: the add-on starts exactly this app (older builds had another id)
+        try { info.app_id = tizen.application.getCurrentApplication().appInfo.id || undefined; } catch (e) { /* not on a TV */ }
         if (!info.duid) {
             let id = null;
             try { id = localStorage.getItem(DEVICE_KEY); } catch (e) { /* нет хранилища */ }

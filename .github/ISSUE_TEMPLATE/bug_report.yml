@@ -11,7 +11,7 @@ body:
     id: versions
     attributes:
       label: Versions / Версии
-      description: Player (TV Settings → This TV) and add-on (HA → Settings → Apps → AssisTV)
+      description: Player (TV Settings → This TV) and add-on (HA → Settings → Apps → Ultimate IPTV)
       placeholder: player 1.4.0, add-on 2.21.0, Home Assistant 2026.10
     validations:
       required: true
@@ -31,5 +31,5 @@ body:
     id: log
     attributes:
       label: Add-on log / Журнал аддона
-      description: HA → Settings → Apps → AssisTV → Log
+      description: HA → Settings → Apps → Ultimate IPTV → Log
       render: text

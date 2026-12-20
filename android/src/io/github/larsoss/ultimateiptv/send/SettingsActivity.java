@@ -1,4 +1,4 @@
-package io.github.indoor25.assistv.send;
+package io.github.larsoss.ultimateiptv.send;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -19,7 +19,7 @@ import android.widget.TextView;
 
 /**
  * Единственный экран: адрес webhook, «Сохранить», «Отправить буфер обмена» и короткая справка.
- * Адрес можно задать и снаружи: adb shell am start -n io.github.indoor25.assistv.send/.SettingsActivity --es url "…"
+ * Адрес можно задать и снаружи: adb shell am start -n io.github.larsoss.ultimateiptv.send/.SettingsActivity --es url "…"
  */
 public class SettingsActivity extends Activity {
     @Override
@@ -136,7 +136,7 @@ public class SettingsActivity extends Activity {
     }
 
     /**
-     * QR-код со страницы аддона AssisTV: assistv-send://setup?url=<адрес webhook>. Такую ссылку может открыть
+     * QR-код со страницы аддона Ultimate IPTV: ultimateiptv-send://setup?url=<адрес webhook>. Такую ссылку может открыть
      * любая страница, поэтому адрес не сохраняется молча — сначала вопрос с самим адресом.
      */
     private void handleLink(Intent intent) {

@@ -1,4 +1,4 @@
-package io.github.indoor25.assistv.send;
+package io.github.larsoss.ultimateiptv.send;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -15,7 +15,7 @@ import android.os.Bundle;
  *    окну в фокусе, поэтому читаем в onWindowFocusChanged, а не в onCreate.
  */
 public class SendActivity extends Activity {
-    static final String ACTION_CLIP = "io.github.indoor25.assistv.send.CLIP";
+    static final String ACTION_CLIP = "io.github.larsoss.ultimateiptv.send.CLIP";
     private boolean started;
 
     @Override

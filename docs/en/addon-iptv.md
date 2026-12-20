@@ -1,4 +1,4 @@
-# The "AssisTV" add-on: every setting
+# The "Ultimate IPTV" add-on: every setting
 
 🇷🇺 [Русский](../addon-iptv.md)
 

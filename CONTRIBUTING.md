@@ -1,4 +1,4 @@
-# Contributing to AssisTV
+# Contributing to Ultimate IPTV
 
 🇷🇺 Русский — ниже.
 

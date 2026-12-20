@@ -487,7 +487,7 @@ function createVod({ getSourceUrls, clientFor, wwwDir, log, tmdb, kp }) {
     }
 
     /**
-     * Обзор каталога для карточки «как Netflix» (card/assistv-vod-card.js):
+     * Обзор каталога для карточки «как Netflix» (card/ultimate-iptv-vod-card.js):
      *   без request — строки каталога источника: {src, rows: [{title, request}]};
      *   с request  — одна страница строки: {src, items: [itemPublic…], count, next} (постеры — из кеша /local).
      */

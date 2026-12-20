@@ -7,20 +7,20 @@ holding thousands of feature films in the public domain: 1940s noir, 1950s sci-f
 films, westerns, cartoons. **No key and no sign-up needed.**
 
 This is a ready-made example plugin: install it to see how rows, search, the movie card, quality,
-favourites and voice work in AssisTV, even if you have no video portal of your own.
+favourites and voice work in Ultimate IPTV, even if you have no video portal of your own.
 
 ## What you need first
 
-- The **AssisTV** add-on in Home Assistant and the player on the TV — [steps 1 and 2](../../README.en.md).
+- The **Ultimate IPTV** add-on in Home Assistant and the player on the TV — [steps 1 and 2](../../README.en.md).
 - Internet access for Home Assistant and for the TV (video streams from archive.org servers straight to the TV).
 
 ## Installation
 
-**1. Install the plugin.** Home Assistant → sidebar **AssisTV** → section **"Plugins"**. Either:
+**1. Install the plugin.** Home Assistant → sidebar **Ultimate IPTV** → section **"Plugins"**. Either:
 
 - **From a link** — paste the address and press "Install from link":
   ```
-  https://raw.githubusercontent.com/indoor25/AssisTV/main/plugins/archive-org/archive-org.js
+  https://raw.githubusercontent.com/larsoss/ultimate-iptv/main/plugins/archive-org/archive-org.js
   ```
 - **As a file** — download [`archive-org.js`](archive-org.js) and press "upload a file from your computer".
 
@@ -55,7 +55,7 @@ home screen → the playlist window → your new source (e.g. "Film classics").
 - Records are uploaded by archive users: one film may come in several versions, some lack a year or a
   description. The plugin uses curated collections only, and rows start with the most downloaded.
 - 1930s exploitation films and "social guidance" reels are hidden. The archive has no age ratings for
-  the rest — turn on AssisTV parental control if you need it.
+  the rest — turn on Ultimate IPTV parental control if you need it.
 - Video is plain `.mp4` (h.264). Archive servers are sometimes slow: if 1080p stutters, pick 480 with the
   quality button.
 

@@ -1,11 +1,11 @@
 /**
- * «О программе» (#about-view): версия, лицензия, где код, QR-код «Поддержать проект» (Ko-fi).
+ * «О программе» (#about-view): версия, лицензия, где код, и на чём основано (GPL-3.0: имя и автор оригинала).
  * Открывается кнопкой в Настройках; OK или RETURN — закрыть (назад в Настройки).
- * QR — готовая картинка images/support-qr.png: адрес постоянный, библиотека на TV не нужна.
  */
 const AboutUI = (() => {
-    const PROJECT_URL = 'github.com/indoor25/AssisTV';
-    const SUPPORT_URL = 'ko-fi.com/indoor25';
+    const PROJECT_URL = 'github.com/larsoss/ultimate-iptv';
+    // GPL-3.0: the original project and its author stay named here
+    const ORIGIN_URL = 'github.com/indoor25/AssisTV';
     let container = null;
 
     function init(el) {
@@ -28,7 +28,7 @@ const AboutUI = (() => {
         const left = add('div', 'about-main');
         const logo = add('img', 'about-logo', undefined, left);
         logo.src = 'icon.png';
-        add('div', 'about-title', 'AssisTV', left);
+        add('div', 'about-title', 'Ultimate IPTV', left);
         add('div', 'about-version', I18n.t('about.version', { version: version || '—' }), left);
         add('div', 'about-text', I18n.t('about.text'), left);
         add('div', 'about-label', I18n.t('about.source'), left);
@@ -37,9 +37,7 @@ const AboutUI = (() => {
         const right = add('div', 'about-support');
         add('div', 'about-support-title', I18n.t('about.support'), right);
         add('div', 'about-support-text', I18n.t('about.supportText'), right);
-        const qr = add('img', 'about-qr', undefined, right);
-        qr.src = 'images/support-qr.png';
-        add('div', 'about-link', SUPPORT_URL, right);
+        add('div', 'about-link', ORIGIN_URL, right);
 
         add('div', 'about-keys', I18n.t('about.keys'));
         container.appendChild(box);

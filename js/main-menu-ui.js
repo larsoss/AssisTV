@@ -47,7 +47,7 @@ const MainMenuUI = (() => {
 
         const head = document.createElement('div');
         head.className = 'menu-head';
-        head.textContent = 'AssisTV';
+        head.textContent = 'Ultimate IPTV';
         inner.appendChild(head);
 
         const row = document.createElement('div');

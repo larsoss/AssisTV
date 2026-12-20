@@ -57,7 +57,7 @@ scp -P $Port -i $Key ($sharedFiles | ForEach-Object { Join-Path $shared $_ }) `
     "${User}@${PiHost}:${dest}/shared/"
 # встроенные источники фильмов (m3u, xtream) — для плейлистов type: m3u / xtream
 scp -P $Port -i $Key (Join-Path $shared 'vod-sources\*.js') "${User}@${PiHost}:${dest}/shared/vod-sources/"
-scp -P $Port -i $Key "$addon\card\tizen-iptv-card.js" "$addon\card\assistv-vod-card.js" "${User}@${PiHost}:${dest}/card/"
+scp -P $Port -i $Key "$addon\card\tizen-iptv-card.js" "$addon\card\ultimate-iptv-vod-card.js" "${User}@${PiHost}:${dest}/card/"
 scp -P $Port -i $Key $langFiles "${User}@${PiHost}:${dest}/shared/lang/"
 scp -P $Port -i $Key "$addon\web\mapping.js" "${User}@${PiHost}:${dest}/web/"
 scp -P $Port -i $Key (Get-ChildItem "$addon\translations\*.yaml" | ForEach-Object { $_.FullName }) "${User}@${PiHost}:${dest}/translations/"

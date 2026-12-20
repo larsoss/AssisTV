@@ -1,19 +1,18 @@
-<p align="center"><img src="docs/logo/assistv-wordmark.png" width="420" alt="AssisTV"></p>
+<p align="center"><img src="docs/logo/ultimateiptv-wordmark.png" width="420" alt="Ultimate IPTV"></p>
 <p align="center">
-  <a href="https://github.com/indoor25/AssisTV/actions/workflows/checks.yml"><img src="https://github.com/indoor25/AssisTV/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
+  <a href="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml"><img src="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
-  <a href="https://ko-fi.com/indoor25"><img src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
-# AssisTV — IPTV-плеер для Samsung TV с управлением из Home Assistant
+# Ultimate IPTV — IPTV-плеер для Samsung TV с управлением из Home Assistant
 
 🇬🇧 **[English version](README.en.md)** · вся документация по-английски — в [docs/en/](docs/en/)
 
 Свой IPTV-плеер для телевизоров Samsung (Tizen) и дополнение (аддон) для Home Assistant к нему.
 
-> **AssisTV — бесплатная программа с открытым кодом.** Она не содержит и не продаёт каналы, фильмы или
+> **Ultimate IPTV — бесплатная программа с открытым кодом.** Она не содержит и не продаёт каналы, фильмы или
 > подписки: вы подключаете свои источники, которыми имеете право пользоваться. Сайты, продающие
-> «подписки AssisTV», к проекту отношения не имеют.
+> «подписки Ultimate IPTV», к проекту отношения не имеют.
 
 ## Как это выглядит
 
@@ -95,7 +94,7 @@
 ```
  Провайдер IPTV                 Home Assistant (Raspberry Pi или другой компьютер)
  ─────────────                  ───────────────────────────────────────────────────
- плейлист M3U  ────────►  ┌──  аддон «AssisTV»  ───────────┐
+ плейлист M3U  ────────►  ┌──  аддон «Ultimate IPTV»  ───────────┐
  программа EPG ────────►  │    готовит каналы и программу  │
  фильмы        ────────►  │    знает все телевизоры        │
                           │                                │
@@ -132,13 +131,13 @@
 Делайте по порядку, каждый шаг — отдельная инструкция. Репозиторий аддона добавляется в Home Assistant
 одной кнопкой:
 
-[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Findoor25%2FAssisTV)
+[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Flarsoss%2Fultimate-iptv)
 
 
 1. **[Аддон в Home Assistant](docs/install-ha-addons.md)** — Mosquitto, интеграция Samsung TV,
-   аддон «AssisTV», ваши плейлисты и EPG.
+   аддон «Ultimate IPTV», ваши плейлисты и EPG.
 2. **[Приложение на телевизор](docs/install-tv.md)** — программа-установщик для Windows
-   ([скачать AssisTV-Installer.exe](https://github.com/indoor25/AssisTV/releases/latest/download/AssisTV-Installer.exe)):
+   ([скачать UltimateIPTV-Installer.exe](https://github.com/larsoss/ultimate-iptv/releases/latest/download/UltimateIPTV-Installer.exe)):
    включаете на телевизоре режим разработчика, остальное она делает сама. Без Tizen Studio.
 3. **[Карточка на панель Home Assistant](docs/ha-dashboards.md)** — управление с телефона и компьютера.
 4. **[Голос и чат (Assist)](docs/assist.md)** — чтобы можно было написать или сказать «включи Первый канал».
@@ -167,11 +166,11 @@
 | `docs/`, `docs/en/` | инструкции по-русски и по-английски |
 | `tools/` | сборка пакета для TV (`build-wgt.ps1`) и проверки без телевизора: поиск каналов, программа передач, источники фильмов, переводы |
 
-## Поддержать проект
+## Авторы и лицензия
 
-AssisTV бесплатный и останется таким. Если он вам пригодился, можно угостить автора кофе на
-**[ko-fi.com/indoor25](https://ko-fi.com/indoor25)** — тот же QR-код есть на телевизоре: Настройки → **О программе**.
-Не меньше помогают сообщения об ошибках и идеи в [Issues](https://github.com/indoor25/AssisTV/issues).
+Ultimate IPTV основан на **[AssisTV](https://github.com/indoor25/AssisTV) от indoor25** — свободной
+программе под [лицензией GPL-3.0](LICENSE). Ultimate IPTV распространяется под той же лицензией, исходный код
+открыт. Ошибки и идеи — в [Issues](https://github.com/larsoss/ultimate-iptv/issues).
 
 ## Пароли и личные данные
 

@@ -5,7 +5,7 @@ let ok = 0, bad = 0;
 const check = (c, m) => { c ? ok++ : (bad++, console.log('FAIL', m)); };
 
 const WATCH = {
-    alias: 'AssisTV: Watch later', triggers: [{ trigger: 'webhook', webhook_id: 'secret-id-123', local_only: false }],
+    alias: 'Ultimate IPTV: Watch later', triggers: [{ trigger: 'webhook', webhook_id: 'secret-id-123', local_only: false }],
     actions: [{ variables: { phones: { me: 'notify.mobile_app_my_phone', anna: 'notify.mobile_app_anna_phone' } } },
         { action: 'script.iptv_zapros', data: { request: { action: 'watchlist_add', text: '{{ text }}' } } }]
 };
@@ -28,7 +28,7 @@ global.fetch = async url => {
 
     autos = { light: OTHER, watch: WATCH };
     r = await phoneLink.info({ fresh: true });
-    check(r.found && r.name === 'AssisTV: Watch later' && r.on, 'найдена');
+    check(r.found && r.name === 'Ultimate IPTV: Watch later' && r.on, 'найдена');
     check(r.links.length === 2 && r.links[0].who === 'me' && r.links[1].who === 'anna', 'люди по порядку phones');
     check(r.links[0].url === 'https://ha.example.org/api/webhook/secret-id-123?to=me', 'внешний адрес и ?to=');
     check(r.external && !r.localOnly, 'внешний');
@@ -47,7 +47,7 @@ global.fetch = async url => {
     check(r.error === 'down', 'ошибка API');
 
     const link = phoneLink.setupLink('https://h/api/webhook/a?to=b');
-    check(link === 'assistv-send://setup?url=https%3A%2F%2Fh%2Fapi%2Fwebhook%2Fa%3Fto%3Db', 'ссылка для приложения');
+    check(link === 'ultimateiptv-send://setup?url=https%3A%2F%2Fh%2Fapi%2Fwebhook%2Fa%3Fto%3Db', 'ссылка для приложения');
     const qr = require('../ha-addon/epg_builder/node_modules/qrcode-generator');
     const q = qr(0, 'M'); q.addData(link); q.make();
     check(/^<svg[^>]*viewBox/.test(q.createSvgTag({ cellSize: 4, margin: 4, scalable: true })), 'QR — svg');

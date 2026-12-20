@@ -33,9 +33,9 @@ async function wgt(config, files) {
         })[answer]
     });
     await tv.ready;
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assistv-installer-err-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ultimateiptv-installer-err-'));
     const proc = spawn(process.execPath, [path.join(__dirname, '../src/main.js')], {
-        env: Object.assign({}, process.env, { ASSISTV_INSTALLER_DIR: dir, ASSISTV_INSTALLER_PORT: '18794', ASSISTV_INSTALLER_NO_BROWSER: '1' })
+        env: Object.assign({}, process.env, { ULTIMATEIPTV_INSTALLER_DIR: dir, ULTIMATEIPTV_INSTALLER_PORT: '18794', ULTIMATEIPTV_INSTALLER_NO_BROWSER: '1' })
     });
     let out = '';
     proc.stdout.on('data', (d) => { out += d; });

@@ -36,7 +36,7 @@ jobs:
       - name: LG webOS phone setup page
         run: node tools/webos/phone-setup-test.js
       - name: LG webOS package
-        run: node tools/webos/build-ipk.js --out /tmp/assistv.ipk
+        run: node tools/webos/build-ipk.js --out /tmp/ultimateiptv.ipk
       - name: Translations
         run: node tools/i18n-check.js
       - name: Installer

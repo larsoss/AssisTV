@@ -1,9 +1,9 @@
 /**
- * Плагин-источник AssisTV: фильмы Internet Archive (archive.org) — полнометражные фильмы, перешедшие
+ * Плагин-источник Ultimate IPTV: фильмы Internet Archive (archive.org) — полнометражные фильмы, перешедшие
  * в общественное достояние (коллекция feature_films и её разделы: нуар, фантастика и ужасы, комедии,
  * немое кино, вестерны, мультфильмы). Ключ и регистрация не нужны.
  *
- * Установка: страница AssisTV в Home Assistant → «Плагины» → по ссылке или файлом; в настройках —
+ * Установка: страница Ultimate IPTV в Home Assistant → «Плагины» → по ссылке или файлом; в настройках —
  * адрес https://archive.org, «Включён», «Сохранить».
  *
  * API архива (открытое, CORS *):
@@ -17,7 +17,7 @@
  */
 VodSources.register('archiveorg', {
     meta: {
-        name: 'Internet Archive', version: '1.0.0', author: 'AssisTV', api: 1,
+        name: 'Internet Archive', version: '1.0.0', author: 'Ultimate IPTV', api: 1,
         homepage: 'https://archive.org/details/feature_films',
         settings: [
             { key: 'url', label: 'URL: https://archive.org', required: true },

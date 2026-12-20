@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AssisTV: На TV</string>
+    <string name="app_name">Ultimate IPTV: На TV</string>
     <string name="action_label">На TV</string>
     <string name="url_label">Адрес webhook Home Assistant</string>
     <string name="url_hint">https://…/api/webhook/…</string>

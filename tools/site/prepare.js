@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const DOCS = path.join(ROOT, 'docs');
 const OUT = path.join(ROOT, '.site-src');
-const REPO = 'https://github.com/indoor25/AssisTV/blob/main/';
+const REPO = 'https://github.com/larsoss/ultimate-iptv/blob/main/';
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(DOCS, OUT, { recursive: true });

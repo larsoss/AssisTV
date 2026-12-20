@@ -1,4 +1,4 @@
-# Сборка установщика в один файл: installer\dist\AssisTV-Installer.exe
+# Сборка установщика в один файл: installer\dist\UltimateIPTV-Installer.exe
 #   .\installer\build.ps1
 # Нужен Node.js 25.5+ (ключ --build-sea). Внутри .exe — сам Node и весь код, ставить ничего не надо.
 $ErrorActionPreference = 'Stop'
@@ -15,12 +15,12 @@ try {
     npx esbuild src/main.js --bundle --platform=node --format=cjs --loader:.html=text --outfile=dist/main.cjs --log-level=warning
     if ($LASTEXITCODE) { throw 'esbuild не прошёл' }
 
-    '{ "main": "main.cjs", "output": "AssisTV-Installer.exe", "disableExperimentalSEAWarning": true }' | Set-Content dist/sea.json
+    '{ "main": "main.cjs", "output": "UltimateIPTV-Installer.exe", "disableExperimentalSEAWarning": true }' | Set-Content dist/sea.json
     Push-Location dist
     try {
         node --build-sea sea.json
         if ($LASTEXITCODE) { throw 'node --build-sea не прошёл' }
     } finally { Pop-Location }
-    $exe = Get-Item dist/AssisTV-Installer.exe
+    $exe = Get-Item dist/UltimateIPTV-Installer.exe
     Write-Host ("готово: {0} ({1:N0} МБ)" -f $exe.FullName, ($exe.Length / 1MB))
 } finally { Pop-Location }

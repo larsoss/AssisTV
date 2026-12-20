@@ -33,7 +33,7 @@ function lanAddress() {
 }
 
 const DEFAULT_LABELS = {
-    title: 'AssisTV — playlist',
+    title: 'Ultimate IPTV — playlist',
     intro: 'Fill in your playlist; the TV loads it straight away.',
     type: 'Type', m3u: 'M3U link', xtream: 'Xtream Codes',
     name: 'Name', url: 'M3U link', server: 'Server (http://host:port)',

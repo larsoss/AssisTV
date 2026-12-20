@@ -10,7 +10,7 @@ Button and menu names below are the English ones the player shows (Settings → 
 
 ## Starting
 
-The player shows up in the TV's app list as **AssisTV**. It starts on the **main menu**: three big tiles —
+The player shows up in the TV's app list as **Ultimate IPTV**. It starts on the **main menu**: three big tiles —
 **Live TV** (the channel grid), **Movies** and **Series** (the movie screen with only movies or only series) —
 and below them Settings (and Playlists when there is more than one). ◄► choose, OK opens, ▼ goes to the
 buttons. RETURN on the channel grid's group bar or on the movie screen's main page brings you back here;
@@ -144,15 +144,15 @@ Saw a movie in a feed, a chat or a trailer? Send the title from your phone, and 
 **Sending from an Android phone** (set up once):
 
 1. In Home Assistant add the automation from
-   [ha-config/assistv-watchlist-webhook.yaml](../../ha-config/assistv-watchlist-webhook.yaml): make up a long
+   [ha-config/ultimateiptv-watchlist-webhook.yaml](../../ha-config/ultimateiptv-watchlist-webhook.yaml): make up a long
    random `webhook_id` (it works as the address password) and put your own `notify.mobile_app_…` — the answer
    "Added: Dune (2021) — available in "Movies" ★ 7.7" arrives there. List the family phones in `phones`: add
    `?to=anna` to the address on Anna's phone and the answer goes to her, not to you.
-2. Open the **AssisTV** panel in the HA sidebar → section **"Watch later" from a phone**. The add-on finds this
+2. Open the **Ultimate IPTV** panel in the HA sidebar → section **"Watch later" from a phone**. The add-on finds this
    automation by itself and shows a QR code of the app and a QR code of the address for each person in `phones`
    (no automation — only an explanation). Come back here when you move the app to a new phone.
-3. Install the **"AssisTV: To TV"** app: point the phone camera at the first QR code (or take
-   [AssisTV-To-TV.apk](../../android/AssisTV-To-TV.apk) from the [android/](../../android/README.md) folder, copy it to
+3. Install the **"Ultimate IPTV: To TV"** app: point the phone camera at the first QR code (or take
+   [UltimateIPTV-To-TV.apk](../../android/UltimateIPTV-To-TV.apk) from the [android/](../../android/README.md) folder, copy it to
    the phone and open it). Then point the camera at the QR code of its owner — the app opens and asks
    **"Save this address?"**. Manually works too: "Copy the address" on the add-on page, paste it into the app,
    **Save** (an address like `https://<your HA>/api/webhook/<your webhook_id>?to=<name>`). The saved address

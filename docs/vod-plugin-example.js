@@ -17,7 +17,7 @@
 VodSources.register('example', {
     // манифест: раздел «Плагины» показывает его и рисует по settings форму настроек
     meta: {
-        name: 'Пример источника', version: '1.0.0', author: 'AssisTV', api: 1,
+        name: 'Пример источника', version: '1.0.0', author: 'Ultimate IPTV', api: 1,
         settings: [
             { key: 'url', label: 'Адрес сервиса', required: true },
             { key: 'key', label: 'Ключ', type: 'password' }

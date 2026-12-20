@@ -1,5 +1,5 @@
 /**
- * LG webOS: de Tizen-API's die AssisTV gebruikt, nagebouwd met webOS-middelen. Alleen in de webOS-build
+ * LG webOS: de Tizen-API's die Ultimate IPTV gebruikt, nagebouwd met webOS-middelen. Alleen in de webOS-build
  * (tools/webos/build-ipk.js) en als eerste script geladen, vóór alle andere — de rest van de code blijft
  * daardoor ongewijzigd en praat gewoon met `webapis.avplay` / `tizen.*`.
  *
@@ -22,7 +22,7 @@
     'use strict';
     if (window.webapis && window.webapis.avplay) return;   // echte Tizen: niets doen
 
-    window.ASSISTV_PLATFORM = 'webos';
+    window.ULTIMATEIPTV_PLATFORM = 'webos';
     var APP_ID = '__APP_ID__';
     var APP_VERSION = '__APP_VERSION__';
 
@@ -48,7 +48,7 @@
     }
 
     /** Voor andere modules (js/phone-setup-ui.js): Luna-aanroep; subscribe → {cancel()} om op te zeggen. */
-    window.AssisTVWebOS = {
+    window.UltimateIptvWebOS = {
         call: function (uri, params, cb, subscribe) {
             var bridge = null;
             try {
@@ -85,7 +85,7 @@
 
     // ───────────────────────── productinfo / network ─────────────────────────
 
-    var MODEL_KEY = 'assistv.webos.model';
+    var MODEL_KEY = 'ultimateiptv.webos.model';
     luna('luna://com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['modelName'] }, function (r) {
         if (r && r.modelName) store(MODEL_KEY, String(r.modelName));
     });
@@ -314,7 +314,7 @@
             subs.watch = null;
             subs.mediaId = id;
             var got = false;
-            subs.sub = window.AssisTVWebOS.call('luna://com.webos.media/subscribe', { mediaId: id, subscribe: true }, function (r) {
+            subs.sub = window.UltimateIptvWebOS.call('luna://com.webos.media/subscribe', { mediaId: id, subscribe: true }, function (r) {
                 if (!r || !r.sourceInfo || got || token !== prepToken) return;
                 got = true;
                 var p = (r.sourceInfo.programInfo || [])[0] || {};
@@ -329,7 +329,7 @@
                 if (subs.want != null && subs.want >= 0) applySub(subs.want); else enableSub(false);
                 // abonnement niet langer nodig (stuurt anders elke seconde bufferinfo)
                 setTimeout(function () { if (subs.sub) { subs.sub.cancel(); subs.sub = null; } }, 0);
-                try { window.dispatchEvent(new CustomEvent('assistv-tracks')); } catch (e) { /* oude engine */ }
+                try { window.dispatchEvent(new CustomEvent('ultimateiptv-tracks')); } catch (e) { /* oude engine */ }
             }, true);
         }, 50);
     }

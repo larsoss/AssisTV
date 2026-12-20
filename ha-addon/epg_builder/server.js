@@ -1,5 +1,5 @@
 /**
- * Сервис плейлистов и EPG для плеера AssisTV (аддон Home Assistant OS).
+ * Сервис плейлистов и EPG для плеера Ultimate IPTV (аддон Home Assistant OS).
  *
  * Плейлисты настраиваются здесь (опция playlists), телевизоры их только выбирают:
  *   GET  /playlists.json      — список [{id, name, kind: 'tv'|'vod', url?}] (url — только у видеопортала)
@@ -78,9 +78,11 @@ const TVS_FILE = path.join(DATA_DIR, 'tvs.json');
 const TV_CHANNELS_FILE = path.join(DATA_DIR, 'tv-channels.json');
 // ручные привязки каналов к EPG со страницы аддона: { "<имя в плейлисте>": "<epgId>" | "-" (без программы) }
 const MAPPING_FILE = path.join(DATA_DIR, 'manual_map.json');
-const DEFAULT_APP_ID = 'TzIptvPl01.IPTVTizen';
+const DEFAULT_APP_ID = 'UltIptv001.UltimateIPTV';
+// players installed before the rename report no app id; they keep the app ids of that build
+const LEGACY_APP_ID = { tizen: 'TzIptvPl01.IPTVTizen', webos: 'io.github.indoor25.assistv' };
 // плеер на LG webOS (tools/webos/build-ipk.js); такой телевизор сам сообщает platform: 'webos' при регистрации
-const WEBOS_APP_ID = 'io.github.indoor25.assistv';
+const WEBOS_APP_ID = 'io.github.larsoss.ultimateiptv';
 // ответы iptv/request читаются вслух: больше трёх названий превращаются в минуту озвучки
 const VOICE_RESULTS = 3;
 // родительский контроль (parental.js): PIN и группы меняются только через панель HA — ingress приходит с этого адреса; INGRESS_IP — для проверки на компьютере
@@ -626,6 +628,7 @@ function touchTv(t, model, ip, body) {
     t.ip = ip;
     t.lastSeen = new Date().toISOString();
     if (body.app_version) t.appVersion = String(body.app_version);
+    if (typeof body.app_id === 'string' && /^[\w.-]{3,80}$/.test(body.app_id)) t.appId = body.app_id;
     saveTvs();
     publishTvConfig(t);
 }
@@ -788,7 +791,8 @@ function tvTarget(id) {
 
 /** Какое приложение запускать на этом телевизоре. */
 function appIdFor(target) {
-    return target.platform === 'webos' ? WEBOS_APP_ID : DEFAULT_APP_ID;
+    if (target.appId) return target.appId;
+    return target.platform === 'webos' ? LEGACY_APP_ID.webos : LEGACY_APP_ID.tizen;
 }
 
 /** Сущности media_player/remote из HA — для выпадающих списков на странице аддона. */
@@ -1096,7 +1100,7 @@ function publishAssistSensor() {
         state_topic: 'iptv/request/result', json_attributes_topic: 'iptv/request/result',
         value_template: "{{ (value_json.message or value_json.error or '')[:250] }}",
         icon: 'mdi:message-reply-text-outline',
-        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'AssisTV', model: 'epg_builder' }
+        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'Ultimate IPTV', model: 'epg_builder' }
     }, { retain: true });
     // sensor.iptv_karta_otvet — ответы карточке HA (поиск фильмов, избранное, архив, PIN). Карточка читает его
     // из hass.states: подписка mqtt/subscribe в HA доступна только администраторам, а состояния видят все.
@@ -1107,7 +1111,7 @@ function publishAssistSensor() {
         state_topic: CARD_ANSWER_TOPIC, json_attributes_topic: CARD_ANSWER_TOPIC,
         value_template: "{{ (value_json.request_id or '') | string | truncate(250) }}",
         icon: 'mdi:card-search-outline', entity_category: 'diagnostic',
-        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'AssisTV', model: 'epg_builder' }
+        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'Ultimate IPTV', model: 'epg_builder' }
     }, { retain: true });
     // notify.iptv_karta — команды карточки. mqtt.publish в HA только для администраторов, а notify.send_message
     // может вызвать любой пользователь: карточка шлёт сюда {topic, payload}, аддон публикует сам (cardAsk).
@@ -1115,7 +1119,7 @@ function publishAssistSensor() {
         name: tr('card.askEntityName'), unique_id: 'iptv_addon_card_ask', object_id: 'iptv_karta',
         default_entity_id: 'notify.iptv_karta', command_topic: CARD_ASK_TOPIC,
         icon: 'mdi:remote-tv', entity_category: 'diagnostic',
-        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'AssisTV', model: 'epg_builder' }
+        device: { identifiers: ['iptv_addon'], name: tr('assist.deviceName'), manufacturer: 'Ultimate IPTV', model: 'epg_builder' }
     }, { retain: true });
 }
 
@@ -1245,11 +1249,11 @@ const trakt = createTrakt({
     notify: n => {
         const nl = I18n.language() === 'nl';
         const message = n.linked
-            ? (nl ? `AssisTV is gekoppeld aan Trakt${n.user ? ' (' + n.user + ')' : ''}. Wat je op de tv kijkt, komt nu in je Trakt-geschiedenis.`
-                : `AssisTV is linked to Trakt${n.user ? ' (' + n.user + ')' : ''}. What you watch on the TV now goes to your Trakt history.`)
+            ? (nl ? `Ultimate IPTV is gekoppeld aan Trakt${n.user ? ' (' + n.user + ')' : ''}. Wat je op de tv kijkt, komt nu in je Trakt-geschiedenis.`
+                : `Ultimate IPTV is linked to Trakt${n.user ? ' (' + n.user + ')' : ''}. What you watch on the TV now goes to your Trakt history.`)
             : (nl ? `Ga naar ${n.url} en vul deze code in: **${n.code}** (geldig ${n.minutes} minuten).`
                 : `Go to ${n.url} and enter this code: **${n.code}** (valid for ${n.minutes} minutes).`);
-        haService('persistent_notification', 'create', { notification_id: 'assistv_trakt', title: 'AssisTV · Trakt', message })
+        haService('persistent_notification', 'create', { notification_id: 'ultimateiptv_trakt', title: 'Ultimate IPTV · Trakt', message })
             .catch(e => log('Trakt: notification: ' + e.message));
     },
     lookup: traktLookup
@@ -1607,10 +1611,11 @@ function tvError(found, tvQuery) {
 
 /** ISO-время для страницы: «30 окт., 19:08» на языке аддона; нет или битое — «—». */
 // внизу страницы аддона: где код и как поддержать проект
-const PROJECT_URL = 'https://github.com/indoor25/AssisTV';
-// готовый пакет приложения «AssisTV: To TV» — лежит в репозитории рядом с исходниками (android/build.ps1)
-const APK_URL = PROJECT_URL + '/raw/main/android/AssisTV-To-TV.apk';
-const SUPPORT_URL = 'https://ko-fi.com/indoor25';
+const PROJECT_URL = 'https://github.com/larsoss/ultimate-iptv';
+// готовый пакет приложения «Ultimate IPTV: To TV» — лежит в репозитории рядом с исходниками (android/build.ps1)
+const APK_URL = PROJECT_URL + '/raw/main/android/UltimateIPTV-To-TV.apk';
+// GPL-3.0: the project this one is based on, named at the bottom of the add-on page
+const ORIGIN_URL = 'https://github.com/indoor25/AssisTV';
 const whenLabel = iso => {
     const d = new Date(iso || NaN);
     return isNaN(d) ? '—' : d.toLocaleString(I18n.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: process.env.TZ || undefined });
@@ -2874,7 +2879,7 @@ async function renderPhoneSection() {
     const apk = `
         <div class="ph-card"><div class="ph-qr" data-qr="${esc(APK_URL)}"></div>
           <div><b>1. ${esc(tr('page.phApk'))}</b><p class="muted">${esc(tr('page.phApkHint'))}</p>
-          <a href="${esc(APK_URL)}" target="_blank" rel="noopener">AssisTV-To-TV.apk</a></div></div>`;
+          <a href="${esc(APK_URL)}" target="_blank" rel="noopener">UltimateIPTV-To-TV.apk</a></div></div>`;
     let body;
     if (ph.error) body = `<p class="note">${esc(tr('page.phError', { error: ph.error }))}</p>`;
     else if (!ph.found) body = `<p class="note">${esc(tr('page.phNone'))} <a href="${esc(docs)}" target="_blank" rel="noopener">${esc(tr('page.phHowto'))}</a></p>`;
@@ -2922,7 +2927,7 @@ async function renderPhoneSection() {
   document.querySelectorAll('.ph-person').forEach(function (c) {
     var url = c.getAttribute('data-url');
     if (url.charAt(0) === '/') url = origin + url;
-    var link = 'assistv-send://setup?url=' + encodeURIComponent(url);   // как phoneLink.setupLink
+    var link = 'ultimateiptv-send://setup?url=' + encodeURIComponent(url);   // как phoneLink.setupLink
     qr(c.querySelector('.ph-qr'), link);
     c.querySelector('.ph-open').href = link;
     c.querySelector('.ph-url').textContent = url;
@@ -3134,8 +3139,8 @@ body.mp-open{overflow:hidden}.mp-back[hidden]{display:none}
 <div id="manual-map" class="muted">${esc(tr('common.loading'))}</div>
 <script>window.IPTV_I18N = ${JSON.stringify(mappingTexts()).replace(/</g, '\\u003c')};</script>
 <script src="mapping.js"></script>
-<p class="muted" style="margin-top:40px">AssisTV · <a href="${PROJECT_URL}" target="_blank" rel="noopener">GitHub</a> ·
-<a href="${SUPPORT_URL}" target="_blank" rel="noopener">☕ ${esc(tr('page.support'))}</a></p>
+<p class="muted" style="margin-top:40px">Ultimate IPTV · <a href="${PROJECT_URL}" target="_blank" rel="noopener">GitHub</a> ·
+based on <a href="${ORIGIN_URL}" target="_blank" rel="noopener">AssisTV</a> by indoor25 · GPL-3.0</p>
 </body></html>`;
 }
 

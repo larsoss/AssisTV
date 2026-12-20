@@ -1,19 +1,18 @@
-<p align="center"><img src="docs/logo/assistv-wordmark.png" width="420" alt="AssisTV"></p>
+<p align="center"><img src="docs/logo/ultimateiptv-wordmark.png" width="420" alt="Ultimate IPTV"></p>
 <p align="center">
-  <a href="https://github.com/indoor25/AssisTV/actions/workflows/checks.yml"><img src="https://github.com/indoor25/AssisTV/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
+  <a href="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml"><img src="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
-  <a href="https://ko-fi.com/indoor25"><img src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
-# AssisTV — IPTV player for Samsung TVs, controlled from Home Assistant
+# Ultimate IPTV — IPTV player for Samsung TVs, controlled from Home Assistant
 
 🇷🇺 **[Русская версия](README.md)** · all guides in English live in [docs/en/](docs/en/)
 
 A custom IPTV player for Samsung (Tizen) TVs and a Home Assistant add-on that goes with it.
 
-> **AssisTV is free and open-source software.** It contains and sells no channels, movies or
+> **Ultimate IPTV is free and open-source software.** It contains and sells no channels, movies or
 > subscriptions: you connect your own sources that you have the right to use. Websites selling
-> "AssisTV subscriptions" have nothing to do with this project.
+> "Ultimate IPTV subscriptions" have nothing to do with this project.
 
 ## What it looks like
 
@@ -96,7 +95,7 @@ All examples with explanations are in **[docs/en/usage.md](docs/en/usage.md)**.
 ```
  IPTV provider                  Home Assistant (Raspberry Pi or another computer)
  ─────────────                  ──────────────────────────────────────────────────
- M3U playlist  ────────►  ┌──  add-on "AssisTV"  ───────────┐
+ M3U playlist  ────────►  ┌──  add-on "Ultimate IPTV"  ───────────┐
  EPG guide     ────────►  │    prepares channels and guide  │
  movies        ────────►  │    knows every TV               │
                           │                                 │
@@ -134,13 +133,13 @@ Follow the steps in order; each one is a separate guide:
 
 The add-on repository is added to Home Assistant with one button:
 
-[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Findoor25%2FAssisTV)
+[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Flarsoss%2Fultimate-iptv)
 
 
 1. **[The add-on in Home Assistant](docs/en/install-ha-addons.md)** — Mosquitto, the Samsung TV integration,
-   the "AssisTV" add-on, your playlists and EPG.
+   the "Ultimate IPTV" add-on, your playlists and EPG.
 2. **[The app on the TV](docs/en/install-tv.md)** — an installer for Windows
-   ([download AssisTV-Installer.exe](https://github.com/indoor25/AssisTV/releases/latest/download/AssisTV-Installer.exe)):
+   ([download UltimateIPTV-Installer.exe](https://github.com/larsoss/ultimate-iptv/releases/latest/download/UltimateIPTV-Installer.exe)):
    you turn on Developer Mode on the TV, it does the rest. No Tizen Studio.
 3. **[The card on a Home Assistant dashboard](docs/en/ha-dashboards.md)** — control from a phone or computer.
 4. **[Voice and chat (Assist)](docs/en/assist.md)** — so that you can type or say "put BBC One on".
@@ -170,11 +169,11 @@ After that:
 | `docs/`, `docs/en/` | guides in Russian and in English |
 | `tools/` | building the TV package (`build-wgt.ps1`) and checks that need no TV: channel search, TV guide, movie sources, translations |
 
-## Support the project
+## Credits and licence
 
-AssisTV is free and will stay free. If it is useful to you, you can buy the author a coffee at
-**[ko-fi.com/indoor25](https://ko-fi.com/indoor25)** — the same QR code is on the TV: Settings → **About**.
-Bug reports and ideas in [Issues](https://github.com/indoor25/AssisTV/issues) help just as much.
+Ultimate IPTV is based on **[AssisTV](https://github.com/indoor25/AssisTV) by indoor25**, free software
+under the [GPL-3.0 licence](LICENSE). Ultimate IPTV is distributed under the same licence; its source code
+stays public. Bug reports and ideas go to [Issues](https://github.com/larsoss/ultimate-iptv/issues).
 
 ## Passwords and personal data
 

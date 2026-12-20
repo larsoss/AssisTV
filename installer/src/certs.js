@@ -110,7 +110,7 @@ class Certs {
             cert.serialNumber = forge.util.bytesToHex(forge.random.getBytesSync(8)).replace(/^[89a-f]/, '1');
             cert.validity.notBefore = new Date(Date.now() - 24 * 3600 * 1000);
             cert.validity.notAfter = new Date(Date.now() + 20 * 365 * 24 * 3600 * 1000);
-            cert.setSubject([{ name: 'commonName', value: 'AssisTV Installer' }]);
+            cert.setSubject([{ name: 'commonName', value: 'Ultimate IPTV Installer' }]);
             cert.setIssuer(ca.subject.attributes);
             cert.setExtensions([
                 { name: 'basicConstraints', cA: true },
@@ -195,7 +195,7 @@ class Certs {
             const keys = forge.pki.rsa.generateKeyPair(2048);
             const csr = forge.pki.createCertificationRequest();
             csr.publicKey = keys.publicKey;
-            csr.setSubject([{ name: 'commonName', value: 'AssisTV Installer' }]);
+            csr.setSubject([{ name: 'commonName', value: 'Ultimate IPTV Installer' }]);
             csr.sign(keys.privateKey, forge.md.sha512.create());
             const pem = await this._samsungPost('author', access, {}, forge.pki.certificationRequestToPem(csr));
             s.author = toP12(keys.privateKey, [pem, files.authorCa], s.password);

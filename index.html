@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <title>Ultimate IPTV</title>
     <link rel="stylesheet" href="css/style.css">
+    <!-- Ultimate IPTV-stijl (donker glas, oranje, Inter) — zelfde op elk platform -->
+    <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
     <!-- Video surface: AVPlay attaches to this object element -->
@@ -41,6 +43,8 @@
     <!-- Hoofdmenu: Live TV · Films · Series (js/main-menu-ui.js) -->
     <div id="main-menu" class="hidden"></div>
     <div id="vod-view" class="hidden"></div>
+    <!-- Navigatiebalk links: Films · Series · Live TV · Zoeken · Instellingen (js/nav-rail.js) -->
+    <div id="nav-rail" class="hidden"></div>
 
     <!-- Фильм/серия видеопортала: название, позиция и полоса (◄► перемотка, ▲ показать) -->
     <div id="vod-osd" class="hidden">
@@ -111,6 +115,7 @@
     <script src="js/pin-dialog-ui.js"></script>
     <script src="js/home-ui.js"></script>
     <script src="js/main-menu-ui.js"></script>
+    <script src="js/nav-rail.js"></script>
     <script src="js/exit-dialog-ui.js"></script>
     <script src="js/pairing-ui.js"></script>
     <script src="js/wizard-ui.js"></script>

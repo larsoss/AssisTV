@@ -1,0 +1,209 @@
+/*
+ * Ultimate IPTV-stijl — ligt over style.css heen en geeft elk scherm dezelfde look als het logo en het
+ * ontwerp: warm donker glas, oranje accent (#ff9a4d / #e8772e), lettertype Inter (meegeleverd, dus op
+ * LG, Samsung en in de browser precies hetzelfde). Kleuren en randen hier; maten en indeling staan
+ * grotendeels in style.css.
+ *
+ * Let op: html/body blijven doorzichtig — de video ligt ACHTER de pagina (zie bovenaan style.css).
+ * Geen :has(), geen gap op oude flex-plekken: webOS 6 = Chromium 79.
+ */
+
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(fonts/inter-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 800; src: url(fonts/inter-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Cyr'; font-weight: 400; src: url(fonts/inter-cyrillic-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Cyr'; font-weight: 600; src: url(fonts/inter-cyrillic-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Cyr'; font-weight: 700; src: url(fonts/inter-cyrillic-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Cyr'; font-weight: 800; src: url(fonts/inter-cyrillic-800-normal.woff2) format('woff2'); }
+
+html, body, input, button { font-family: 'Inter', 'Inter Cyr', sans-serif; }
+body { color: #f6f1ec; }
+
+/* ── gedeelde achtergrond van volle schermen: warm donker met oranje gloed rechtsboven ── */
+#vod-view, #home-view, #settings-view, #wizard-view, #pairing-view, #about-view, #phone-setup-view, #reviews-view {
+    background: radial-gradient(ellipse 1100px 700px at 85% 0%, rgba(255,154,77,0.30) 0%, rgba(194,65,12,0.10) 45%, rgba(0,0,0,0) 75%),
+        linear-gradient(180deg, #1f1a17 0%, #12100e 60%, #0b0908 100%);
+    color: #f6f1ec;
+}
+#settings-view { background-color: #12100e; }
+
+/* ── navigatiebalk links (js/nav-rail.js) ── */
+#nav-rail { position: absolute; top: 0; left: 0; width: 152px; height: 1080px; box-sizing: border-box; padding: 40px 0;
+    display: flex; flex-direction: column; align-items: center; z-index: 50;
+    background: rgba(10,8,7,0.55); border-right: 1px solid rgba(255,255,255,0.07); }
+.rail-logo { width: 72px; height: 72px; border-radius: 18px; margin-bottom: 36px; box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+.rail-spacer { flex: 1 1 auto; }
+.rail-item { width: 112px; height: 96px; margin-bottom: 12px; border-radius: 22px; box-sizing: border-box; border: 2px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; color: #b9aea4; font-size: 17px; font-weight: 600; text-align: center; }
+.rail-item svg { width: 36px; height: 36px; margin-bottom: 6px; }
+.rail-item span { max-width: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-item.active { color: #fff; background: linear-gradient(150deg, rgba(255,154,77,0.30), rgba(232,119,46,0.12)); border-color: rgba(255,178,122,0.55); }
+.rail-item.focused { color: #1a0f08; background: #ff9a4d; border-color: #ffc08f; box-shadow: 0 0 28px rgba(255,154,77,0.5); transform: scale(1.06); }
+/* focus op de balk: de focus op het scherm ernaast wordt rustig, zodat er één duidelijk ding gekozen is */
+body.rail-focus #vod-view .focused, body.rail-focus #home-view .focused { box-shadow: none !important; outline: none !important; opacity: 0.85; }
+body.rail-focus #vod-view .vod-tile.focused .vod-poster { border-color: rgba(255,255,255,0.25); }
+
+/* ── films en series ── */
+#vod-view { padding: 0 40px 0 200px; }
+body.rail-open #clock, body.vod-open #clock.left { right: 40px; left: auto; }
+.vod-header { height: 104px; padding-right: 180px; }
+.vod-header-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); font-size: 22px; font-weight: 600; padding: 12px 26px; }
+.vod-header-btn.active { background: rgba(255,154,77,0.22); border-color: rgba(255,178,122,0.5); }
+.vod-header-btn.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; outline: none; box-shadow: 0 0 24px rgba(255,154,77,0.45); }
+.vod-search-input { border: 2px solid #ff9a4d; background: rgba(0,0,0,0.45); border-radius: 26px; padding: 10px 20px; }
+.vod-recent-search { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+.vod-recent-search.focused { background: #ff9a4d; color: #1a0f08; outline: none; }
+.vod-title { font-size: 34px; font-weight: 800; }
+.vod-body { height: 976px; }
+.vod-message { color: #b9aea4; }
+
+/* uitgelicht bovenaan de hoofdpagina (VodUI.heroEl) */
+.vod-hero { position: relative; height: 330px; margin: 0 -40px 8px 0; padding-top: 10px; box-sizing: border-box; overflow: hidden; }
+.vod-hero-bg { position: absolute; top: -40px; right: 0; width: 1100px; height: 620px; object-fit: cover; opacity: 0.55;
+    -webkit-mask-image: radial-gradient(ellipse 62% 58% at 68% 42%, #000 20%, rgba(0,0,0,0) 78%); }
+.vod-hero-label, .vod-hero-title, .vod-hero-meta, .vod-hero-hint { position: relative; }
+.vod-hero-label { font-size: 20px; font-weight: 700; color: #ff9a4d; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1000px; }
+.vod-hero-title { margin-top: 12px; max-width: 1050px; font-size: 76px; font-weight: 800; line-height: 1.05; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vod-hero.empty .vod-hero-title { margin-top: 60px; }
+.vod-hero-meta { margin-top: 18px; display: flex; align-items: center; font-size: 23px; color: #d9cfc6; }
+.vod-hero-meta span { margin-right: 22px; }
+.vod-hero-meta span.q { padding: 3px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); color: #fff; font-weight: 700; }
+.vod-hero-hint { margin-top: 16px; font-size: 20px; color: #b9aea4; }
+
+.vod-row { height: 500px; }
+.vod-row.empty { height: 120px; }
+.vod-row.empty .vod-strip { height: 70px; }
+.vod-row-title { font-size: 30px; font-weight: 700; }
+.vod-strip { height: 450px; gap: 24px; }
+.vod-list-title { font-size: 32px; font-weight: 800; }
+.vod-grid { grid-template-columns: repeat(6, 220px); grid-auto-rows: 450px; height: 900px; }
+.vod-tile { flex: 0 0 220px; width: 220px; }
+.vod-poster { width: 220px; height: 330px; border: 0; border-radius: 18px; background: linear-gradient(160deg, #3a2a20, #15110f);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45); transition: transform 0.15s ease-out, box-shadow 0.15s ease-out; }
+.vod-tile.focused .vod-poster { transform: scale(1.05); box-shadow: 0 0 0 4px #ff9a4d, 0 0 40px rgba(255,154,77,0.45); }
+.vod-tile-title { margin-top: 14px; font-size: 22px; line-height: 28px; height: 56px; font-weight: 600; }
+.vod-tile.focused .vod-tile-title { color: #fff; }
+.vod-tile-meta { font-size: 18px; color: #b9aea4; opacity: 1; }
+.vod-badge { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-size: 16px; }
+.vod-progress { height: 7px; }
+.vod-progress div, .vod-episode-progress div, #vod-osd-fill, .player-bar-progress.timeline .player-bar-fill { background: #ff9a4d; }
+#vod-osd-thumb, .player-bar-thumb { background: #ff9a4d; }
+.vod-watched { background: #ff9a4d; color: #1a0f08; }
+.vod-all .vod-poster { background: linear-gradient(150deg, rgba(255,154,77,0.35), rgba(232,119,46,0.12)); border: 1px solid rgba(255,178,122,0.4); }
+.vod-all-text { font-size: 38px; }
+
+/* detailpagina (film en serie) */
+.vod-details { padding: 80px 90px 0 200px; background: #0f0c0b; overflow: hidden; }
+.vod-details-bg { position: absolute; top: 0; right: 0; width: 1300px; height: 1080px; object-fit: cover; opacity: 0.35;
+    -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 60%); }
+.vod-details-poster, .vod-details-info { position: relative; }
+.vod-details-poster { flex: 0 0 380px; height: 570px; border-radius: 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.55); }
+.vod-details-title { font-size: 64px; font-weight: 800; line-height: 1.05; }
+.vod-details-meta span { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.10); font-weight: 600; }
+.vod-details-meta .vod-rating { background: #d9a441; border-color: #d9a441; }
+.vod-details-meta .vod-rating-src { border: 0; }
+.vod-details-info > .vod-details-desc { color: #e2d9d0; opacity: 1; }
+.vod-details-info > .vod-details-desc.focused { border-left-color: #ff9a4d; }
+.vod-details-btn { border-radius: 32px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); font-weight: 600; padding: 16px 32px; }
+.vod-details-btn.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; box-shadow: 0 0 30px rgba(255,154,77,0.45); }
+.vod-episodes { gap: 16px; }
+.vod-episode { padding: 20px 12px; border-radius: 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); font-weight: 600; }
+.vod-episode.watched { opacity: 0.7; }
+.vod-episode.watched::before { content: '✓'; display: inline-block; width: 30px; height: 30px; line-height: 30px; margin-right: 10px; border-radius: 15px;
+    background: #ff9a4d; color: #1a0f08; font-size: 18px; font-weight: 800; }
+.vod-episode.focused { background: linear-gradient(150deg, rgba(255,154,77,0.35), rgba(232,119,46,0.15)); border-color: #ff9a4d; box-shadow: 0 0 0 2px #ff9a4d; opacity: 1; }
+.vod-details-hint { left: 200px; color: #b9aea4; }
+.vod-picker { left: 152px; background: rgba(18,15,13,0.98); border-right: 1px solid rgba(255,255,255,0.08); }
+.vod-picker-item.focused { background: #ff9a4d; color: #1a0f08; font-weight: 700; }
+
+/* ── zenderoverzicht (Live TV, js/home-ui.js) ── */
+#home-view { padding-left: 152px; box-sizing: border-box; }
+.home-settings { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 26px; }
+.home-settings.focused { background: #ff9a4d; color: #1a0f08; }
+.home-group-title { font-weight: 800; font-size: 34px; }
+.home-tile { border-radius: 22px; border: 1px solid rgba(255,255,255,0.10); color: #f6f1ec;
+    background: linear-gradient(160deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.03) 100%); }
+.home-tile.focused { border: 1px solid #ffc08f; background: linear-gradient(150deg, rgba(255,154,77,0.38), rgba(232,119,46,0.14));
+    box-shadow: 0 0 0 3px #ff9a4d, 0 0 40px rgba(255,154,77,0.4); }
+.home-tile-now { color: #d9cfc6; }
+.home-tile-progress { background: rgba(255,255,255,0.10); }
+.home-tile-progress div { background: #ff9a4d; }
+.home-groups-track { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 34px; }
+.home-groups-pill { background: rgba(255,154,77,0.25); border-radius: 26px; }
+.home-groups.focused .home-groups-pill { background: #ff9a4d; box-shadow: none; }
+.home-groups.focused .home-group.current { color: #1a0f08; font-weight: 600; }
+.archive-badge { background: #e8772e; }
+
+/* ── zenderlijst tijdens het kijken (◄ / OK) ── */
+#channel-list { width: 620px; background: linear-gradient(90deg, rgba(14,11,10,0.96) 0%, rgba(20,16,14,0.90) 100%); border-right: 1px solid rgba(255,255,255,0.08); }
+#channel-list .group-header { background: rgba(255,154,77,0.10); color: #ff9a4d; opacity: 1; font-weight: 700; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; }
+#channel-list .channel-item { margin: 0 10px; border-radius: 14px; font-size: 25px; font-weight: 600; border: 1px solid transparent; }
+#channel-list .channel-item img { width: 46px; height: 46px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+#channel-list .channel-item.focused { background: linear-gradient(90deg, rgba(255,154,77,0.42), rgba(232,119,46,0.14)); border-color: rgba(255,178,122,0.7); }
+#channel-list .channel-item.playing::before { color: #ff9a4d; }
+#channel-list .channel-item.focused .archive-badge { background: #fff; color: #c2571a; }
+#channel-list.inactive .channel-item.focused { background: rgba(255,154,77,0.16); border-color: rgba(255,178,122,0.3); }
+.channel-list-toolbar, .channel-epg-hint, .side-menu-hint { background: rgba(0,0,0,0.45); border-top: 1px solid rgba(255,255,255,0.08); color: #d9cfc6; }
+.channel-list-logo-input { border-color: #ff9a4d; }
+#channel-epg { left: 620px; background: rgba(16,13,11,0.95); border-left: 1px solid rgba(255,255,255,0.08); }
+.channel-epg-row { margin: 0 12px; border-radius: 14px; }
+.channel-epg-row.now .channel-epg-time { color: #ff9a4d; }
+.channel-epg-progress div { background: #ff9a4d; }
+.channel-epg-row.focused { background: linear-gradient(90deg, rgba(255,154,77,0.42), rgba(232,119,46,0.14)); }
+.channel-epg-row.focused .channel-epg-progress div { background: #fff; }
+.channel-epg-row.focused .channel-epg-mark { color: #c2571a; }
+#channel-epg.inactive .channel-epg-row.focused { background: rgba(255,154,77,0.16); }
+.channel-epg-mark { background: #e8772e; }
+#side-menu { background: rgba(18,15,13,0.98); }
+.side-menu-item.focused { background: #ff9a4d; color: #1a0f08; font-weight: 700; }
+#channel-osd, #number-osd, #play-state, #buffering, #epg-status, #key-hints { background: rgba(14,11,10,0.80); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; }
+#buffering-bar-fill { background: #ff9a4d; }
+#buffering .spinner { border-top-color: #ff9a4d; }
+
+/* ── spelerbalk en informatie ── */
+#player-bar { background: linear-gradient(to top, rgba(12,9,8,0.95), rgba(12,9,8,0.78) 70%, rgba(0,0,0,0)); }
+.player-bar-button { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.10); }
+.player-bar-button.focused, .player-bar-button.with-icon.main.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; box-shadow: 0 0 28px rgba(255,154,77,0.45); }
+.player-bar-button.focused .player-bar-icon { fill: #1a0f08; }
+.player-bar-progress .player-bar-fill, .info-progress div { background: #ff9a4d; }
+#vod-osd { background: rgba(14,11,10,0.82); border: 1px solid rgba(255,255,255,0.10); border-radius: 22px; }
+#info-panel { background: linear-gradient(to top, rgba(12,9,8,0.96), rgba(12,9,8,0.86) 65%, rgba(0,0,0,0)); }
+.info-logo { border-radius: 22px; }
+
+/* ── instellingen en dialogen ── */
+.settings-section { color: #ff9a4d; font-weight: 800; letter-spacing: 1px; }
+.settings-input, .settings-choice { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.10); border-radius: 14px; }
+.settings-input.focused, .settings-choice.focused { border-color: #ff9a4d; background: rgba(255,154,77,0.12); }
+.settings-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 28px; }
+.settings-btn.focused { background: #ff9a4d; color: #1a0f08; }
+.settings-note { background: rgba(255,154,77,0.14); border: 1px solid rgba(255,178,122,0.35); }
+.exit-dialog-box, .playlist-dialog-box, .pin-box { background: rgba(28,23,20,0.97); border: 1px solid rgba(255,255,255,0.10); border-radius: 26px; }
+.exit-dialog-button { background: rgba(255,255,255,0.08); border-radius: 30px; }
+.exit-dialog-button.focused, .playlist-dialog-item.focused { background: #ff9a4d; color: #1a0f08; }
+.playlist-dialog-item.focused .playlist-dialog-kind { color: #fff; }
+.playlist-dialog-kind { background: rgba(255,255,255,0.14); }
+.playlist-dialog-kind.vod { background: #c2571a; }
+.pin-cell { border-color: rgba(255,255,255,0.18); background: rgba(0,0,0,0.4); border-radius: 16px; }
+.pin-cell.focused { border-color: #ff9a4d; box-shadow: 0 0 0 3px rgba(255,154,77,0.35); }
+#toast { border-radius: 30px; }
+#notice { background: rgba(28,23,20,0.97); border-color: #ff9a4d; }
+.notice-option.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; }
+#sleep-countdown { border-color: #ff9a4d; background: rgba(14,11,10,0.9); }
+.suggest-tile.focused { border-color: #ff9a4d; background: rgba(255,154,77,0.18); }
+
+/* ── welkom (wizard), koppelen, over, telefoon ── */
+.wizard-step, .pairing-wizard-step, .about-version { color: #ff9a4d; font-weight: 700; }
+.wizard-title, .pairing-title { font-weight: 800; }
+.wizard-text, .pairing-step, .phone-setup-steps, .about-text { color: #d9cfc6; }
+.wizard-choice, .wizard-input, .wizard-button { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.12); border-radius: 32px; }
+.wizard-button { margin: 0 12px; font-weight: 600; }
+.wizard-button.primary { background: rgba(255,154,77,0.25); border-color: rgba(255,178,122,0.55); }
+.wizard-choice.focused, .wizard-input.focused { border-color: #ff9a4d; background: rgba(255,154,77,0.14); }
+.wizard-button.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; box-shadow: 0 0 30px rgba(255,154,77,0.45); }
+.wizard-keys, .about-keys, .pairing-keys, .phone-setup-keys { color: #9d9188; }
+.wizard-logo, .about-logo { box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.phone-setup-url { color: #ff9a4d; }
+.about-support { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); border-radius: 26px; }
+.rv-who span { background: rgba(255,255,255,0.10); }

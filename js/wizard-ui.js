@@ -66,13 +66,21 @@ const WizardUI = (() => {
         items.push({ el: choice, kind: 'choice' });
         renderChoice();
         const buttons = el('div', 'wizard-buttons', undefined, box);
-        button(buttons, I18n.t('wizard.next'), () => {
+        // eerst de taal toepassen (dat herlaadt de app), anders verder
+        const go = (then) => () => {
             const lang = langs[langIdx] ? langs[langIdx].value : opts.language;
             if (lang !== opts.language && opts.onLanguage) opts.onLanguage(lang);
-            else open('address');
-        }, true);
+            else then();
+        };
+        // zonder Home Assistant is de gewone weg: eigen afspeellijst (M3U/Xtream); HA is een extra
+        if (opts.onNoAddon) {
+            button(buttons, I18n.t('wizard.ownPlaylist'), go(() => opts.onNoAddon()), true);
+            button(buttons, I18n.t('wizard.withAddon'), go(() => open('address')));
+        } else {
+            button(buttons, I18n.t('wizard.next'), go(() => open('address')), true);
+        }
         el('div', 'wizard-keys', I18n.t('wizard.keysWelcome'), box);
-        setFocus(items.length - 1);
+        setFocus(items.findIndex(i => i.kind === 'button'));
     }
 
     function renderChoice() {

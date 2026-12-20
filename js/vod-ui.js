@@ -609,10 +609,15 @@ const VodUI = (() => {
         else if (rowIdx >= firstRow + MAIN_ROWS) firstRow = rowIdx - MAIN_ROWS + 1;
 
         const frag = document.createDocumentFragment();
-        for (let r = firstRow; r < Math.min(rows.length, firstRow + MAIN_ROWS + 1); r++) {
+        frag.appendChild(heroEl());
+        // lege rijen (favorieten, later kijken) zijn laag — dan past er een rij extra op het scherm
+        let shown = 0;
+        for (let r = firstRow; r < rows.length && shown < MAIN_ROWS + 1; r++) {
             const row = rows[r];
             const rowEl = document.createElement('div');
-            rowEl.className = 'vod-row';
+            const isEmpty = !row.loading && !row.error && !row.items.length;
+            rowEl.className = 'vod-row' + (isEmpty ? ' empty' : '');
+            if (!isEmpty) shown++;
 
             const title = document.createElement('div');
             title.className = 'vod-row-title';
@@ -644,6 +649,63 @@ const VodUI = (() => {
             frag.appendChild(rowEl);
         }
         bodyEl.appendChild(frag);
+    }
+
+    /**
+     * Uitgelicht bovenaan de hoofdpagina: de film/serie waar de focus op staat — groot, met poster als
+     * achtergrond. Zo zie je met één blik wat je kiest, ook als de titel op de tegel is afgekapt.
+     */
+    function heroEl() {
+        const hero = document.createElement('div');
+        hero.className = 'vod-hero';
+        let row = rows[rowIdx];
+        let items = row && !row.loading && !row.error ? rowItems(row) : [];
+        let item = items[row ? row.focusCol : 0];
+        // focus op een lege rij of op «Alles»: de eerste titel die er is uitlichten
+        if (!item) {
+            row = rows.find(r => !r.loading && !r.error && rowItems(r).length);
+            item = row ? rowItems(row)[0] : null;
+        }
+        if (!item) {
+            hero.classList.add('empty');
+            const t = document.createElement('div');
+            t.className = 'vod-hero-title';
+            t.textContent = titleEl.textContent;
+            hero.appendChild(t);
+            return hero;
+        }
+        if (item.poster) {
+            const img = document.createElement('img');
+            img.className = 'vod-hero-bg';
+            img.src = item.posterHi || item.poster;
+            img.alt = '';
+            img.onerror = () => { img.style.visibility = 'hidden'; };
+            hero.appendChild(img);
+        }
+        const label = document.createElement('div');
+        label.className = 'vod-hero-label';
+        label.textContent = row.title;
+        hero.appendChild(label);
+        const t = document.createElement('div');
+        t.className = 'vod-hero-title';
+        t.textContent = item.title;
+        hero.appendChild(t);
+        const meta = document.createElement('div');
+        meta.className = 'vod-hero-meta';
+        const mark = watchedMark(item);
+        [badgeText(item), item.year, item.type === 'multistream' ? I18n.t('vod.seriesLower') : '',
+            mark ? mark + ' ' + I18n.t('vod.watchedShort') : ''].filter(Boolean).forEach((p, i) => {
+            const s = document.createElement('span');
+            if (i === 0 && badgeText(item)) s.className = 'q';
+            s.textContent = p;
+            meta.appendChild(s);
+        });
+        hero.appendChild(meta);
+        const hint = document.createElement('div');
+        hint.className = 'vod-hero-hint';
+        hint.textContent = I18n.t('vod.heroHint');
+        hero.appendChild(hint);
+        return hero;
     }
 
     function renderList() {
@@ -1087,6 +1149,15 @@ const VodUI = (() => {
         if (!d) return;
         detailsEl.innerHTML = '';
         const item = d.full;
+        // achtergrond: dezelfde poster groot en vervaagd naar links, zoals in het ontwerp
+        if (item.posterHi || item.poster) {
+            const bg = document.createElement('img');
+            bg.className = 'vod-details-bg';
+            bg.src = item.posterHi || item.poster;
+            bg.alt = '';
+            bg.onerror = () => { bg.style.visibility = 'hidden'; };
+            detailsEl.appendChild(bg);
+        }
 
         const poster = document.createElement('div');
         poster.className = 'vod-details-poster';
@@ -1412,6 +1483,16 @@ const VodUI = (() => {
         render();
     }
 
+    /** Zoeken openen (Zoeken in de navigatiebalk). */
+    function search(tries = 0) {
+        // net geopend: wachten tot de bron er is (max. ~10 s)
+        if (!root) { if (tries < 40 && isOpen()) setTimeout(() => search(tries + 1), 250); return; }
+        if (details) closeDetails();
+        zone = 'header'; headerIdx = 0;
+        render();
+        startSearch();
+    }
+
     function startSearch() {
         searchInput.classList.remove('hidden');
         searchInput.focus();
@@ -1475,6 +1556,7 @@ const VodUI = (() => {
 
     function headerKey(key) {
         const count = headerButtons().length;
+        if (key === 'left' && headerIdx === 0 && opts.onLeftEdge) return opts.onLeftEdge();
         if (key === 'left') headerIdx = Math.max(0, headerIdx - 1);
         else if (key === 'right') headerIdx = Math.min(count - 1, headerIdx + 1);
         else if (key === 'down') zone = recentSearches.length ? 'recent' : 'body';
@@ -1483,6 +1565,7 @@ const VodUI = (() => {
     }
 
     function recentKey(key) {
+        if (key === 'left' && recentIdx === 0 && opts.onLeftEdge) return opts.onLeftEdge();
         if (key === 'left') recentIdx = Math.max(0, recentIdx - 1);
         else if (key === 'right') recentIdx = Math.min(recentSearches.length - 1, recentIdx + 1);
         else if (key === 'up') zone = 'header';
@@ -1494,7 +1577,12 @@ const VodUI = (() => {
 
     function mainKey(key) {
         const row = rows[rowIdx];
-        if (!row) { if (key === 'up') { zone = 'header'; render(); } return; }
+        if (!row) {
+            if (key === 'up') { zone = 'header'; render(); }
+            else if (key === 'left' && opts.onLeftEdge) opts.onLeftEdge();
+            return;
+        }
+        if (key === 'left' && row.focusCol === 0 && opts.onLeftEdge) return opts.onLeftEdge();
         if (key === 'up') {
             if (rowIdx === 0) zone = recentSearches.length ? 'recent' : 'header';
             else rowIdx--;
@@ -1525,6 +1613,7 @@ const VodUI = (() => {
                 l.focusIdx = Math.min(n - 1, l.focusIdx + ROW_TILES);
             }
         } else if (key === 'left') {
+            if (l.focusIdx % ROW_TILES === 0 && opts.onLeftEdge) return opts.onLeftEdge();
             l.focusIdx = Math.max(0, l.focusIdx - 1);
         } else if (key === 'right') {
             l.focusIdx = Math.min(Math.max(0, n - 1), l.focusIdx + 1);
@@ -1619,7 +1708,7 @@ const VodUI = (() => {
 
     return {
         init, open, show, hide, isOpen, getPortalUrl, getKind, handleKey, isEditing, stopEditing,
-        prepareEpisode, playId, openItem, qualitiesOf, qualityLabel, formatTime, setAddonUrl, refreshMarks
+        prepareEpisode, playId, openItem, qualitiesOf, qualityLabel, formatTime, setAddonUrl, refreshMarks, search
     };
 })();
 

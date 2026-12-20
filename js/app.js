@@ -1833,6 +1833,31 @@ function pickFromMainMenu(id) {
     setViewPlaylist(playlist.name);
 }
 
+/** Onderdeel in de navigatiebalk links gekozen (js/nav-rail.js): Films · Series · Live TV · Zoeken · Instellingen. */
+function pickFromRail(id) {
+    if (id === 'settings') { openSettings(); return; }
+    const kind = VodUI.isOpen() ? VodUI.getKind() : null;
+    if (id === 'live') {
+        if (HomeUI.isOpen()) return;
+        if (!channels.length) { openPlaylistChooser(); return; }
+        VodUI.hide();
+        pickFromMainMenu('live');
+        return;
+    }
+    if (!vodPlaylist()) { showToast(I18n.t('menu.vodNone'), 'error', 4000); return; }
+    const want = id === 'series' ? 'series' : 'movie';
+    if (id === 'search') {
+        // zoeken in wat er open is (films of series), anders in films
+        if (!VodUI.isOpen()) { HomeUI.close(); pickFromMainMenu('movies'); }
+        VodUI.search();
+        return;
+    }
+    if (VodUI.isOpen() && kind === want) return;
+    HomeUI.close();
+    pickFromMainMenu(id === 'series' ? 'series' : 'movies');
+    NavRail.refresh();
+}
+
 /** RETURN op de hoofdpagina van films/series — terug naar het hoofdmenu, op de tegel waar je vandaan kwam. */
 function leaveVodToMenu() {
     VodUI.hide();
@@ -1950,7 +1975,12 @@ async function main() {
     HomeUI.init(document.getElementById('home-view'), {
         onSelect: playFromOverlay,
         onSettings: () => openSettings(),
-        onLockedGroup: () => askPin(() => HomeUI.setZone('grid'))
+        onLockedGroup: () => askPin(() => HomeUI.setZone('grid')),
+        onLeftEdge: () => NavRail.focus()
+    });
+    NavRail.init(document.getElementById('nav-rail'), {
+        onPick: pickFromRail,
+        getActive: () => (HomeUI.isOpen() ? 'live' : VodUI.getKind() === 'series' ? 'series' : 'movies')
     });
     MainMenuUI.init(document.getElementById('main-menu'), { onPick: pickFromMainMenu });
     ExitDialogUI.init(document.getElementById('exit-dialog'));
@@ -1977,7 +2007,8 @@ async function main() {
     VodUI.init(document.getElementById('vod-view'), {
         onPlay: startVod,
         onExit: leaveVodToMenu,
-        onOtherSource: openFavoriteFromOtherSource
+        onOtherSource: openFavoriteFromOtherSource,
+        onLeftEdge: () => NavRail.focus()
     });
     // Фильм кончился: следующая серия, если есть, иначе — обратно к описанию (как просмотренный).
     Player.onCompleted((media) => {
@@ -2178,6 +2209,7 @@ async function main() {
             // выбор плейлиста: geopend vanuit het hoofdmenu — terug naar het menu, anders диалог выхода
             else if (PlaylistDialogUI.isOpen()) { if (MainMenuUI.isOpen()) PlaylistDialogUI.close(); else ExitDialogUI.open(); }
             else if (MainMenuUI.isOpen()) ExitDialogUI.open();
+            else if (NavRail.isFocused()) NavRail.handleKey('back');
             else if (VodUI.isOpen()) VodUI.handleKey('back');
             // главный экран: из плиток/настроек — на ленту групп, с ленты групп — hoofdmenu
             else if (HomeUI.isOpen()) { if (HomeUI.getZone() === 'groups') openMainMenu('live'); else HomeUI.setZone('groups'); }
@@ -2198,6 +2230,7 @@ async function main() {
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(-1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(-1);
             else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(-1);
+            else if (NavRail.isFocused()) NavRail.handleKey('up');
             else if (VodUI.isOpen()) VodUI.handleKey('up');
             else if (HomeUI.isOpen()) HomeUI.moveVertical(-1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveVertical(-1);
@@ -2213,6 +2246,7 @@ async function main() {
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(1);
             else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(1);
+            else if (NavRail.isFocused()) NavRail.handleKey('down');
             else if (VodUI.isOpen()) VodUI.handleKey('down');
             else if (HomeUI.isOpen()) HomeUI.moveVertical(1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveVertical(1);
@@ -2231,6 +2265,7 @@ async function main() {
             else if (SettingsUI.isOpen()) SettingsUI.changeValue(-1);
             else if (PlaylistDialogUI.isOpen()) return;
             else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(-1);
+            else if (NavRail.isFocused()) return;
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('left'); }
             else if (HomeUI.isOpen()) HomeUI.moveHorizontal(-1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveFocus(-1);
@@ -2249,6 +2284,7 @@ async function main() {
             // окно плейлистов — общее для ТВ и фильмов (и единственное, когда аддона нет): ► — настройки
             else if (PlaylistDialogUI.isOpen()) openSettings();
             else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(1);
+            else if (NavRail.isFocused()) NavRail.handleKey('right');
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('right'); }
             else if (HomeUI.isOpen()) HomeUI.moveHorizontal(1);
             else if (PlayerBarUI.isOpen()) PlayerBarUI.moveFocus(1);
@@ -2264,6 +2300,7 @@ async function main() {
             else if (SettingsUI.isOpen()) { if (SettingsUI.isEditing()) SettingsUI.stopEditing(); else SettingsUI.activateFocused(); }
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.activateFocused();
             else if (MainMenuUI.isOpen()) MainMenuUI.activate();
+            else if (NavRail.isFocused()) NavRail.handleKey('enter');
             else if (VodUI.isOpen()) VodUI.handleKey('enter');
             else if (HomeUI.isOpen()) HomeUI.activate();
             else if (PlayerBarUI.isOpen()) PlayerBarUI.activate();

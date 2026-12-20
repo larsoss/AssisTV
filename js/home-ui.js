@@ -27,7 +27,8 @@ const HomeUI = (() => {
     const MAX_COLS = 6;
     const MIN_COLS = 4;
     const GAP = 12;
-    const MAX_WIDTH = 1872;          // почти весь экран: по 24 px с боков (приложение 1920 px)
+    const RAIL = 152;                // navigatiebalk links (js/nav-rail.js)
+    const MAX_WIDTH = 1920 - RAIL - 72;   // rest van het scherm, 36 px marge aan beide kanten
     const MIN_TILE_CM = 16;          // на 55" плитка 285 px ≈ 18 см — «чуть меньше, чем сейчас»
     const BASE_TILE = 285;           // размер плитки, под который подобраны шрифты и логотип (--tile-scale 1)
     const DEFAULT_DIAGONAL = 55;     // модель не узнали — как у TV разработки
@@ -47,6 +48,7 @@ const HomeUI = (() => {
     let onSelect = () => {};
     let onSettings = () => {};
     let onLockedGroup = () => {};
+    let onLeftEdge = null;
 
     let allChannels = [];
     let numberByKey = {};
@@ -62,7 +64,8 @@ const HomeUI = (() => {
         container = el;
         onSelect = opts.onSelect || onSelect;
         onSettings = opts.onSettings || onSettings;
-        onLockedGroup = opts.onLockedGroup || onLockedGroup;   // OK на группе под PIN (родительский контроль)
+        onLockedGroup = opts.onLockedGroup || onLockedGroup;
+        onLeftEdge = opts.onLeftEdge || null;   // ◄ aan de linkerrand — naar de navigatiebalk   // OK на группе под PIN (родительский контроль)
         container.innerHTML = '';
 
         const header = document.createElement('div');
@@ -281,7 +284,7 @@ const HomeUI = (() => {
         const width = l.cols * l.tile + (l.cols - 1) * GAP;
         innerEl.style.width = width + 'px';
         // часы на главном экране — справа, вровень с краем плиток (style.css body.home-open #clock)
-        document.body.style.setProperty('--home-side', Math.round((1920 - width) / 2) + 'px');
+        document.body.style.setProperty('--home-side', Math.round((1920 - RAIL - width) / 2) + 'px');
     }
 
     function open(currentChannel) {
@@ -315,6 +318,8 @@ const HomeUI = (() => {
     function getZone() { return zone; }
 
     function moveHorizontal(delta) {
+        const atEdge = zone === 'header' || (zone === 'grid' && focusIdx % cols === 0) || (zone === 'groups' && groupIdx === 0);
+        if (delta < 0 && atEdge && onLeftEdge) { onLeftEdge(); return; }
         if (zone === 'grid') {
             focusIdx = Math.max(0, Math.min(focusIdx + delta, groupChannels.length - 1));
             renderGrid();

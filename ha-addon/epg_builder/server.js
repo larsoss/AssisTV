@@ -50,6 +50,7 @@ const { createPlugins } = require('./plugins');
 const { createSandbox } = require('./sandbox');
 const { createGuide } = require('./guide');
 const { createHistory } = require('./history');
+const { createTrakt } = require('./trakt');
 const { createPairing, makeToken, hashToken } = require('./pairing');
 const { attachMqttProxy } = require('./mqtt-proxy');
 const phoneLink = require('./phone-link');
@@ -219,6 +220,8 @@ function readOptions() {
         language: o.language || 'auto',
         tmdbKey: (o.tmdb_key || '').trim(),
         kinopoiskKey: (o.kinopoisk_key || '').trim(),
+        traktClientId: (o.trakt_client_id || '').trim(),
+        traktClientSecret: (o.trakt_client_secret || '').trim(),
         manualMap
     };
 }
@@ -722,7 +725,7 @@ function fromHassio(req) {
 function routeAccess(url) {
     if (url === '/' || url === '/tvs/register' || url === '/status' || /^\/posters\//.test(url)) return 'public';
     if (url === '/tvs.json' || /^\/tvs\//.test(url) || /^\/mapping/.test(url) || url === '/rebuild' ||
-        /^\/parental\/(pin|off|groups)$/.test(url) || /^\/pairing\//.test(url) || /^\/plugins\//.test(url) || url === '/phone-qr.js') return 'admin';
+        /^\/parental\/(pin|off|groups)$/.test(url) || /^\/trakt(\/|$)/.test(url) || /^\/pairing\//.test(url) || /^\/plugins\//.test(url) || url === '/phone-qr.js') return 'admin';
     return 'tv';
 }
 
@@ -1196,11 +1199,13 @@ async function startMqtt() {
         }
         if (sub === 'availability') {
             tvOnline[id] = text.trim() === 'online';
+            if (!tvOnline[id]) trakt.onState(id, null);
             return;
         }
         if (sub === 'state') {
             try { tvState[id] = text ? JSON.parse(text) : null; } catch (e) { /* не JSON — пропускаем */ }
             trackWatched(id);
+            trakt.onState(id, tvState[id]);
             return;
         }
         if (sub === 'channels') {
@@ -1230,6 +1235,55 @@ function handleTvAction(id, action, text, resultTopic) {
 }
 
 // ───────────────────────── Фильмы и запросы «на каком телевизоре» ─────────────────────────
+
+// Trakt.tv: what is watched on the TVs goes to the user's Trakt history (trakt.js). Options trakt_client_id and
+// trakt_client_secret empty — off. Login with a code on trakt.tv/activate, shown as a notification in HA.
+const trakt = createTrakt({
+    getCreds: () => { try { const o = readOptions(); return { id: o.traktClientId, secret: o.traktClientSecret }; } catch (e) { return {}; } },
+    file: path.join(DATA_DIR, 'trakt.json'),
+    log,
+    notify: n => {
+        const nl = I18n.language() === 'nl';
+        const message = n.linked
+            ? (nl ? `AssisTV is gekoppeld aan Trakt${n.user ? ' (' + n.user + ')' : ''}. Wat je op de tv kijkt, komt nu in je Trakt-geschiedenis.`
+                : `AssisTV is linked to Trakt${n.user ? ' (' + n.user + ')' : ''}. What you watch on the TV now goes to your Trakt history.`)
+            : (nl ? `Ga naar ${n.url} en vul deze code in: **${n.code}** (geldig ${n.minutes} minuten).`
+                : `Go to ${n.url} and enter this code: **${n.code}** (valid for ${n.minutes} minutes).`);
+        haService('persistent_notification', 'create', { notification_id: 'assistv_trakt', title: 'AssisTV · Trakt', message })
+            .catch(e => log('Trakt: notification: ' + e.message));
+    },
+    lookup: traktLookup
+});
+
+/** iptv/<tv>/state → Trakt body: {movie: {title, year, ids}} or {show: {title, year, ids}, episode: {season, number}}. */
+async function traktLookup(st) {
+    const ids = x => {
+        const o = {};
+        if (x.tmdb) o.tmdb = Number(x.tmdb);
+        if (x.imdb) o.imdb = String(x.imdb);
+        return o;
+    };
+    const detailsOf = async id => {
+        const { type, localId } = VodSources.splitId(id);
+        const c = await vod.source(type);
+        return c.client.details(await c.client.itemById(localId));
+    };
+    if (st.vod_is_series && st.vod_fav && st.vod_fav.id) {
+        const d = await detailsOf(st.vod_fav.id);
+        const eps = d.episodes || [];
+        const fid = String(st.vod_fid || '');
+        let e = eps.find(x => String(x.fid) === fid || fid.endsWith(':' + x.fid));
+        if (!e && st.vod_episode_index != null) e = eps[st.vod_episode_index];
+        if (!e || !e.season) return null;
+        const show = { title: cleanTitle(d.item.title || st.vod_fav.title), ids: ids(d.item) };
+        if (d.item.year || st.vod_fav.year) show.year = Number(d.item.year || st.vod_fav.year);
+        return { show, episode: { season: e.season, number: e.episode } };
+    }
+    const d = await detailsOf(st.vod_id);
+    const movie = { title: cleanTitle(d.item.origTitle || d.item.title || st.vod_title), ids: ids(d.item) };
+    if (d.item.year) movie.year = Number(d.item.year);
+    return { movie };
+}
 
 // рейтинги и жанры фильмов: опция tmdb_key пустая — модуль выключен, карточки как раньше
 const tmdb = createTmdb({
@@ -2221,6 +2275,10 @@ async function handleRequest(msg, resultTopic = 'iptv/request/result') {
         if (action === 'archive') return reply(await requestArchive(msg));
         if (action === 'tonight') return reply(requestTonight(msg));
         if (action === 'vod_new') return reply(await requestVodNew(msg));
+        // Trakt: status, a new login code (shown as an HA notification), unlink
+        if (action === 'trakt_status') return reply(Object.assign({ ok: true }, trakt.status()));
+        if (action === 'trakt_login') return reply(Object.assign({ ok: true }, await trakt.startLogin()));
+        if (action === 'trakt_unlink') { trakt.unlink(); return reply(Object.assign({ ok: true }, trakt.status())); }
         if (action === 'vod_categories') return reply(await requestVodCategories(msg));
         if (action === 'move') return reply(await requestMove(msg));
         if (action !== 'vod_play' && action !== 'channel') return reply({ ok: false, error: 'unknown_action', message: tr('assist.unknownAction') });
@@ -3295,6 +3353,9 @@ const server = http.createServer(async (req, res) => {
             saveTvs();
             return send(res, 303, '', { Location: '../../' });
         }
+        if (url === '/trakt') return sendJson(res, 200, trakt.status());
+        if (url === '/trakt/login' && req.method === 'POST') return sendJson(res, 200, await trakt.startLogin());
+        if (url === '/trakt/unlink' && req.method === 'POST') { trakt.unlink(); return sendJson(res, 200, trakt.status()); }
         if (url === '/tvs.json') {
             return sendJson(res, 200, Object.values(tvs).map(tvPublic));
         }
@@ -3560,3 +3621,6 @@ setInterval(warmVod, 3 * 3600 * 1000);
 const recheckWatchlist = () => pluginsReady.then(() => watchlist.recheckDue()).then(syncFavoritePosterPins).catch(e => log('watch later: ' + e.message));
 setTimeout(recheckWatchlist, 10 * 60 * 1000);
 setInterval(recheckWatchlist, 3600 * 1000);
+// Trakt: ask for a login code when client id/secret are set but nothing is linked yet; keep the token fresh
+setTimeout(() => trakt.startLogin().catch(e => log('Trakt: ' + e.message)), 20000);
+setInterval(() => trakt.refreshIfNeeded().catch(() => {}), 6 * 3600 * 1000);

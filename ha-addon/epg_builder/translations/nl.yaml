@@ -29,3 +29,9 @@ configuration:
   kinopoisk_key:
     name: Kinopoisk API-sleutel
     description: "Kinopoisk-score en Russischtalige recensies. Gratis sleutel via kinopoiskapiunofficial.tech. Leeg — geen recensies, beoordelingen alleen via TMDB."
+  trakt_client_id:
+    name: Trakt Client ID
+    description: "Gekeken films en afleveringen bijhouden in je Trakt-geschiedenis. Maak een app op trakt.tv/oauth/applications (Redirect uri: urn:ietf:wg:oauth:2.0:oob) en plak hier de Client ID. Leeg laten om uit te zetten."
+  trakt_client_secret:
+    name: Trakt Client Secret
+    description: "Het Client Secret van dezelfde Trakt-app. Na opslaan en herstarten verschijnt in Home Assistant een melding met de code voor trakt.tv/activate."

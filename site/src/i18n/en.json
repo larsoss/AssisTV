@@ -138,5 +138,10 @@
   "dl.lg.text": "Search for \"Ultimate IPTV\" in the LG Content Store on your TV.",
   "dl.samsung.title": "Samsung TV (Tizen)",
   "dl.samsung.text": "The Samsung version is on its way to the Samsung app store.",
-  "dl.trial": "Every device gets 7 days free. One licence is valid for one device."
+  "dl.trial": "Every device gets 7 days free. One licence is valid for one device.",
+  "src.title": "Source code",
+  "src.text": "The Ultimate IPTV app is free software under the GPL-3.0 licence. It is based on AssisTV by indoor25. You may download, study and change the source code of the app here.",
+  "src.btn": "Download the source code (zip)",
+  "src.note": "The licence (GPL-3.0) and the notices of the libraries used are included in the download.",
+  "footer.source": "Source code"
 }

@@ -3,8 +3,13 @@
  * webOS service (tools/webos/service). The phone fills in the own playlist; the TV saves it and reloads.
  * The page lives only while this screen is open. OK or RETURN closes it.
  *
- * open(prefill, onConfig): prefill {type, name, url, user, epg, hasPass} — the current own playlist
- * (the password itself is never sent to the phone); onConfig(config) for every form the phone sends.
+ * open(prefill, onConfig, settings): prefill {type, name, url, user, epg, hasPass} — the current own playlist
+ * (the password itself is never sent to the phone); onConfig(config) for every form the phone sends;
+ * settings — SettingsUI.phoneFields() for the phone's «All settings» page.
+ *
+ * After the playlist arrives the QR screen goes away (hide()), but the page stays reachable: the phone
+ * continues to «All settings». The page ends with its time limit (10 min after the last use), when the
+ * QR screen is opened again, or with close().
  */
 const PhoneSetupUI = (() => {
     const SERVICE = 'luna://io.github.larsoss.ultimateiptv.service/';
@@ -28,7 +33,8 @@ const PhoneSetupUI = (() => {
 
     function labels() {
         const keys = ['title', 'intro', 'type', 'm3u', 'xtream', 'name', 'url', 'server', 'user', 'pass',
-            'passKeep', 'epg', 'groups', 'save', 'saved', 'missing', 'subs', 'subLang', 'osKey', 'osUser', 'osPass', 'osHelp'];
+            'passKeep', 'epg', 'groups', 'save', 'saved', 'missing', 'subs', 'subLang', 'osKey', 'osUser', 'osPass', 'osHelp',
+            'saved2', 'moreLink', 'backLink', 'more', 'moreIntro', 'moreSave', 'moreSaved', 'langRestart'];
         const out = {};
         keys.forEach(k => { out[k] = I18n.t('phone.page.' + k); });
         return out;
@@ -66,21 +72,36 @@ const PhoneSetupUI = (() => {
         statusEl.className = 'phone-setup-status' + (error ? ' error' : ' ok');
     }
 
-    function open(prefill, cb) {
+    function open(prefill, cb, settings) {
         if (!container || !available()) return false;
         onConfig = cb || onConfig;
         render();
         container.classList.remove('hidden');
         if (sub) sub.cancel();
-        sub = window.UltimateIptvWebOS.call(SERVICE + 'start', { subscribe: true, labels: labels(), prefill: prefill || {} }, r => {
+        const mine = window.UltimateIptvWebOS.call(SERVICE + 'start', { subscribe: true, labels: labels(), prefill: prefill || {},
+            settings: settings || [] }, r => {
+            if (sub !== mine) return;
+            if (r.stopped) { sub = null; status(I18n.t('phone.expired'), true); return; }
+            if (r.config) {
+                if (isOpen() && !r.config.settings) status(I18n.t('phone.received'), false);
+                onConfig(r.config);
+                return;
+            }
             if (!isOpen()) return;
             if (r.returnValue === false) { status(I18n.t('phone.failed', { error: r.errorText || '?' }), true); return; }
             if (r.url) showUrl(r.url);
-            if (r.config) { status(I18n.t('phone.received'), false); onConfig(r.config); }
-            if (r.stopped) status(I18n.t('phone.expired'), true);
         }, true);
+        sub = mine;
         return true;
     }
+
+    /** QR-scherm weg, de pagina op de telefoon blijft werken (verder naar «Alle instellingen»). */
+    function hide() {
+        if (container) container.classList.add('hidden');
+    }
+
+    /** Pagina op de telefoon nog actief? */
+    function active() { return !!sub; }
 
     function close() {
         if (sub) { sub.cancel(); sub = null; }
@@ -90,7 +111,7 @@ const PhoneSetupUI = (() => {
 
     function isOpen() { return !!container && !container.classList.contains('hidden'); }
 
-    return { init, open, close, isOpen, available };
+    return { init, open, close, hide, isOpen, active, available };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PhoneSetupUI };

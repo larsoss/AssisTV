@@ -58,6 +58,46 @@ const form = o => Object.keys(o).map(k => encodeURIComponent(k) + '=' + encodeUR
     r = await req(page.url, 'POST', form({ type: 'xtream', name: 'Prov', url: 'http://srv:8080', user: 'lars', pass: '' }));
     check(got.length === 3 && got[2].keepPass === true && got[2].pass === '', 'empty password keeps the stored one');
 
+    // «Alle instellingen»: link na opslaan, tweede pagina, patch alleen met bekende sleutels en geldige keuzes
+    const SETTINGS = [
+        { key: 'language', label: 'Taal', section: 'Taal', type: 'choice', options: [{ value: 'auto', label: 'Als tv' }, { value: 'nl', label: 'Nederlands' }], value: 'auto' },
+        { key: 'clockPosition', label: 'Klok', section: 'Klok', type: 'choice', options: [{ value: 'right', label: 'Rechts' }, { value: 'off', label: 'Uit' }], value: 'right' },
+        { key: 'addonUrl', label: 'Add-on', section: 'HA', type: 'text', value: '' },
+        { key: 'mqttPassword', label: 'MQTT wachtwoord', type: 'password', hasValue: true }
+    ];
+    const got2 = [];
+    const p2 = await PhoneSetup.start({ ip: '127.0.0.1', host: '127.0.0.1', ports: [18826], settings: SETTINGS,
+        labels: { moreLink: 'Verder naar alle instellingen →', more: 'Alle instellingen', moreSaved: 'Opgeslagen op de tv.', langRestart: 'TAAL' },
+        onConfig: c => got2.push(c) });
+    r = await req(p2.url, 'POST', form({ type: 'm3u', name: 'L', url: 'http://p/x.m3u' }));
+    check(r.body.indexOf('href="/s/' + p2.token + '/more"') >= 0 && r.body.indexOf('Verder naar alle instellingen') >= 0 && r.body.indexOf('You can close this page') < 0,
+        'after saving: link to all settings instead of "close this page"');
+    r = await req(p2.url + '/more');
+    check(r.status === 200 && r.body.indexOf('Alle instellingen') >= 0 && /<select name="clockPosition">/.test(r.body) && r.body.indexOf('<h2>HA</h2>') >= 0, 'all-settings page with choices and sections');
+    check(!/name="mqttPassword"[^>]*value=/.test(r.body), 'secret not sent to the phone');
+    r = await req(p2.url.replace(/\/s\/.*/, '/s/wrong/more'));
+    check(r.status === 404, 'all-settings page needs the token');
+    r = await req(p2.url + '/more', 'POST', form({ clockPosition: 'off', addonUrl: ' http://ha:8124 ', mqttPassword: '', language: 'auto', evil: 'x' }));
+    const last = got2[got2.length - 1];
+    check(last.settings && last.settings.clockPosition === 'off' && last.settings.addonUrl === 'http://ha:8124' && !('mqttPassword' in last.settings) && !('evil' in last.settings),
+        'settings patch: known keys, empty password unchanged ' + JSON.stringify(last));
+    check(/Opgeslagen op de tv\./.test(r.body) && /<option value="off" selected>/.test(r.body), 'confirmation and new value shown');
+    r = await req(p2.url + '/more', 'POST', form({ clockPosition: 'sideways' }));
+    check(!('clockPosition' in got2[got2.length - 1].settings), 'unknown choice ignored');
+    r = await req(p2.url + '/more', 'POST', form({ language: 'nl' }));
+    check(got2[got2.length - 1].settings.language === 'nl' && r.body.indexOf('TAAL') >= 0, 'language change: restart message');
+    p2.stop();
+
+    // tijdslimiet loopt opnieuw bij gebruik
+    let st3 = 0;
+    const p3 = await PhoneSetup.start({ ip: '127.0.0.1', host: '127.0.0.1', ports: [18827], ttlMs: 300, onStop: () => st3++ });
+    await new Promise(r2 => setTimeout(r2, 200));
+    await req(p3.url);
+    await new Promise(r2 => setTimeout(r2, 200));
+    check(st3 === 0, 'using the page extends the time limit');
+    await new Promise(r2 => setTimeout(r2, 250));
+    check(st3 === 1, 'page stops after the extended limit');
+
     try { await req(page.url, 'POST', 'x='.padEnd(20000, 'a')); } catch (e) { /* connection cut on purpose */ }
     check(got.length === 3, 'oversized body ignored');
 

@@ -5,6 +5,7 @@
  *   luna://io.github.larsoss.ultimateiptv.service/start  {subscribe: true, labels, prefill}
  *       → {returnValue, url}            the address for the QR code
  *       → {returnValue, config: {...}}  each time the phone sends the form
+ *       → {returnValue, config: {settings: {...}}}  each time the phone saves «all settings»
  *     the page lives as long as this subscription (the app cancels it when the QR screen closes)
  *   luna://io.github.larsoss.ultimateiptv.service/stop  {}
  */
@@ -42,6 +43,7 @@ service.register('start', message => {
     PhoneSetup.start({
         labels: payload.labels,
         prefill: payload.prefill,
+        settings: payload.settings,
         log,
         onConfig: config => subscribers.forEach(m => { try { m.respond({ returnValue: true, config }); } catch (e) { /* gone */ } }),
         // time limit reached (or stopAll): tell the app, free the activity

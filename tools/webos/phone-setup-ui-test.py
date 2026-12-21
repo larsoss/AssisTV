@@ -19,7 +19,7 @@ with sync_playwright() as p:
       window.__calls = [];
       window.PalmServiceBridge = function () { var self = this;
         this.call = function (uri, params) { var p = JSON.parse(params); window.__calls.push(uri);
-          if (uri.indexOf('ultimateiptv.service/start') > 0) { window.__svc = self; window.__prefill = p.prefill; window.__labels = p.labels;
+          if (uri.indexOf('ultimateiptv.service/start') > 0) { window.__svc = self; window.__prefill = p.prefill; window.__labels = p.labels; window.__settings = p.settings;
             setTimeout(function(){ self.onservicecallback(JSON.stringify({returnValue:true, url:'http://192.168.4.44:8823/s/abcdef123456'})); }, 50); }
         };
         this.cancel = function () { window.__cancelled = (window.__cancelled||0) + 1; };
@@ -48,7 +48,20 @@ with sync_playwright() as p:
     check(not pg.evaluate("PhoneSetupUI.isOpen()") and not pg.evaluate("SettingsUI.isOpen()"), "screens closed after receiving")
     check(pg.evaluate("SettingsUI.getStored().ownUrl").endswith("/prov/list.m3u"), "saved in settings")
     check(pg.evaluate("channels.map(c=>c.name).join(',')")=="NPO 1,RTL 4", "playlist loaded from phone input")
-    check(pg.evaluate("window.__cancelled||0")>=1, "service subscription cancelled on close")
+    check(pg.evaluate("PhoneSetupUI.active()") and not pg.evaluate("window.__cancelled||0"), "phone page stays active for «All settings»")
+    fields=pg.evaluate("__settings")
+    keys=[f["key"] for f in fields]
+    check("clockPosition" in keys and "language" in keys and "ownUrl" not in keys and "osPass" not in keys, "all-settings fields sent to the service %s"%keys)
+    mp=[f for f in fields if f["key"]=="mqttPassword"]
+    check(mp and mp[0]["type"]=="password" and "value" not in mp[0], "MQTT password not sent")
+    # telefoon slaat «alle instellingen» op
+    pg.evaluate("__svc.onservicecallback(JSON.stringify({returnValue:true, config:{settings:{clockPosition:'off', startScreen:'last'}}}))")
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("SettingsUI.getStored().clockPosition")=="off" and pg.evaluate("SettingsUI.getStored().startScreen")=="last", "settings from the phone saved")
+    check(pg.evaluate("document.getElementById('clock').classList.contains('hidden') || getComputedStyle(document.getElementById('clock')).display=='none'"), "clock setting applied straight away")
+    check(pg.evaluate("SettingsUI.getStored().ownUrl").endswith("/prov/list.m3u"), "playlist untouched by settings")
+    pg.evaluate("PhoneSetupUI.close()")
+    check(pg.evaluate("window.__cancelled||0")>=1 and not pg.evaluate("PhoneSetupUI.active()"), "close() ends the phone page")
     # reopen: prefill has no password, keeps url
     pg.evaluate("SettingsUI.saveValues({ownType:'xtream', ownUrl:'http://srv:8080', ownUser:'lars', ownPass:'geheim'}); applySettings(); openPhoneSetup()"); pg.wait_for_timeout(200)
     pf=pg.evaluate("__prefill")

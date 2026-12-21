@@ -397,6 +397,37 @@ const SettingsUI = (() => {
         return !!container && !container.classList.contains('hidden');
     }
 
+    /**
+     * Instellingen voor de telefoonpagina «Alle instellingen» (tools/webos/service/phone-setup.js):
+     * alles behalve de eigen afspeellijst en de ondertitel-account (die staan al op de eerste pagina) en
+     * knoppen. Wachtwoorden: alleen of er een is, nooit de waarde.
+     */
+    const PHONE_SKIP = ['ownType', 'ownName', 'ownUrl', 'ownUser', 'ownPass', 'ownEpg', 'ownGroups', 'subLang', 'osKey', 'osUser', 'osPass'];
+    const SECRET = ['mqttPassword'];
+    function phoneFields() {
+        const stored = loadStored();
+        let section = '';
+        return fields().filter(f => {
+            if (f.section) section = f.section;
+            f._section = section;
+            return f.type !== 'button' && PHONE_SKIP.indexOf(f.key) < 0;
+        }).map(f => {
+            const out = { key: f.key, label: f.label, section: f._section };
+            if (f.type === 'choice') {
+                out.type = 'choice';
+                out.options = f.options.map(o => ({ value: String(o.value), label: o.label }));
+                out.value = String(stored[f.key] != null && stored[f.key] !== '' ? stored[f.key] : (CHOICE_DEFAULTS[f.key] || ''));
+            } else if (SECRET.indexOf(f.key) >= 0) {
+                out.type = 'password';
+                out.hasValue = !!stored[f.key];
+            } else {
+                out.type = 'text';
+                out.value = String(stored[f.key] || '');
+            }
+            return out;
+        });
+    }
+
     /** Записать часть настроек, не открывая экран (мастер первого запуска): patch поверх сохранённого. */
     function saveValues(patch) {
         saveStored(Object.assign(loadStored(), patch));
@@ -405,7 +436,7 @@ const SettingsUI = (() => {
     return {
         getStored: loadStored,
         init, open, close, toggle, isOpen, moveFocus, activateFocused, changeValue,
-        isEditing, stopEditing, getEffectiveConfig, saveValues, languageOptions
+        isEditing, stopEditing, getEffectiveConfig, saveValues, languageOptions, phoneFields
     };
 })();
 

@@ -686,6 +686,17 @@ function openPhoneSetup() {
     const st = SettingsUI.getStored();
     PhoneSetupUI.open({ type: own.type || 'm3u', name: own.name, url: own.url, user: own.user, epg: own.epg, groups: own.groups,
         hasPass: !!own.pass, subLang: st.subLang || 'nl', osUser: st.osUser || '', hasOsKey: !!st.osKey, hasOsPass: !!st.osPass }, config => {
+        // «Alle instellingen» van de telefoon: opslaan en meteen toepassen, zoals «Opslaan» in Instellingen
+        if (config.settings) {
+            const before = SettingsUI.getStored();
+            SettingsUI.saveValues(config.settings);
+            const after = SettingsUI.getStored();
+            const sourcesChanged = ['addonUrl', 'mqttHost', 'mqttPort', 'mqttUsername', 'mqttPassword', 'traktClientId']
+                .some(k => (before[k] || '') !== (after[k] || ''));
+            if (SettingsUI.isOpen()) SettingsUI.close();
+            reloadFromSettings(after, sourcesChanged, null);
+            return;
+        }
         const patch = { ownType: config.type, ownName: config.name, ownUrl: config.url, ownUser: config.user, ownEpg: config.epg,
             ownGroups: config.groups || '' };
         if (!config.keepPass) patch.ownPass = config.pass;
@@ -697,12 +708,13 @@ function openPhoneSetup() {
         if (sub.pass) patch.osPass = sub.pass;
         SettingsUI.saveValues(patch);
         setTimeout(() => {
-            PhoneSetupUI.close();
+            // QR weg, maar de telefoonpagina blijft: daar kun je verder met alle instellingen
+            PhoneSetupUI.hide();
             SettingsUI.close();
             if (WizardUI.isOpen()) WizardUI.close();
             reloadFromSettings(SettingsUI.getStored(), true, null);
         }, 1500);
-    });
+    }, SettingsUI.phoneFields());
 }
 
 /** SettingsUI onSave. Часы применяются всегда; аддон/MQTT переподключаются, только если менялись их

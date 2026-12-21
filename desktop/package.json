@@ -5,7 +5,7 @@
   "description": "Ultimate IPTV for Windows \u2014 the same player as on the TV",
   "main": "main.js",
   "author": "Ultimate IPTV",
-  "license": "GPL-3.0-only",
+  "license": "UNLICENSED",
   "private": true,
   "scripts": {
     "stage": "node ../tools/desktop/stage.js",

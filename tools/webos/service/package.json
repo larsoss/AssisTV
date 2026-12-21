@@ -3,5 +3,5 @@
     "version": "1.0.0",
     "description": "Ultimate IPTV phone setup service (webOS JS service, Node 8+)",
     "main": "service.js",
-    "license": "GPL-3.0"
+    "license": "UNLICENSED"
 }

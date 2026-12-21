@@ -55,10 +55,8 @@
 
         'settings.about': "Acerca de",
         'about.version': "Versión {version}",
-        'about.text': "Software libre y de código abierto (GPL‑3.0). No vende canales, películas ni suscripciones — tú conectas tus propias fuentes.",
-        'about.source': "Código y guías",
-        'about.support': "Basado en",
-        'about.supportText': "Ultimate IPTV se basa en AssisTV de indoor25, software libre bajo la licencia GPL-3.0. Puedes descargar el código fuente en:",
+        'about.text': "Reproductor multimedia para tu propia lista. No vende canales, películas ni suscripciones — tú conectas tus propias fuentes.",
+        'about.source': "Web y soporte",
         'about.keys': "OK o RETURN — cerrar",
         'page.support': "Apoyar el proyecto",
 

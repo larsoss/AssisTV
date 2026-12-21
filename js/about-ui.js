@@ -1,11 +1,10 @@
 /**
- * «О программе» (#about-view): версия, лицензия, где код, и на чём основано (GPL-3.0: имя и автор оригинала).
+ * Info-scherm (#about-view): versie, wat de app is, website en support.
  * Открывается кнопкой в Настройках; OK или RETURN — закрыть (назад в Настройки).
  */
 const AboutUI = (() => {
-    // broncode (GPL-3.0) staat op de eigen website, niet op GitHub
-    const PROJECT_URL = 'ultimateiptvapp.com/source';
-    // GPL-3.0: het oorspronkelijke project en de maker blijven hier genoemd (zonder link)
+    const SITE = 'ultimateiptvapp.com';
+    const SUPPORT = 'support@ultimateiptvapp.com';
     let container = null;
 
     function init(el) {
@@ -32,12 +31,8 @@ const AboutUI = (() => {
         add('div', 'about-version', I18n.t('about.version', { version: version || '—' }), left);
         add('div', 'about-text', I18n.t('about.text'), left);
         add('div', 'about-label', I18n.t('about.source'), left);
-        add('div', 'about-link', PROJECT_URL, left);
-
-        const right = add('div', 'about-support');
-        add('div', 'about-support-title', I18n.t('about.support'), right);
-        add('div', 'about-support-text', I18n.t('about.supportText'), right);
-        add('div', 'about-link', PROJECT_URL, right);
+        add('div', 'about-link', SITE, left);
+        add('div', 'about-link', SUPPORT, left);
 
         add('div', 'about-keys', I18n.t('about.keys'));
         container.appendChild(box);

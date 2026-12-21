@@ -56,10 +56,8 @@
 
         'settings.about': 'Über Ultimate IPTV',
         'about.version': 'Version {version}',
-        'about.text': 'Kostenlose Open-Source-Software (GPL‑3.0). Sie verkauft keine Sender, Filme oder Abos — Sie verbinden Ihre eigenen Quellen.',
-        'about.source': 'Code und Anleitungen',
-        'about.support': "Basiert auf",
-        'about.supportText': "Ultimate IPTV basiert auf AssisTV von indoor25, freie Software unter der GPL-3.0-Lizenz. Den Quellcode kannst du hier herunterladen:",
+        'about.text': "Mediaplayer für deine eigene Playlist. Sie verkauft keine Sender, Filme oder Abos — du verbindest deine eigenen Quellen.",
+        'about.source': "Website und Support",
         'about.keys': 'OK oder RETURN — schließen',
         'page.support': 'Projekt unterstützen',
 

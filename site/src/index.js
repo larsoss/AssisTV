@@ -455,7 +455,7 @@ ${alternates}
 </header>
 <main>${body}</main>
 <footer>
-  <div class="foot-links"><a href="${L('/privacy')}">${esc(t['footer.privacy'])}</a><a href="${L('/terms')}">${esc(t['footer.terms'])}</a><a href="${L('/support')}">${esc(t['footer.support'])}</a><a href="${L('/source')}">${esc(t['footer.source'])}</a></div>
+  <div class="foot-links"><a href="${L('/privacy')}">${esc(t['footer.privacy'])}</a><a href="${L('/terms')}">${esc(t['footer.terms'])}</a><a href="${L('/support')}">${esc(t['footer.support'])}</a></div>
   <p>${esc(t['footer.note'])}</p>
   ${machine ? `<p class="machine">${esc(t['footer.machine'])} ${esc(t['footer.official'])} <a href="/en${path}">English</a> · <a href="/nl${path}">Nederlands</a></p>` : ''}
   <p class="copy">© ${new Date().getFullYear()} ${esc(env.OWNER_NAME)} · ${esc(v.email)}</p>
@@ -563,12 +563,6 @@ async function downloadWindows(env, url, ctx) {
   ctx.waitUntil(pump.catch(() => {}));
   return new Response(readable, { headers: { 'content-type': 'application/vnd.microsoft.portable-executable',
     'content-disposition': `attachment; filename="${m.file}"`, 'content-length': String(m.size), 'cache-control': 'no-store' } });
-}
-
-const SOURCE_ZIP = '/source/ultimate-iptv-1.8.0-source.zip';
-function sourcePage(t) {
-  return `<section class="block narrow"><h1>${esc(t['src.title'])}</h1><p class="lead">${esc(t['src.text'])}</p>
-    <p><a class="btn primary" href="${SOURCE_ZIP}" download>${esc(t['src.btn'])}</a></p><p class="small">${esc(t['src.note'])}</p></section>`;
 }
 
 function installPage(t) {
@@ -751,7 +745,7 @@ export default {
       const { lang, explicit } = pickLang(req, url);
       const rest = explicit ? '/' + p.split('/').slice(2).join('/') : p;
       const route = rest.replace(/\/+$/, '') || '/';
-      const pages = ['/', '/download', '/install', '/activate', '/support', '/privacy', '/terms', '/source'];
+      const pages = ['/', '/download', '/install', '/activate', '/support', '/privacy', '/terms'];
       if (!pages.includes(route)) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
       if (!explicit) return Response.redirect(`${url.origin}/${lang}${route === '/' ? '/' : route}${url.search}`, 302);
 
@@ -760,11 +754,10 @@ export default {
       if (route === '/') body = homePage(t, lang, env);
       else if (route === '/install') body = installPage(t);
       else if (route === '/download') body = await downloadPage(t, lang, env, url);
-      else if (route === '/source') body = sourcePage(t);
       else if (route === '/activate') body = await activatePage(t, lang, env, url);
       else if (route === '/support') body = supportPage(t, env, lang);
       else body = legalPage(route.slice(1), lang, env);
-      const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : route === '/source' ? t['src.title'] : t[`nav.${route.slice(1)}`] || t['install.title']} — Ultimate IPTV`;
+      const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : t[`nav.${route.slice(1)}`] || t['install.title']} — Ultimate IPTV`;
       const html = layout({ t, lang, machine, env, path: route, title, body, url });
       return new Response(html, {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': route === '/activate' || !HAND[lang] && !machine ? 'no-store' : 'public, max-age=300', 'content-language': lang, vary: 'accept-language, cookie', ...SEC_HEADERS },

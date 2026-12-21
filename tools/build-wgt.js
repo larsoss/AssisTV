@@ -20,7 +20,7 @@ function copy(src, dst) {
             if (e === 'platform' && path.basename(src) === 'js') continue;   // LG-laag hoort niet in de Samsung-build
             copy(path.join(src, e), path.join(dst, e));
         }
-    } else fs.copyFileSync(src, dst);
+    } else if (!/\.md$/i.test(src)) fs.copyFileSync(src, dst);
 }
 for (const f of ['config.xml', 'index.html', 'icon.png']) copy(path.join(root, f), path.join(stage, f));
 for (const d of ['css', 'js', 'libs', 'lang', 'images']) if (fs.existsSync(path.join(root, d))) copy(path.join(root, d), path.join(stage, d));

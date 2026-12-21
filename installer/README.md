@@ -14,7 +14,7 @@ or command lines. One program, one page in your browser.
 2. Pick your TV from the list (it is found automatically).
 3. Turn on **Developer Mode** on the TV — the page shows the four steps and the exact address to enter,
    and continues by itself when the TV is ready.
-4. Choose what to install: Ultimate IPTV (latest release), your own `.wgt` file, or a GitHub repository.
+4. Choose what to install: Ultimate IPTV (latest release) or your own `.wgt` file.
 5. TVs from 2023 on (Tizen 7+): sign in to your Samsung account once. The installer creates the
    certificate for your TV by itself.
 

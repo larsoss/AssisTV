@@ -123,5 +123,20 @@
   "faq.more": "Todas las preguntas y respuestas",
   "home.faq": "Preguntas frecuentes",
   "disc.title": "Bueno saberlo",
-  "disc.text": "Ultimate IPTV es solo un reproductor multimedia. No vendemos suscripciones IPTV, canales ni otros contenidos, y no tenemos relación con ningún proveedor de IPTV. Quien venda suscripciones IPTV con el nombre Ultimate IPTV no tiene nada que ver con nosotros."
+  "disc.text": "Ultimate IPTV es solo un reproductor multimedia. No vendemos suscripciones IPTV, canales ni otros contenidos, y no tenemos relación con ningún proveedor de IPTV. Quien venda suscripciones IPTV con el nombre Ultimate IPTV no tiene nada que ver con nosotros.",
+  "nav.download": "Descargar",
+  "dl.title": "Descargar Ultimate IPTV",
+  "dl.text": "La misma app en tu tele y en tu PC — un solo aspecto, una sola forma de usarla.",
+  "dl.win.title": "Windows",
+  "dl.win.text": "Para Windows 10 y 11 (64 bits). Descarga, abre el archivo y la app se instala sola — sin permisos de administrador.",
+  "dl.win.btn": "Descargar para Windows",
+  "dl.win.size": "versión {v} · unos {mb} MB",
+  "dl.win.note": "Windows puede decir «Windows protegió su PC» porque la app es nueva. Elige «Más información» → «Ejecutar de todas formas».",
+  "dl.win.keys": "Teclas: flechas e Intro como el mando, Esc o Retroceso = atrás, F11 = pantalla completa.",
+  "dl.win.soon": "La descarga para Windows estará aquí muy pronto.",
+  "dl.lg.title": "Tele LG (webOS)",
+  "dl.lg.text": "Busca «Ultimate IPTV» en la LG Content Store de tu tele.",
+  "dl.samsung.title": "Tele Samsung (Tizen)",
+  "dl.samsung.text": "La versión para Samsung está en camino a la tienda de apps de Samsung.",
+  "dl.trial": "Cada dispositivo tiene 7 días gratis. Una licencia vale para un dispositivo."
 }

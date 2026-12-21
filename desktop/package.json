@@ -1,0 +1,50 @@
+{
+  "name": "ultimate-iptv-desktop",
+  "productName": "Ultimate IPTV",
+  "version": "1.8.0",
+  "description": "Ultimate IPTV for Windows — the same player as on the TV",
+  "main": "main.js",
+  "author": "Ultimate IPTV",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "scripts": {
+    "stage": "node ../tools/desktop/stage.js",
+    "start": "electron .",
+    "dist": "node ../tools/desktop/stage.js && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "hls.js": "^1.7.5",
+    "mpegts.js": "^1.8.2"
+  },
+  "devDependencies": {
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ultimateiptvapp.player",
+    "productName": "Ultimate IPTV",
+    "artifactName": "UltimateIPTV-Setup-${version}.exe",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ultimate IPTV",
+      "uninstallDisplayName": "Ultimate IPTV"
+    }
+  }
+}

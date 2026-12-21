@@ -211,6 +211,7 @@
         'settings.ownPhone': 'Mit dem Handy einrichten (QR)',
         'phone.title': 'Mit dem Handy einrichten',
         'phone.steps': '1. QR-Code mit dem Handy scannen (gleiches WLAN wie der Fernseher).\n2. M3U oder Xtream Codes wählen und die Playlist eintragen.\n3. „An TV senden“ tippen — der Fernseher lädt sie sofort.',
+        'phone.stepsWeb': "1. Scanne den QR-Code mit dem Handy (jedes Netz geht).\n2. Wähle M3U oder Xtream Codes und gib deine Playlist ein.\n3. Tippe auf „An den Fernseher senden“ — er lädt sie sofort.",
         'phone.starting': 'Wird gestartet…',
         'phone.waiting': 'Warte auf das Handy…',
         'phone.received': 'Empfangen — Playlist wird geladen…',

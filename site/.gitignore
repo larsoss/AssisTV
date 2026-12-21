@@ -1,3 +1,6 @@
 node_modules/
 .wrangler/
 .dev.vars
+
+# Windows-installer in stukken (wordt bij het online zetten gemaakt)
+public/dl/

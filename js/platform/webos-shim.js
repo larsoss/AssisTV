@@ -22,7 +22,8 @@
     'use strict';
     if (window.webapis && window.webapis.avplay) return;   // echte Tizen: niets doen
 
-    window.ULTIMATEIPTV_PLATFORM = 'webos';
+    // Windows-app (desktop/): zelfde laag, maar met hls.js/mpegts.js voor HLS en MPEG-TS (zie desktop-shim.js)
+    window.ULTIMATEIPTV_PLATFORM = window.ULTIMATEIPTV_DESKTOP ? 'windows' : 'webos';
     var APP_ID = '__APP_ID__';
     var APP_VERSION = '__APP_VERSION__';
 
@@ -90,7 +91,7 @@
         if (r && r.modelName) store(MODEL_KEY, String(r.modelName));
     });
 
-    function model() { return store(MODEL_KEY) || 'LG webOS TV'; }
+    function model() { return window.ULTIMATEIPTV_DESKTOP ? 'Windows PC' : (store(MODEL_KEY) || 'LG webOS TV'); }
 
     var productinfo = {
         getDuid: function () { return ''; },
@@ -184,6 +185,7 @@
             if (!video) { state = 'NONE'; return; }
             try { video.pause(); } catch (e) { /* al gestopt */ }
             resetSubs();
+            if (window.UltimateIptvDetach) { try { window.UltimateIptvDetach(video); } catch (e) { /* al weg */ } }
             video.removeAttribute('src');
             try { video.load(); } catch (e) { /* niets geladen */ }
             state = 'NONE';
@@ -229,8 +231,12 @@
             v.addEventListener('error', onError);
             timer = setTimeout(function () { finish(false); }, 30000);
             resetSubs();
-            v.src = url;
-            try { v.load(); } catch (e) { finish(false); }
+            if (window.UltimateIptvAttach) {
+                try { window.UltimateIptvAttach(v, url, function () { finish(false); }); } catch (e) { finish(false); }
+            } else {
+                v.src = url;
+                try { v.load(); } catch (e) { finish(false); }
+            }
             watchMedia(token);
         },
         prepare: function () { throw bad('prepare (sync) wordt op webOS niet ondersteund'); },

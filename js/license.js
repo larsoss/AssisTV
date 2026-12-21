@@ -31,7 +31,11 @@ const License = (() => {
     function server() {
         try { return localStorage.getItem(SERVER_KEY) || window.ULTIMATEIPTV_LICENSE_URL || DEFAULT_SERVER; } catch (e) { return DEFAULT_SERVER; }
     }
-    function platform() { return window.ULTIMATEIPTV_PLATFORM || 'web'; }
+    function platform() {
+        if (window.ULTIMATEIPTV_PLATFORM) return window.ULTIMATEIPTV_PLATFORM;      // webos | windows
+        try { if (window.tizen && window.webapis && webapis.productinfo) return 'tizen'; } catch (e) { /* geen Tizen */ }
+        return 'web';
+    }
 
     function randomId() {
         const a = new Uint8Array(16);
@@ -45,11 +49,19 @@ const License = (() => {
         return id;
     }
 
-    /** LG-toestel-ID via Luna; lukt dat niet (geen webOS, geen rechten) → eigen ID. */
+    /** Toestel-ID: LG → LGUDID (Luna), Samsung → DUID, Windows → MachineGuid (Electron); anders een eigen ID. */
     function deviceId() {
         return new Promise((resolve) => {
+            const p = platform();
+            try {
+                if (p === 'tizen') { const d = webapis.productinfo.getDuid(); if (d) { resolve('duid-' + d); return; } }
+                if (p === 'windows' && window.UltimateIptvDesktop && window.UltimateIptvDesktop.machineId) {
+                    Promise.resolve(window.UltimateIptvDesktop.machineId()).then((id) => resolve(id ? 'win-' + id : localId()), () => resolve(localId()));
+                    return;
+                }
+            } catch (e) { /* valt terug op eigen ID */ }
             const api = window.UltimateIptvWebOS;
-            if (!api || platform() !== 'webos') { resolve(localId()); return; }
+            if (!api || p !== 'webos') { resolve(localId()); return; }
             let done = false;
             const finish = (v) => { if (!done) { done = true; resolve(v); } };
             setTimeout(() => finish(localId()), 3000);
@@ -163,7 +175,7 @@ const License = (() => {
         return '€' + (lang === 'en' ? n.toFixed(2) : n.toFixed(2).replace('.', ','));
     }
 
-    return { init, state, refresh, poll, onChange, deviceId, money, _reset: () => { info = null; save(); } };
+    return { init, state, refresh, poll, onChange, deviceId, money, server, _reset: () => { info = null; save(); } };
 })();
 
 /**

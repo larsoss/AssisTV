@@ -210,6 +210,7 @@
         'settings.ownPhone': "Configurar con el móvil (QR)",
         'phone.title': "Configurar con tu móvil",
         'phone.steps': "1. Escanea el código QR con tu móvil (misma Wi-Fi que el televisor).\n2. Elige M3U o Xtream Codes y rellena tu lista.\n3. Pulsa «Enviar al televisor» — el televisor la carga al instante.",
+        'phone.stepsWeb': "1. Escanea el código QR con el móvil (cualquier red).\n2. Elige M3U o Xtream Codes y escribe tu lista.\n3. Toca «Enviar a la tele» — la tele la carga al instante.",
         'phone.starting': "Iniciando…",
         'phone.waiting': "Esperando a tu móvil…",
         'phone.received': "Recibido — cargando la lista…",

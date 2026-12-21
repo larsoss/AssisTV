@@ -211,6 +211,7 @@
         'settings.ownPhone': 'Set up with phone (QR)',
         'phone.title': 'Set up with your phone',
         'phone.steps': '1. Scan the QR code with your phone (same Wi-Fi as the TV).\n2. Choose M3U or Xtream Codes and fill in your playlist.\n3. Tap “Send to TV” — the TV loads it straight away.',
+        'phone.stepsWeb': "1. Scan the QR code with your phone (any network).\n2. Choose M3U or Xtream Codes and fill in your playlist.\n3. Tap “Send to TV” — the TV loads it straight away.",
         'phone.starting': 'Starting…',
         'phone.waiting': 'Waiting for your phone…',
         'phone.received': 'Received — loading the playlist…',

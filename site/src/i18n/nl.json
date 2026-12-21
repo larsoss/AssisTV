@@ -123,5 +123,20 @@
   "faq.more": "Alle vragen en antwoorden",
   "home.faq": "Veelgestelde vragen",
   "disc.title": "Goed om te weten",
-  "disc.text": "Ultimate IPTV is alleen een mediaspeler. We verkopen geen IPTV-abonnementen, zenders of andere inhoud en hebben geen band met welke IPTV-aanbieder dan ook. Wie IPTV-abonnementen verkoopt onder de naam Ultimate IPTV, heeft niets met ons te maken."
+  "disc.text": "Ultimate IPTV is alleen een mediaspeler. We verkopen geen IPTV-abonnementen, zenders of andere inhoud en hebben geen band met welke IPTV-aanbieder dan ook. Wie IPTV-abonnementen verkoopt onder de naam Ultimate IPTV, heeft niets met ons te maken.",
+  "nav.download": "Downloaden",
+  "dl.title": "Ultimate IPTV downloaden",
+  "dl.text": "Dezelfde app op je tv en op je pc — één look, één manier van werken.",
+  "dl.win.title": "Windows",
+  "dl.win.text": "Voor Windows 10 en 11 (64-bit). Download, open het bestand en de app installeert zichzelf — geen beheerdersrechten nodig.",
+  "dl.win.btn": "Downloaden voor Windows",
+  "dl.win.size": "versie {v} · ongeveer {mb} MB",
+  "dl.win.note": "Windows kan zeggen \"Windows heeft uw pc beschermd\" omdat de app nieuw is. Kies \"Meer informatie\" → \"Toch uitvoeren\".",
+  "dl.win.keys": "Toetsen: pijltjes en Enter zoals de afstandsbediening, Esc of Backspace = terug, F11 = volledig scherm.",
+  "dl.win.soon": "De Windows-download staat hier binnenkort.",
+  "dl.lg.title": "LG-tv (webOS)",
+  "dl.lg.text": "Zoek \"Ultimate IPTV\" in de LG Content Store op je tv.",
+  "dl.samsung.title": "Samsung-tv (Tizen)",
+  "dl.samsung.text": "De Samsung-versie is onderweg naar de Samsung-appstore.",
+  "dl.trial": "Elk apparaat krijgt 7 dagen gratis. Eén licentie geldt voor één apparaat."
 }

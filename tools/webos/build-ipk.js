@@ -23,7 +23,7 @@ const { spawnSync } = require('child_process');
 const APP_ID = 'com.ultimateiptvapp.player';
 // JS-сервис приложения (Node на телевизоре): страница «Instellen met telefoon», tools/webos/service
 const SERVICE_ID = APP_ID + '.service';
-const SERVICE_FILES = ['services.json', 'package.json', 'service.js', 'phone-setup.js'];
+const SERVICE_FILES = ['services.json', 'package.json', 'service.js', 'phone-setup.js', 'phone-setup-page.js'];
 const root = path.resolve(__dirname, '..', '..');
 
 function arg(name) {

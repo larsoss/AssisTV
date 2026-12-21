@@ -9,6 +9,7 @@ export const legal = {
 <p>Ultimate IPTV ("wij") is een mediaspeler voor tv's. We verzamelen zo weinig mogelijk gegevens. Deze verklaring legt uit welke gegevens dat zijn en waarom.</p>
 <h2>Wat blijft op je tv</h2>
 <p>Je afspeellijst (M3U-link of Xtream-gegevens), je favorieten, wat je hebt gekeken en je instellingen worden alleen op je tv opgeslagen. Wij ontvangen of bewaren deze niet.</p>
+<p><b>Instellen met je telefoon:</b> op LG-tv's gaat dit via een pagina op je tv zelf, binnen je eigen netwerk. Op Samsung-tv's en in de Windows-app gaat het via onze website: wat je op je telefoon invult, bewaren we alleen tot je tv het ophaalt (meestal binnen een paar seconden) en dan wissen we het. Een sessie verloopt 10 minuten na het laatste gebruik.</p>
 <h2>Wat wij verwerken voor de licentie</h2>
 <ul>
 <li><b>Toestelkenmerk</b>: de app stuurt een kenmerk van je tv naar onze server om de proefperiode en licentie aan die tv te koppelen. Wij bewaren alleen een onomkeerbare, versleutelde afgeleide (hash), nooit het kenmerk zelf.</li>
@@ -35,6 +36,7 @@ export const legal = {
 <p>Ultimate IPTV ("we") is a media player for TVs. We collect as little data as possible. This policy explains what that is and why.</p>
 <h2>What stays on your TV</h2>
 <p>Your playlist (M3U link or Xtream details), favourites, watch history and settings are stored on your TV only. We do not receive or store them.</p>
+<p><b>Setting up with your phone:</b> on LG TVs this uses a page on the TV itself, inside your own network. On Samsung TVs and in the Windows app it goes through our website: what you fill in on your phone is kept only until your TV picks it up (usually within seconds) and is then deleted. A session expires 10 minutes after its last use.</p>
 <h2>What we process for the licence</h2>
 <ul>
 <li><b>Device identifier</b>: the app sends an identifier of your TV to our server to link the trial and licence to that TV. We only store an irreversible, salted hash, never the identifier itself.</li>

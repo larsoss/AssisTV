@@ -195,6 +195,7 @@
         'settings.ownPhone': "Instellen met telefoon (QR)",
         'phone.title': "Instellen met je telefoon",
         'phone.steps': "1. Scan de QR-code met je telefoon (zelfde wifi als de tv).\n2. Kies M3U of Xtream Codes en vul je afspeellijst in.\n3. Tik op “Naar tv sturen” — de tv laadt hem meteen.",
+        'phone.stepsWeb': "1. Scan de QR-code met je telefoon (elk netwerk werkt).\n2. Kies M3U of Xtream Codes en vul je afspeellijst in.\n3. Tik op “Naar tv sturen” — de tv laadt hem meteen.",
         'phone.starting': "Starten…",
         'phone.waiting': "Wachten op je telefoon…",
         'phone.received': "Ontvangen — afspeellijst laden…",

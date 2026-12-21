@@ -34,3 +34,4 @@ PAYPAL_ENV = "sandbox"     # sandbox | live
 
 # Geheimen (niet in dit bestand, met `wrangler secret put`):
 # ADMIN_TOKEN, ID_PEPPER, PAYPAL_CLIENT_ID, PAYPAL_SECRET, BUNQ_CALLBACK_SECRET
+

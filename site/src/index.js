@@ -6,6 +6,7 @@ import fr from './i18n/fr.json';
 import es from './i18n/es.json';
 import { legal } from './legal.js';
 import { ADMIN_HTML } from './admin-page.js';
+import phonePage from '../../tools/webos/service/phone-setup-page.js';
 
 const HAND = { en, nl, de, fr, es };
 const HAND_LANGS = Object.keys(HAND);
@@ -261,6 +262,75 @@ async function bunqCallback(req, env, url) {
   return new Response('ok');
 }
 
+// ---------- instellen met de telefoon (relay) ----------
+const SETUP_TTL = 10 * 60 * 1000;
+const randHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const PHONE_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'" };
+
+async function setupCreate(req, env) {
+  const raw = await req.text();
+  if (raw.length > 64 * 1024) return json({ error: 'too_big' }, 413);
+  let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad_json' }, 400); }
+  const now = Date.now();
+  await env.DB.prepare('DELETE FROM setup_sessions WHERE expires < ?').bind(now).run();
+  const id = randHex(9), secret = randHex(16);
+  const state = { labels: b.labels || {}, prefill: b.prefill || {}, fields: Array.isArray(b.settings) ? b.settings : [] };
+  // nooit wachtwoorden of sleutels in de pagina-staat
+  delete state.prefill.pass; delete state.prefill.osKey; delete state.prefill.osPass;
+  await env.DB.prepare('INSERT INTO setup_sessions (id, secret_hash, state, inbox, expires) VALUES (?,?,?,?,?)')
+    .bind(id, await sha256(secret), JSON.stringify(state), '[]', now + SETUP_TTL).run();
+  return json({ id, secret, url: `${env.SITE_URL}/s/${id}`, ttl: SETUP_TTL });
+}
+
+async function setupSession(env, id) {
+  if (!/^[0-9a-f]{18}$/.test(id)) return null;
+  const row = await env.DB.prepare('SELECT * FROM setup_sessions WHERE id = ?').bind(id).first();
+  if (!row || row.expires < Date.now()) return null;
+  return row;
+}
+
+async function setupPoll(req, env, id, url) {
+  const row = await setupSession(env, id);
+  if (!row) return json({ error: 'expired' }, 410);
+  if (!safeEqual(await sha256(url.searchParams.get('k') || ''), row.secret_hash)) return json({ error: 'forbidden' }, 403);
+  if (req.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM setup_sessions WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  }
+  const items = JSON.parse(row.inbox || '[]');
+  if (items.length) await env.DB.prepare("UPDATE setup_sessions SET inbox = '[]' WHERE id = ?").bind(id).run();
+  return json({ items, expires: row.expires });
+}
+
+async function setupPage(req, env, id, isMore) {
+  const row = await setupSession(env, id);
+  const L = phonePage.DEFAULT_LABELS;
+  if (!row) {
+    return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+      <body style="font-family:system-ui;background:#0b0908;color:#f6f1ec;padding:24px"><p>${phonePage.esc(L.expired)}</p></body></html>`, { status: 410, headers: PHONE_HEADERS });
+  }
+  const state = JSON.parse(row.state);
+  const base = `/s/${id}`, more = base + '/more';
+  const moreUrl = state.fields.length ? more : '';
+  const expires = Date.now() + SETUP_TTL;
+  if (req.method === 'GET') {
+    await env.DB.prepare('UPDATE setup_sessions SET expires = ? WHERE id = ?').bind(expires, id).run();
+    const html = isMore ? phonePage.morePage(state.labels, state.fields, null, false, base) : phonePage.page(state.labels, state.prefill, null, false, moreUrl);
+    return new Response(html, { headers: PHONE_HEADERS });
+  }
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  const body = await req.text();
+  if (body.length > 16 * 1024) return new Response('Too big', { status: 413 });
+  const r = phonePage.handleForm(state, isMore, phonePage.parseForm(body), { base, more });
+  const inbox = JSON.parse(row.inbox || '[]');
+  if (r.config) inbox.push(r.config);
+  await env.DB.prepare('UPDATE setup_sessions SET state = ?, inbox = ?, expires = ? WHERE id = ?')
+    .bind(JSON.stringify(r.state), JSON.stringify(inbox.slice(-10)), expires, id).run();
+  return new Response(r.html, { headers: PHONE_HEADERS });
+}
+
 // ---------- taal ----------
 function pickLang(req, url) {
   const first = url.pathname.split('/')[1];
@@ -357,7 +427,7 @@ function layout({ t, lang, machine, env, path, title, body, url }) {
   const langOpts = [...HAND_LANGS.map((l) => [l, HAND[l]['lang.name']]), ...Object.entries(AUTO_LANGS)]
     .map(([l, n]) => `<option value="${l}"${l === lang ? ' selected' : ''}>${esc(n)}</option>`).join('');
   const alternates = HAND_LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${env.SITE_URL}/${l}${path}">`).join('');
-  const nav = [['/', 'nav.home'], ['/install', 'nav.install'], ['/activate', 'nav.activate'], ['/support', 'nav.support']]
+  const nav = [['/', 'nav.home'], ['/download', 'nav.download'], ['/activate', 'nav.activate'], ['/support', 'nav.support']]
     .map(([p, k]) => `<a href="${L(p === '/' ? '/' : p)}"${path === p ? ' aria-current="page"' : ''}>${esc(t[k])}</a>`).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${RTL.has(lang) ? 'rtl' : 'ltr'}">
@@ -429,7 +499,7 @@ function homePage(t, lang, env) {
     <p class="kicker">${esc(t['hero.kicker'])}</p>
     <h1>${esc(t['hero.title'])}</h1>
     <p class="lead">${esc(t['hero.text'])}</p>
-    <div class="cta"><a class="btn primary" href="${L('/install')}">${esc(t['hero.cta'])}</a><a class="btn" href="${L('/activate')}">${esc(t['hero.cta2'])}</a></div>
+    <div class="cta"><a class="btn primary" href="${L('/download')}">${esc(t['nav.download'])}</a><a class="btn" href="${L('/activate')}">${esc(t['hero.cta2'])}</a></div>
     <p class="small">${esc(fmt(t['hero.price'], v))}</p>
   </div>
   <div class="hero-shot"><div class="tv"><img src="/img/screen-home.jpg" alt="" loading="eager" width="1280" height="720"></div></div>
@@ -450,6 +520,49 @@ function homePage(t, lang, env) {
 </section>
 <section class="block narrow"><h2>${esc(t['home.faq'])}</h2>${faqList(t, lang, [5, 1, 6, 3])}
   <p class="center"><a href="${L('/support')}">${esc(t['faq.more'])} →</a></p></section>`;
+}
+
+// Windows-installer: te groot voor één websitebestand (max. 25 MB), daarom in stukken in public/dl/win/
+// (manifest.json + part-0, part-1, …); de Worker plakt ze bij het downloaden weer aan elkaar.
+async function winManifest(env, url) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL('/dl/win/manifest.json', url)));
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+async function downloadPage(t, lang, env, url) {
+  const m = await winManifest(env, url);
+  const win = m
+    ? `<a class="btn primary" href="/download/windows">${esc(t['dl.win.btn'])}</a>
+       <p class="small">${esc(fmt(t['dl.win.size'], { v: m.version, mb: Math.round(m.size / 1048576) }))}</p>
+       <p class="note">${esc(t['dl.win.note'])}</p><p class="small">${esc(t['dl.win.keys'])}</p>`
+    : `<p class="note">${esc(t['dl.win.soon'])}</p>`;
+  return `<section class="block narrow">
+  <h1>${esc(t['dl.title'])}</h1><p class="lead">${esc(t['dl.text'])}</p>
+  <div class="card"><h2>${esc(t['dl.win.title'])}</h2><p>${esc(t['dl.win.text'])}</p>${win}</div>
+  <div class="card"><h2>${esc(t['dl.lg.title'])}</h2><p>${esc(t['dl.lg.text'])}</p>
+    <ol class="list">${[1, 2, 3, 4].map((n) => `<li>${esc(t[`install.lg.s${n}`])}</li>`).join('')}</ol></div>
+  <div class="card"><h2>${esc(t['dl.samsung.title'])}</h2><p>${esc(t['dl.samsung.text'])}</p></div>
+  <p class="small center">${esc(t['dl.trial'])}</p>
+</section>`;
+}
+
+async function downloadWindows(env, url, ctx) {
+  const m = await winManifest(env, url);
+  if (!m) return new Response('Not available yet', { status: 404 });
+  const { readable, writable } = new TransformStream();
+  const pump = (async () => {
+    for (let i = 0; i < m.parts; i++) {
+      const r = await env.ASSETS.fetch(new Request(new URL(`/dl/win/part-${i}`, url)));
+      if (!r.ok || !r.body) { await writable.abort(new Error('part ' + i)); return; }
+      await r.body.pipeTo(writable, { preventClose: true });
+    }
+    await writable.close();
+  })();
+  ctx.waitUntil(pump.catch(() => {}));
+  return new Response(readable, { headers: { 'content-type': 'application/vnd.microsoft.portable-executable',
+    'content-disposition': `attachment; filename="${m.file}"`, 'content-length': String(m.size), 'cache-control': 'no-store' } });
 }
 
 function installPage(t) {
@@ -602,11 +715,17 @@ export default {
     if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
     try {
       if (req.method === 'OPTIONS' && p.startsWith('/api/')) {
-        return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST', 'access-control-allow-headers': 'content-type' } });
+        return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,DELETE', 'access-control-allow-headers': 'content-type' } });
       }
       if (p === '/api/v1/register' && req.method === 'POST') return apiRegister(req, env);
       if (p === '/api/v1/status') return apiStatus(url, env);
       if (p === '/api/v1/health') return json({ ok: true, mode: env.MODE });
+      if (p === '/download/windows') return downloadWindows(env, url, ctx);
+      if (p === '/api/v1/setup' && req.method === 'POST') return setupCreate(req, env);
+      let sm = p.match(/^\/api\/v1\/setup\/([0-9a-f]+)$/);
+      if (sm) return setupPoll(req, env, sm[1], url);
+      sm = p.match(/^\/s\/([0-9a-f]+)(\/more)?\/?$/);
+      if (sm) return setupPage(req, env, sm[1], !!sm[2]);
       if (p === '/pay/start' && req.method === 'POST') return payStart(req, env, url);
       if (p === '/pay/paypal/return') return paypalReturn(url, env);
       if (p === '/pay/bunq/callback' && req.method === 'POST') return bunqCallback(req, env, url);
@@ -626,7 +745,7 @@ export default {
       const { lang, explicit } = pickLang(req, url);
       const rest = explicit ? '/' + p.split('/').slice(2).join('/') : p;
       const route = rest.replace(/\/+$/, '') || '/';
-      const pages = ['/', '/install', '/activate', '/support', '/privacy', '/terms'];
+      const pages = ['/', '/download', '/install', '/activate', '/support', '/privacy', '/terms'];
       if (!pages.includes(route)) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
       if (!explicit) return Response.redirect(`${url.origin}/${lang}${route === '/' ? '/' : route}${url.search}`, 302);
 
@@ -634,10 +753,11 @@ export default {
       let body;
       if (route === '/') body = homePage(t, lang, env);
       else if (route === '/install') body = installPage(t);
+      else if (route === '/download') body = await downloadPage(t, lang, env, url);
       else if (route === '/activate') body = await activatePage(t, lang, env, url);
       else if (route === '/support') body = supportPage(t, env, lang);
       else body = legalPage(route.slice(1), lang, env);
-      const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : t[`nav.${route.slice(1)}`]} — Ultimate IPTV`;
+      const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : t[`nav.${route.slice(1)}`] || t['install.title']} — Ultimate IPTV`;
       const html = layout({ t, lang, machine, env, path: route, title, body, url });
       return new Response(html, {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': route === '/activate' || !HAND[lang] && !machine ? 'no-store' : 'public, max-age=300', 'content-language': lang, vary: 'accept-language, cookie', ...SEC_HEADERS },

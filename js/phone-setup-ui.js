@@ -17,9 +17,13 @@ const PhoneSetupUI = (() => {
     let sub = null;
     let onConfig = () => {};
 
-    /** Only in the webOS build, which brings the service along. */
-    const available = () => typeof window !== 'undefined' && window.ULTIMATEIPTV_PLATFORM === 'webos' &&
+    /** LG: eigen pagina op de tv (lokaal netwerk, niets via internet). */
+    const local = () => typeof window !== 'undefined' && window.ULTIMATEIPTV_PLATFORM === 'webos' &&
         !!window.UltimateIptvWebOS && typeof qrcode === 'function';
+    /** Samsung, Windows, …: pagina op ultimateiptvapp.com/s/… (de tv haalt de gegevens daar op). */
+    const web = () => typeof qrcode === 'function' && typeof fetch === 'function' && typeof License !== 'undefined';
+    const available = () => local() || web();
+    let relay = null;   // {id, secret, timer}
 
     function init(el) { container = el; }
 
@@ -49,7 +53,7 @@ const PhoneSetupUI = (() => {
         const box = el('div', 'phone-setup-box', undefined, container);
         const text = el('div', 'phone-setup-text', undefined, box);
         el('div', 'phone-setup-title', I18n.t('phone.title'), text);
-        el('div', 'phone-setup-steps', I18n.t('phone.steps'), text);
+        el('div', 'phone-setup-steps', I18n.t(local() ? 'phone.steps' : 'phone.stepsWeb'), text);
         urlEl = el('div', 'phone-setup-url', '', text);
         statusEl = el('div', 'phone-setup-status', I18n.t('phone.starting'), text);
         el('div', 'phone-setup-keys', I18n.t('phone.keys'), text);
@@ -61,7 +65,7 @@ const PhoneSetupUI = (() => {
         qr.addData(url);
         qr.make();
         qrEl.innerHTML = qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true });
-        urlEl.textContent = url.replace(/\/s\/.*$/, '/…');
+        urlEl.textContent = url.replace(/^https?:\/\//, '').replace(/\/s\/.*$/, '/…');
         statusEl.textContent = I18n.t('phone.waiting');
         statusEl.className = 'phone-setup-status';
     }
@@ -72,11 +76,47 @@ const PhoneSetupUI = (() => {
         statusEl.className = 'phone-setup-status' + (error ? ' error' : ' ok');
     }
 
+    function stopRelay(tell) {
+        if (!relay) return;
+        clearInterval(relay.timer);
+        if (tell) fetch(License.server() + '/api/v1/setup/' + relay.id + '?k=' + relay.secret, { method: 'DELETE' }).catch(() => {});
+        relay = null;
+    }
+
+    function openWeb(prefill, settings) {
+        stopRelay(true);
+        fetch(License.server() + '/api/v1/setup', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ labels: labels(), prefill: prefill || {}, settings: settings || [] }) })
+            .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+            .then(d => {
+                const mine = { id: d.id, secret: d.secret, timer: null };
+                relay = mine;
+                if (isOpen()) showUrl(d.url);
+                mine.timer = setInterval(() => {
+                    fetch(License.server() + '/api/v1/setup/' + mine.id + '?k=' + mine.secret, { cache: 'no-store' })
+                        .then(r => {
+                            if (r.status === 410) { if (relay === mine) { stopRelay(false); status(I18n.t('phone.expired'), true); } return null; }
+                            return r.ok ? r.json() : null;
+                        })
+                        .then(res => {
+                            if (!res || relay !== mine) return;
+                            (res.items || []).forEach(cfg => {
+                                if (isOpen() && !cfg.settings) status(I18n.t('phone.received'), false);
+                                onConfig(cfg);
+                            });
+                        })
+                        .catch(() => { /* geen internet: volgende keer opnieuw */ });
+                }, 3000);
+            })
+            .catch(e => status(I18n.t('phone.failed', { error: e.message || '?' }), true));
+    }
+
     function open(prefill, cb, settings) {
         if (!container || !available()) return false;
         onConfig = cb || onConfig;
         render();
         container.classList.remove('hidden');
+        if (!local()) { openWeb(prefill, settings); return true; }
         if (sub) sub.cancel();
         const mine = window.UltimateIptvWebOS.call(SERVICE + 'start', { subscribe: true, labels: labels(), prefill: prefill || {},
             settings: settings || [] }, r => {
@@ -101,11 +141,12 @@ const PhoneSetupUI = (() => {
     }
 
     /** Pagina op de telefoon nog actief? */
-    function active() { return !!sub; }
+    function active() { return !!sub || !!relay; }
 
     function close() {
+        stopRelay(true);
         if (sub) { sub.cancel(); sub = null; }
-        if (window.UltimateIptvWebOS) window.UltimateIptvWebOS.call(SERVICE + 'stop', {}, null);
+        if (local()) window.UltimateIptvWebOS.call(SERVICE + 'stop', {}, null);
         if (container) container.classList.add('hidden');
     }
 

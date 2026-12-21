@@ -264,3 +264,35 @@ body.rail-open #clock, body.vod-open #clock.left { right: 40px; left: auto; }
 .tracks-hint { position: absolute; left: 120px; bottom: 34px; font-size: 19px; color: #9d9188; }
 /* zolang het open is: spelerbalk en ondertitel-overlay niet eroverheen */
 body.tracks-open #player-bar { display: none; }
+
+/* ── licentie: proefregel in het hoofdmenu (js/main-menu-ui.js) ── */
+.menu-trial { margin-left: 40px; padding: 12px 26px; border-radius: 999px; display: flex; flex-direction: column; justify-content: center;
+  background: rgba(232, 119, 46, 0.16); border: 2px solid rgba(255, 154, 77, 0.55); }
+.menu-trial-days { font-size: 28px; font-weight: 700; color: #ffb27a; line-height: 1.2; }
+.menu-trial-how { font-size: 22px; color: #e6d8cc; line-height: 1.3; }
+
+/* ── licentie: betaalscherm als de proef voorbij is (js/license.js) ── */
+#license-view { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 150; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(1200px 800px at 85% 0%, rgba(232, 119, 46, 0.32), transparent 62%), #0d0b0a; }
+#license-view.hidden { display: none; }
+.license-box { width: 1600px; display: flex; justify-content: space-between; align-items: center; }
+.license-main { width: 960px; }
+.license-head { display: flex; align-items: center; margin-bottom: 48px; }
+.license-logo { width: 84px; height: 84px; border-radius: 20px; }
+.license-title { font-size: 68px; font-weight: 800; color: #fff; line-height: 1.1; margin-bottom: 24px; }
+.license-text { font-size: 32px; line-height: 1.45; color: #e6d8cc; margin-bottom: 30px; }
+.license-steps { font-size: 30px; line-height: 1.6; color: #fff; padding-left: 44px; margin: 0 0 34px; }
+.license-steps li::marker { color: #ff9a4d; font-weight: 800; }
+.license-code-row { display: inline-flex; align-items: center; padding: 14px 28px; border-radius: 20px; margin-bottom: 18px;
+  background: rgba(255, 255, 255, 0.07); border: 2px solid rgba(255, 255, 255, 0.12); }
+.license-code-label { font-size: 26px; color: #b7aca3; }
+.license-code { font-size: 46px; font-weight: 800; letter-spacing: 6px; color: #ff9a4d; font-family: 'Inter', monospace; }
+.license-url { font-size: 28px; color: #ff9a4d; margin-bottom: 26px; }
+.license-status { font-size: 30px; color: #b7aca3; min-height: 42px; }
+.license-status.error { color: #ff8a7a; }
+.license-keys { font-size: 24px; color: #8a7f77; margin-top: 30px; }
+.license-qr { width: 500px; padding: 26px 26px 20px; box-sizing: border-box; background: #fff; border-radius: 28px; text-align: center;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 154, 77, 0.45); }
+.license-qr svg { width: 100%; height: auto; display: block; }
+.license-qr-cap { font-size: 28px; font-weight: 700; color: #1a0f08; margin-top: 10px; }
+.license-code-label { margin-right: 22px; }

@@ -786,17 +786,28 @@ function appVersion() {
     catch (e) { return ''; }
 }
 
+function licenceInfo() {
+    const l = License.state();
+    const st = l.status === 'active' ? I18n.t('licence.active') : l.status === 'expired' ? I18n.t('licence.expired')
+        : l.status === 'trial' ? (l.daysLeft <= 1 ? I18n.t('licence.trialLast') : I18n.t('licence.trialDays', { n: l.daysLeft }))
+        : I18n.t('licence.unknown');
+    const rows = [[I18n.t('licence.title'), st]];
+    if (l.code) rows.push([I18n.t('licence.code'), l.code + (l.status === 'active' ? '' : '  ·  ' + l.url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))]);
+    return rows;
+}
+
 function settingsInfo() {
     const version = [I18n.t('info.version'), appVersion() || '—'];
-    if (!CONFIG.tv) return [version, [I18n.t('info.addon'), I18n.t('info.addonNotRegistered')]];
+    if (!CONFIG.tv) return [version].concat(licenceInfo(), [[I18n.t('info.addon'), I18n.t('info.addonNotRegistered')]]);
     return [
         version,
+    ].concat(licenceInfo(), [
         [I18n.t('info.tv'), CONFIG.tv.name + (CONFIG.tv.area ? ' · ' + CONFIG.tv.area : '')],
         [I18n.t('info.tvId'), CONFIG.tv.tv_id],
         [I18n.t('info.topics'), 'iptv/' + CONFIG.tv.tv_id + '/…  (set_channel, command, set_playlist, state)'],
         [I18n.t('info.addon'), I18n.t(addonReg && addonReg.fromCache ? 'info.addonCached' : 'info.addonConnected')],
         [I18n.t('info.playlists'), CONFIG.playlists.map(p => p.name).join(', ') || I18n.t('info.none')]
-    ];
+    ]);
 }
 
 // ───────────────────────── Выбор плейлиста ─────────────────────────
@@ -2002,6 +2013,13 @@ async function main() {
         getActive: () => (HomeUI.isOpen() ? 'live' : VodUI.getKind() === 'series' ? 'series' : 'movies')
     });
     MainMenuUI.init(document.getElementById('main-menu'), { onPick: pickFromMainMenu });
+    // Licentie: proef-regel in het hoofdmenu, betaalscherm als de proef voorbij is (js/license.js)
+    License.onChange((l) => MainMenuUI.setLicence(l));
+    LicenseUI.init(document.getElementById('license-view'), {
+        onLock: () => { try { saveVodPosition(); Player.stop(); } catch (e) { /* nog niets aan het spelen */ } },
+        onUnlock: () => showToast(I18n.t('licence.thanks'), 'ok', 6000)
+    });
+    License.init();
     ExitDialogUI.init(document.getElementById('exit-dialog'));
     PairingUI.init(document.getElementById('pairing-view'));
     WizardUI.init(document.getElementById('wizard-view'), {

@@ -180,7 +180,7 @@ function main() {
             resolution: '1920x1080',
             // BACK (461) приходит в приложение, а не закрывает его
             disableBackHistoryAPI: true,
-            requiredPermissions: ['audio.operation', 'time.query', 'devices']
+            requiredPermissions: ['audio.operation', 'time.query', 'devices', 'deviceid.query']
         }, null, 4));
 
         // 5) ipk

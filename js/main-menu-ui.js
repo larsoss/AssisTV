@@ -32,6 +32,7 @@ const MainMenuUI = (() => {
     let buttonsEl = null;
     let playlistsBtn = null;
     let settingsBtn = null;
+    let trialEl = null;
     let onPick = () => {};
     let state = { live: { enabled: true }, movies: { enabled: false }, series: { enabled: false }, playlists: false };
     let zone = 'tiles';      // 'tiles' | 'buttons'
@@ -50,6 +51,9 @@ const MainMenuUI = (() => {
         const head = document.createElement('div');
         head.className = 'menu-head';
         head.innerHTML = '<img class="menu-logo" src="icon.png" alt=""><span class="menu-brand">Ultimate <b>IPTV</b></span>';
+        trialEl = document.createElement('div');
+        trialEl.className = 'menu-trial hidden';
+        head.appendChild(trialEl);
         inner.appendChild(head);
 
         const row = document.createElement('div');
@@ -124,6 +128,23 @@ const MainMenuUI = (() => {
         settingsBtn.classList.toggle('focused', zone === 'buttons' && list[btnIdx] === 'settings');
     }
 
+    /** Licentie (js/license.js): tijdens de proef een duidelijke regel bovenaan, anders niets. */
+    function setLicence(l) {
+        if (!trialEl) return;
+        const show = l && l.status === 'trial';
+        trialEl.classList.toggle('hidden', !show);
+        if (!show) return;
+        trialEl.innerHTML = '';
+        const a = document.createElement('span');
+        a.className = 'menu-trial-days';
+        a.textContent = l.daysLeft <= 1 ? I18n.t('licence.trialLast') : I18n.t('licence.trialDays', { n: l.daysLeft });
+        const b = document.createElement('span');
+        b.className = 'menu-trial-how';
+        b.textContent = I18n.t('licence.trialHow', { price: String(l.price || '20.00').replace('.00', ''), code: l.code });
+        trialEl.appendChild(a);
+        trialEl.appendChild(b);
+    }
+
     function setState(s) {
         state = Object.assign({}, state, s);
         if (!enabled(TILES[tileIdx])) tileIdx = firstEnabled(tileIdx);
@@ -178,7 +199,7 @@ const MainMenuUI = (() => {
 
     function getFocus() { return zone === 'tiles' ? TILES[tileIdx] : buttons()[btnIdx]; }
 
-    return { init, setState, open, close, isOpen, moveHorizontal, moveVertical, activate, getFocus };
+    return { init, setLicence, setState, open, close, isOpen, moveHorizontal, moveVertical, activate, getFocus };
 })();
 
 if (typeof module !== 'undefined') module.exports = { MainMenuUI };

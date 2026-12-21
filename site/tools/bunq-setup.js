@@ -57,7 +57,7 @@ function request(method, path, body, headers, key) {
 const pick = (arr, type) => (arr.find((x) => x[type]) || {})[type];
 
 (async () => {
-  const apiKey = await askHidden('bunq API-sleutel (wordt niet getoond en niet bewaard): ');
+  const apiKey = process.env.BUNQ_API_KEY || await askHidden('bunq API-sleutel (wordt niet getoond en niet bewaard): ');
   if (!/^[a-z0-9]{30,}$/i.test(apiKey)) { console.error('Dat lijkt geen bunq API-sleutel.'); process.exit(1); }
 
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -86,6 +86,7 @@ const pick = (arr, type) => (arr.find((x) => x[type]) || {})[type];
   // alleen meldingen van de IPTV-rekening, niet van je privérekeningen
   let acc = active.filter((a) => /iptv/i.test(a.description || ''));
   if (acc.length !== 1) {
+    if (!process.stdin.isTTY) { console.error('Meerdere/geen IPTV-rekeningen gevonden; draai het script interactief.'); process.exit(1); }
     const n = parseInt(await ask('Op welke rekening komen de betalingen binnen? Nummer: '), 10);
     acc = active[n - 1] ? [active[n - 1]] : [];
   }

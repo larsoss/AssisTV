@@ -72,6 +72,8 @@ with sync_playwright() as p:
     key("Enter", 2500)   # Films
     check(vis("vod-view") and vis("nav-rail"), "Films open with the rail")
     check(rail()["active"] == "rail-movies", "rail: Films active")
+    hdr = pg.evaluate("[...document.querySelectorAll('.vod-header-btn')].map(b => b.textContent)")
+    check(any(h.startswith("Movie groups: ") for h in hdr) and pg.evaluate("I18n.t('vod.src.movieGroups', null, 'nl')") == "Filmgroepen", "source labels translated " + json.dumps(hdr))
     check(pg.evaluate("!!document.querySelector('.vod-hero-title')") and pg.evaluate("document.querySelector('.vod-hero-title').innerText") != "Movies",
           "hero shows a movie even while the focus is on an empty row")
     for _ in range(4):   # naar de eerste rij met films

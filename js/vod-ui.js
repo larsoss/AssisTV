@@ -35,6 +35,16 @@ const VodUI = (() => {
     const EP_VISIBLE = 5;
     const QUALITY_ORDER = ['auto', '2160', '1440', '1080', '720', '480'];
 
+    // Vaste namen die de bronnen (xtream.js, m3u.js) in het Engels geven: in de taal van de app.
+    // Namen van de aanbieder zelf (categorieën, groepen) blijven zoals ze zijn.
+    const SRC_TITLES = { 'New movies': 'vod.src.newMovies', 'New series': 'vod.src.newSeries', 'Movies': 'vod.src.movies',
+        'Series': 'vod.src.series', 'Type': 'vod.src.type', 'Movie categories': 'vod.src.movieCats', 'Series categories': 'vod.src.seriesCats',
+        'Movie groups': 'vod.src.movieGroups', 'Series groups': 'vod.src.seriesGroups' };
+    function srcTitle(t) {
+        const k = SRC_TITLES[t];
+        return k ? I18n.t(k) : t;
+    }
+
     let container = null;
     let headerEl = null;
     let recentEl = null;
@@ -222,7 +232,7 @@ const VodUI = (() => {
             // (наполняется с телефона и голосом, пустая лента на экране только мешает — просьба пользователя)
             const watch = ofKind(VodWatchlist.asItems()).length ? [watchRow()] : [];
             rows = watch.concat([favRow()]).concat(r.categories.map((c, i) => ({
-                title: c.title, request: c.request, cacheKey: 'r' + i, items: [], count: null,
+                title: srcTitle(c.title), request: c.request, cacheKey: 'r' + i, items: [], count: null,
                 previewLimit: c.previewLimit || 0, nextRequest: null,
                 loading: true, error: null, focusCol: 0, firstCol: 0
             })));
@@ -526,7 +536,7 @@ const VodUI = (() => {
         const buttons = [{ id: 'search', label: I18n.t('vod.search') }];
         (root ? root.filters : []).forEach((f, i) => {
             const sel = filterSel[i];
-            buttons.push({ id: 'filter', fi: i, label: f.title + ': ' + (sel != null ? f.items[sel].title : I18n.t('vod.filterAll')) });
+            buttons.push({ id: 'filter', fi: i, label: srcTitle(f.title) + ': ' + (sel != null ? srcTitle(f.items[sel].title) : I18n.t('vod.filterAll')) });
         });
         if (Object.keys(filterSel).length) buttons.push({ id: 'reset', label: I18n.t('vod.filterReset') });
         return buttons;
@@ -1509,8 +1519,8 @@ const VodUI = (() => {
         const f = root.filters[fi];
         const sel = filterSel[fi];
         picker = {
-            title: f.title,
-            options: [I18n.t('vod.all')].concat(f.items.map(i => i.title)),
+            title: srcTitle(f.title),
+            options: [I18n.t('vod.all')].concat(f.items.map(i => srcTitle(i.title))),
             focus: sel != null ? sel + 1 : 0,
             onPick: (idx) => {
                 if (idx === 0) delete filterSel[fi];
@@ -1525,7 +1535,7 @@ const VodUI = (() => {
         const keys = Object.keys(filterSel);
         if (!keys.length) { if (screen === 'list' && list.kind === 'filter') backToMain(); else render(); return; }
         searchInput.value = '';
-        const labels = keys.map(fi => root.filters[fi].items[filterSel[fi]].title);
+        const labels = keys.map(fi => srcTitle(root.filters[fi].items[filterSel[fi]].title));
         const request = client.filterRequest(keys.map(fi => root.filters[fi].items[filterSel[fi]].request));
         openList('filter', I18n.t('vod.filterTitle', { list: labels.join(' · ') }), request);
     }

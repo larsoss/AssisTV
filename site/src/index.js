@@ -5,6 +5,7 @@ import de from './i18n/de.json';
 import fr from './i18n/fr.json';
 import es from './i18n/es.json';
 import { legal } from './legal.js';
+import { ADMIN_HTML } from './admin-page.js';
 
 const HAND = { en, nl, de, fr, es };
 const HAND_LANGS = Object.keys(HAND);
@@ -454,28 +455,57 @@ function legalPage(kind, lang, env) {
 }
 
 // ---------- beheer ----------
+// Alles onder /admin/api/ vraagt de ADMIN_TOKEN (Authorization: Bearer …). De pagina /admin zelf is leeg zonder token.
 async function admin(req, env, url) {
   const auth = req.headers.get('authorization') || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!env.ADMIN_TOKEN || !safeEqual(tok, env.ADMIN_TOKEN)) return json({ error: 'unauthorized' }, 401);
-  if (url.pathname === '/admin/api/devices') {
-    const r = await env.DB.prepare('SELECT code, platform, model, app_version, created_at, trial_ends, activated_at, activated_by, last_seen, note FROM devices ORDER BY created_at DESC LIMIT 500').all();
-    return json(r.results);
+  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const code = normCode(body.code);
+  const path = url.pathname;
+
+  if (path === '/admin/api/devices') {
+    const q = String(url.searchParams.get('q') || '').trim();
+    const like = '%' + q.replace(/[%_]/g, '') + '%';
+    const r = await env.DB.prepare(`SELECT d.code, d.platform, d.model, d.app_version, d.created_at, d.trial_ends, d.activated_at, d.activated_by,
+        d.last_seen, d.note,
+        (SELECT provider || ':' || status FROM payments p WHERE p.code = d.code ORDER BY p.updated_at DESC LIMIT 1) AS last_payment
+      FROM devices d
+      WHERE ? = '' OR d.code LIKE ? OR IFNULL(d.model,'') LIKE ? OR IFNULL(d.note,'') LIKE ?
+      ORDER BY d.created_at DESC LIMIT 1000`).bind(q, like, like, like).all();
+    const now = Date.now();
+    const rows = r.results.map((d) => ({ ...d, status: d.activated_at ? 'active' : now >= d.trial_ends ? 'expired' : 'trial' }));
+    const stats = await env.DB.prepare(`SELECT COUNT(*) AS total,
+        SUM(CASE WHEN activated_at IS NOT NULL THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN activated_at IS NULL AND trial_ends > ? THEN 1 ELSE 0 END) AS trial,
+        SUM(CASE WHEN activated_at IS NULL AND trial_ends <= ? THEN 1 ELSE 0 END) AS expired,
+        (SELECT COUNT(*) FROM payments WHERE status = 'paid' AND provider IN ('paypal','bunq')) AS paid_real
+      FROM devices`).bind(now, now).first();
+    return json({ rows, stats, mode: env.MODE, price: env.PRICE_EUR });
   }
-  if (url.pathname === '/admin/api/activate' && req.method === 'POST') {
-    const b = await req.json().catch(() => ({}));
-    const code = normCode(b.code);
-    if (!code || !(await getByCode(env, code))) return json({ error: 'not_found' }, 404);
-    await activate(env, code, 'admin', null);
-    if (b.note) await env.DB.prepare('UPDATE devices SET note = ? WHERE code = ?').bind(String(b.note).slice(0, 200), code).run();
-    return json({ ok: true, code });
+  if (!code) return json({ error: 'bad_code' }, 400);
+  const row = await getByCode(env, code);
+  if (!row) return json({ error: 'not_found' }, 404);
+
+  if (path === '/admin/api/update' && req.method === 'POST') {
+    const stmts = [];
+    if (typeof body.paid === 'boolean') {
+      stmts.push(body.paid
+        ? env.DB.prepare('UPDATE devices SET activated_at = COALESCE(activated_at, ?), activated_by = COALESCE(activated_by, ?) WHERE code = ?').bind(Date.now(), 'admin', code)
+        : env.DB.prepare('UPDATE devices SET activated_at = NULL, activated_by = NULL WHERE code = ?').bind(code));
+    }
+    if (typeof body.note === 'string') stmts.push(env.DB.prepare('UPDATE devices SET note = ? WHERE code = ?').bind(body.note.slice(0, 200) || null, code));
+    if (Number.isFinite(body.extendDays) && body.extendDays !== 0) {
+      const days = Math.max(-365, Math.min(365, Math.round(body.extendDays)));
+      stmts.push(env.DB.prepare('UPDATE devices SET trial_ends = MAX(trial_ends, ?) + ? WHERE code = ?').bind(days > 0 ? Date.now() : 0, days * DAY, code));
+    }
+    if (!stmts.length) return json({ error: 'nothing' }, 400);
+    await env.DB.batch(stmts);
+    return json({ ok: true, device: licenceView(await getByCode(env, code)) });
   }
-  if (url.pathname === '/admin/api/revoke' && req.method === 'POST') {
-    const b = await req.json().catch(() => ({}));
-    const code = normCode(b.code);
-    if (!code) return json({ error: 'bad_code' }, 400);
-    await env.DB.prepare('UPDATE devices SET activated_at = NULL, activated_by = NULL WHERE code = ?').bind(code).run();
-    return json({ ok: true, code });
+  if (path === '/admin/api/delete' && req.method === 'POST') {
+    await env.DB.prepare('DELETE FROM devices WHERE code = ?').bind(code).run();
+    return json({ ok: true });
   }
   return json({ error: 'not_found' }, 404);
 }
@@ -504,6 +534,10 @@ export default {
       if (p === '/pay/paypal/return') return paypalReturn(url, env);
       if (p === '/pay/bunq/callback' && req.method === 'POST') return bunqCallback(req, env, url);
       if (p.startsWith('/admin/api/')) return admin(req, env, url);
+      if (p === '/admin' || p === '/admin/') {
+        return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+          'x-robots-tag': 'noindex, nofollow', ...SEC_HEADERS } });
+      }
 
       if (p === '/lang') {
         const l = url.searchParams.get('l');

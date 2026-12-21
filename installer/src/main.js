@@ -21,7 +21,6 @@ if (require.extensions && !require.extensions['.html']) {
 const PAGE = require('../ui/index.html');
 
 const VERSION = '0.1.0';
-const DEFAULT_REPO = 'larsoss/ultimate-iptv';
 const REMOTE_DIR = '/home/owner/share/tmp/sdk_tools';
 const SAMSUNG_PORT = 4794; // сюда Samsung возвращает вход — адрес задан у Samsung, поменять нельзя
 const MAX_PACKAGE = 200 * 1024 * 1024;
@@ -100,23 +99,6 @@ async function ensureSdb() {
     return state.sdb;
 }
 
-async function loadFromGitHub(repo) {
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw fail('bad_repo');
-    setProgress('download', 0);
-    const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
-        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'ultimateiptv-installer' },
-        signal: AbortSignal.timeout(30000)
-    });
-    if (res.status === 404) throw fail('no_release', repo);
-    if (!res.ok) throw fail('github_error', 'HTTP ' + res.status);
-    const release = await res.json();
-    const asset = (release.assets || []).find((a) => /\.wgt$/i.test(a.name));
-    if (!asset) throw fail('no_release', repo);
-    if (asset.size > MAX_PACKAGE) throw fail('too_big');
-    const file = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'ultimateiptv-installer' }, signal: AbortSignal.timeout(180000) });
-    if (!file.ok) throw fail('github_error', 'HTTP ' + file.status);
-    return setPackage(Buffer.from(await file.arrayBuffer()), repo + ' · ' + asset.name);
-}
 
 async function setPackage(buffer, source) {
     const info = await pkg.inspect(buffer);
@@ -266,8 +248,6 @@ const routes = {
     'GET /api/scan': async () => ({ tvs: await tv.scan() }),
     'POST /api/tv': async (b) => selectTv(b.host),
     'POST /api/connect': async () => connectTv(),
-    'POST /api/package/default': async () => loadFromGitHub(DEFAULT_REPO),
-    'POST /api/package/github': async (b) => loadFromGitHub(String(b.repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '')),
     'GET /api/status': async () => ({ progress: state.progress, samsung: state.samsung }),
     'POST /api/samsung/start': async () => {
         if (samsungPortError) throw fail('samsung_port', samsungPortError);
@@ -303,7 +283,7 @@ async function handle(req, res) {
     if (req.method === 'GET' && url.pathname === '/') {
         if (url.searchParams.get('k') !== token) return json(403, { error: 'forbidden' });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        return res.end(PAGE.replace('__TOKEN__', token).replace('__VERSION__', VERSION).replace('__DEFAULT_REPO__', DEFAULT_REPO));
+        return res.end(PAGE.replace('__TOKEN__', token).replace('__VERSION__', VERSION));
     }
     if (req.headers['x-token'] !== token) return json(403, { error: 'forbidden' });
     try {

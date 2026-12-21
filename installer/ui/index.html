@@ -60,12 +60,12 @@ footer a { color:var(--dim); }
 </header>
 <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
 <div class="card" id="card"></div>
-<footer><span id="ver"></span> · <a href="https://github.com/larsoss/ultimate-iptv" target="_blank" rel="noopener">github.com/larsoss/ultimate-iptv</a>
+<footer><span id="ver"></span> · <a href="https://ultimateiptvapp.com" target="_blank" rel="noopener">ultimateiptvapp.com</a>
   <div style="margin-top:12px"><button class="ghost" id="quit" type="button"></button></div></footer>
 </main>
 <script>
 'use strict';
-var TOKEN = '__TOKEN__', VERSION = '__VERSION__', DEFAULT_REPO = '__DEFAULT_REPO__';
+var TOKEN = '__TOKEN__', VERSION = '__VERSION__';
 
 var L = {
 en: {
@@ -80,8 +80,8 @@ en: {
   waitingDev: 'Waiting for the TV…', devWrongIp: 'Developer mode is on, but Host PC IP is {ip}. Enter the address shown above and restart the TV.',
   devOkRestart: 'Developer mode is on. If connecting fails, restart the TV: hold the power button for 5 seconds.',
   connecting: 'Connecting to the TV…', tryConnect: 'Check now',
-  s3: 'What to install', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Latest version from GitHub',
-  appFile: 'My own .wgt file', appFileHint: 'Any Tizen web app package from this computer', appRepo: 'From GitHub', appRepoHint: 'owner/repository — the .wgt from its latest release',
+  s3: 'What to install', s3tv: '{name} · Tizen {ver}', 
+  appFile: 'My own .wgt file', appFileHint: 'Any Tizen web app package from this computer', 
   load: 'Load', loading: 'Downloading…', chosen: '{name} {ver}', install: 'Install on the TV',
   s4: 'Sign in to Samsung', s4hint: 'TVs from 2023 on (Tizen 7+) only accept apps signed with your own free Samsung certificate. Sign in once; the installer creates the certificate for this TV by itself. Your password goes only to Samsung.',
   signin: 'Sign in to Samsung', waitSignin: 'Waiting for sign-in in the new tab…', creating: 'Creating the certificate (up to a minute)…',
@@ -94,7 +94,7 @@ en: {
   e_sdb_refused: 'The TV does not accept the connection: Developer Mode is off, or the TV was not restarted after turning it on.',
   e_sdb_rejected: 'The TV dropped the connection: the Host PC IP on the TV is not this computer\'s address, or the TV was not restarted.',
   e_sdb_timeout: 'The TV does not answer. Is it on?', e_sdb_no_answer: 'The TV does not answer. Is it on?', e_sdb_network: 'Network error while connecting to the TV.', e_sdb_reset: 'The TV reset the connection. Restart the TV and try again.',
-  e_no_release: 'No .wgt found in the latest release of {d}.', e_github_error: 'GitHub did not answer ({d}).', e_bad_repo: 'Write it as owner/repository.',
+  e_bad_repo: 'Write it as owner/repository.',
   e_not_wgt: 'This is not a Tizen web app package (.wgt).', e_too_big: 'The file is too large.', e_too_new: 'This app needs a newer TV (Tizen {d}).',
   e_need_samsung: 'Sign in to Samsung first.', e_samsung_port: 'Port 4794 is busy (is another installer running?). Close it and start again.',
   e_bad_samsung_answer: 'Unexpected answer from Samsung. Try again.', e_busy: 'Still working, wait a moment.', e_internal: 'Something went wrong: {d}', e_net: 'The installer window was closed. Start the program again.'
@@ -111,8 +111,8 @@ ru: {
   waitingDev: 'Жду телевизор…', devWrongIp: 'Режим разработчика включён, но в Host PC IP вписан {ip}. Впишите адрес, показанный выше, и перезагрузите телевизор.',
   devOkRestart: 'Режим разработчика включён. Если подключиться не удаётся — перезагрузите телевизор: удерживайте кнопку питания 5 секунд.',
   connecting: 'Подключаюсь к телевизору…', tryConnect: 'Проверить сейчас',
-  s3: 'Что установить', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Последняя версия с GitHub',
-  appFile: 'Свой файл .wgt', appFileHint: 'Любой пакет веб-приложения Tizen с этого компьютера', appRepo: 'С GitHub', appRepoHint: 'владелец/репозиторий — .wgt из последнего релиза',
+  s3: 'Что установить', s3tv: '{name} · Tizen {ver}', 
+  appFile: 'Свой файл .wgt', appFileHint: 'Любой пакет веб-приложения Tizen с этого компьютера', 
   load: 'Загрузить', loading: 'Скачиваю…', chosen: '{name} {ver}', install: 'Установить на телевизор',
   s4: 'Вход в Samsung', s4hint: 'Телевизоры с 2023 года (Tizen 7 и новее) принимают только приложения, подписанные вашим бесплатным сертификатом Samsung. Войдите один раз — сертификат для этого телевизора программа сделает сама. Пароль уходит только в Samsung.',
   signin: 'Войти в Samsung', waitSignin: 'Жду входа в новой вкладке…', creating: 'Создаю сертификат (до минуты)…',
@@ -125,7 +125,7 @@ ru: {
   e_sdb_refused: 'Телевизор не принимает подключение: режим разработчика выключен или телевизор не перезагрузили после включения.',
   e_sdb_rejected: 'Телевизор сбросил подключение: в Host PC IP вписан не адрес этого компьютера или телевизор не перезагрузили.',
   e_sdb_timeout: 'Телевизор не отвечает. Он включён?', e_sdb_no_answer: 'Телевизор не отвечает. Он включён?', e_sdb_network: 'Ошибка сети при подключении к телевизору.', e_sdb_reset: 'Телевизор оборвал подключение. Перезагрузите телевизор и попробуйте снова.',
-  e_no_release: 'В последнем релизе {d} нет файла .wgt.', e_github_error: 'GitHub не ответил ({d}).', e_bad_repo: 'Напишите в виде владелец/репозиторий.',
+  e_bad_repo: 'Напишите в виде владелец/репозиторий.',
   e_not_wgt: 'Это не пакет веб-приложения Tizen (.wgt).', e_too_big: 'Файл слишком большой.', e_too_new: 'Этому приложению нужен телевизор новее (Tizen {d}).',
   e_need_samsung: 'Сначала войдите в Samsung.', e_samsung_port: 'Порт 4794 занят (запущен другой установщик?). Закройте его и запустите программу снова.',
   e_bad_samsung_answer: 'Неожиданный ответ Samsung. Попробуйте ещё раз.', e_busy: 'Ещё работаю, подождите.', e_internal: 'Что-то пошло не так: {d}', e_net: 'Окно установщика закрыто. Запустите программу снова.'
@@ -142,8 +142,8 @@ uk: {
   waitingDev: 'Чекаю на телевізор…', devWrongIp: 'Режим розробника увімкнено, але в Host PC IP вписано {ip}. Впишіть адресу, показану вище, і перезавантажте телевізор.',
   devOkRestart: 'Режим розробника увімкнено. Якщо підключитися не вдається — перезавантажте телевізор: утримуйте кнопку живлення 5 секунд.',
   connecting: 'Підключаюся до телевізора…', tryConnect: 'Перевірити зараз',
-  s3: 'Що встановити', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Остання версія з GitHub',
-  appFile: 'Свій файл .wgt', appFileHint: 'Будь-який пакет вебзастосунку Tizen з цього комп\'ютера', appRepo: 'З GitHub', appRepoHint: 'власник/репозиторій — .wgt з останнього релізу',
+  s3: 'Що встановити', s3tv: '{name} · Tizen {ver}', 
+  appFile: 'Свій файл .wgt', appFileHint: 'Будь-який пакет вебзастосунку Tizen з цього комп\'ютера', 
   load: 'Завантажити', loading: 'Завантажую…', chosen: '{name} {ver}', install: 'Встановити на телевізор',
   s4: 'Вхід у Samsung', s4hint: 'Телевізори з 2023 року (Tizen 7 і новіші) приймають лише застосунки, підписані вашим безкоштовним сертифікатом Samsung. Увійдіть один раз — сертифікат для цього телевізора програма зробить сама. Пароль іде лише до Samsung.',
   signin: 'Увійти в Samsung', waitSignin: 'Чекаю на вхід у новій вкладці…', creating: 'Створюю сертифікат (до хвилини)…',
@@ -156,7 +156,7 @@ uk: {
   e_sdb_refused: 'Телевізор не приймає підключення: режим розробника вимкнено або телевізор не перезавантажили після ввімкнення.',
   e_sdb_rejected: 'Телевізор скинув підключення: у Host PC IP вписано не адресу цього комп\'ютера або телевізор не перезавантажили.',
   e_sdb_timeout: 'Телевізор не відповідає. Він увімкнений?', e_sdb_no_answer: 'Телевізор не відповідає. Він увімкнений?', e_sdb_network: 'Помилка мережі під час підключення до телевізора.', e_sdb_reset: 'Телевізор обірвав підключення. Перезавантажте телевізор і спробуйте знову.',
-  e_no_release: 'В останньому релізі {d} немає файлу .wgt.', e_github_error: 'GitHub не відповів ({d}).', e_bad_repo: 'Напишіть у вигляді власник/репозиторій.',
+  e_bad_repo: 'Напишіть у вигляді власник/репозиторій.',
   e_not_wgt: 'Це не пакет вебзастосунку Tizen (.wgt).', e_too_big: 'Файл завеликий.', e_too_new: 'Цьому застосунку потрібен новіший телевізор (Tizen {d}).',
   e_need_samsung: 'Спершу увійдіть у Samsung.', e_samsung_port: 'Порт 4794 зайнятий (запущено інший установник?). Закрийте його й запустіть програму знову.',
   e_bad_samsung_answer: 'Неочікувана відповідь Samsung. Спробуйте ще раз.', e_busy: 'Ще працюю, зачекайте.', e_internal: 'Щось пішло не так: {d}', e_net: 'Вікно установника закрито. Запустіть програму знову.'
@@ -173,8 +173,8 @@ de: {
   waitingDev: 'Warte auf den Fernseher…', devWrongIp: 'Der Entwicklermodus ist an, aber als Host PC IP steht {ip}. Tragen Sie die oben gezeigte Adresse ein und starten Sie den Fernseher neu.',
   devOkRestart: 'Der Entwicklermodus ist an. Klappt die Verbindung nicht, starten Sie den Fernseher neu: Ein/Aus-Taste 5 Sekunden halten.',
   connecting: 'Verbinde mit dem Fernseher…', tryConnect: 'Jetzt prüfen',
-  s3: 'Was installieren', s3tv: '{name} · Tizen {ver}', appDefault: 'Ultimate IPTV', appDefaultHint: 'Neueste Version von GitHub',
-  appFile: 'Eigene .wgt-Datei', appFileHint: 'Beliebiges Tizen-Web-App-Paket von diesem Computer', appRepo: 'Von GitHub', appRepoHint: 'Besitzer/Repository — die .wgt aus dem neuesten Release',
+  s3: 'Was installieren', s3tv: '{name} · Tizen {ver}', 
+  appFile: 'Eigene .wgt-Datei', appFileHint: 'Beliebiges Tizen-Web-App-Paket von diesem Computer', 
   load: 'Laden', loading: 'Lade herunter…', chosen: '{name} {ver}', install: 'Auf dem Fernseher installieren',
   s4: 'Bei Samsung anmelden', s4hint: 'Fernseher ab 2023 (Tizen 7+) nehmen nur Apps an, die mit Ihrem eigenen kostenlosen Samsung-Zertifikat signiert sind. Melden Sie sich einmal an — das Zertifikat für diesen Fernseher erstellt das Programm selbst. Ihr Passwort geht nur an Samsung.',
   signin: 'Bei Samsung anmelden', waitSignin: 'Warte auf die Anmeldung im neuen Tab…', creating: 'Erstelle das Zertifikat (bis zu einer Minute)…',
@@ -187,7 +187,7 @@ de: {
   e_sdb_refused: 'Der Fernseher nimmt die Verbindung nicht an: Der Entwicklermodus ist aus oder der Fernseher wurde danach nicht neu gestartet.',
   e_sdb_rejected: 'Der Fernseher hat die Verbindung getrennt: Bei Host PC IP steht nicht die Adresse dieses Computers oder der Fernseher wurde nicht neu gestartet.',
   e_sdb_timeout: 'Der Fernseher antwortet nicht. Ist er an?', e_sdb_no_answer: 'Der Fernseher antwortet nicht. Ist er an?', e_sdb_network: 'Netzwerkfehler beim Verbinden mit dem Fernseher.', e_sdb_reset: 'Der Fernseher hat die Verbindung zurückgesetzt. Fernseher neu starten und erneut versuchen.',
-  e_no_release: 'Im neuesten Release von {d} gibt es keine .wgt-Datei.', e_github_error: 'GitHub hat nicht geantwortet ({d}).', e_bad_repo: 'Schreiben Sie es als Besitzer/Repository.',
+  e_bad_repo: 'Schreiben Sie es als Besitzer/Repository.',
   e_not_wgt: 'Das ist kein Tizen-Web-App-Paket (.wgt).', e_too_big: 'Die Datei ist zu groß.', e_too_new: 'Diese App braucht einen neueren Fernseher (Tizen {d}).',
   e_need_samsung: 'Melden Sie sich zuerst bei Samsung an.', e_samsung_port: 'Port 4794 ist belegt (läuft ein anderer Installer?). Schließen Sie ihn und starten Sie das Programm neu.',
   e_bad_samsung_answer: 'Unerwartete Antwort von Samsung. Bitte erneut versuchen.', e_busy: 'Arbeite noch, einen Moment.', e_internal: 'Etwas ist schiefgelaufen: {d}', e_net: 'Das Installer-Fenster wurde geschlossen. Starten Sie das Programm erneut.'
@@ -239,7 +239,7 @@ function api(method, path, body, raw) {
   return fetch(path, opt).then(function (r) { return r.json(); }).catch(function () { return { error: 'net' }; });
 }
 
-var S = { step: 1, tvs: null, scanning: false, tv: null, pcIp: '', known: true, dev: null, conn: null, pkg: null, mode: 'default', msg: null, result: null, work: '' };
+var S = { step: 1, tvs: null, scanning: false, tv: null, pcIp: '', known: true, dev: null, conn: null, pkg: null, mode: 'file', msg: null, result: null, work: '' };
 var timer = null;
 function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 function go(step) { stopTimer(); S.step = step; S.msg = null; render(); }
@@ -304,7 +304,7 @@ function connect(fromList) {
       return;
     }
     S.conn = r; go(3);
-    if (!S.pkg) choose('default');
+    if (!S.pkg) choose('file');
   });
 }
 function viewDev(card) {
@@ -339,11 +339,8 @@ function viewDev(card) {
 function choose(mode, arg) {
   S.mode = mode; S.msg = null;
   if (mode === 'file' && !arg) { S.pkg = null; return render(); }
-  if (mode === 'github' && !arg) { S.pkg = null; return render(); }
   S.pkg = null; S.work = 'loading'; render();
-  var p = mode === 'default' ? api('POST', '/api/package/default')
-    : mode === 'github' ? api('POST', '/api/package/github', { repo: arg })
-    : api('POST', '/api/package/file?name=' + encodeURIComponent(arg.name), null, arg);
+  var p = api('POST', '/api/package/file?name=' + encodeURIComponent(arg.name), null, arg);
   p.then(function (r) {
     S.work = '';
     if (r.error) return msg('bad', errText(r));
@@ -354,7 +351,8 @@ function viewApp(card) {
   card.appendChild(el('h2', { text: t('s3') }));
   card.appendChild(el('p', { text: t('s3tv', { name: S.tv.name, ver: S.conn.platform || '?' }) }));
   var list = el('div', { class: 'list' });
-  [['default', 'appDefault', 'appDefaultHint'], ['file', 'appFile', 'appFileHint'], ['github', 'appRepo', 'appRepoHint']].forEach(function (o) {
+  // alleen een eigen .wgt-bestand
+  [['file', 'appFile', 'appFileHint']].forEach(function (o) {
     list.appendChild(el('button', { class: 'item' + (S.mode === o[0] ? ' sel' : ''), disabled: !!S.work, on: { click: function () { choose(o[0]); } } }, [
       el('span', { class: 'grow' }, [el('b', { text: t(o[1]) }), el('small', { text: t(o[2]) })])
     ]));
@@ -362,13 +360,6 @@ function viewApp(card) {
   card.appendChild(list);
   if (S.mode === 'file') {
     card.appendChild(el('input', { type: 'file', accept: '.wgt', on: { change: function (e) { if (e.target.files[0]) choose('file', e.target.files[0]); } } }));
-  }
-  if (S.mode === 'github') {
-    var input = el('input', { type: 'text', placeholder: DEFAULT_REPO });
-    var load = function () { if (input.value.trim()) choose('github', input.value.trim()); };
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
-    card.appendChild(input);
-    card.appendChild(el('div', { class: 'row' }, [el('button', { class: 'ghost', text: t('load'), disabled: !!S.work, on: { click: load } })]));
   }
   if (S.work) card.appendChild(el('p', { class: 'plain' }, [el('span', { class: 'spin' }), t('loading')]));
   if (S.pkg) card.appendChild(el('div', { class: 'msg ok' }, [el('b', { text: t('chosen', { name: S.pkg.name, ver: S.pkg.version }) }), el('pre', { text: S.pkg.source + ' · ' + Math.round(S.pkg.size / 1024) + ' KB · ' + S.pkg.appId })]));

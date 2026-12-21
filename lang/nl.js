@@ -54,7 +54,7 @@
         'about.text': "Vrije en open-source software (GPL‑3.0). Verkoopt geen zenders, films of abonnementen — je koppelt je eigen bronnen.",
         'about.source': "Code en handleidingen",
         'about.support': "Gebaseerd op",
-        'about.supportText': "Ultimate IPTV is gebaseerd op AssisTV van indoor25, vrije software onder de GPL-3.0-licentie. De broncode van beide is openbaar:",
+        'about.supportText': "Ultimate IPTV is gebaseerd op AssisTV van indoor25, vrije software onder de GPL-3.0-licentie. De broncode kun je downloaden op:",
         'about.keys': "OK of RETURN — sluiten",
         'page.support': "Steun het project",
         'pair.title': "Koppelen met Home Assistant",

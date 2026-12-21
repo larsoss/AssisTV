@@ -3,9 +3,9 @@
  * Открывается кнопкой в Настройках; OK или RETURN — закрыть (назад в Настройки).
  */
 const AboutUI = (() => {
-    const PROJECT_URL = 'github.com/larsoss/ultimate-iptv';
-    // GPL-3.0: the original project and its author stay named here
-    const ORIGIN_URL = 'github.com/indoor25/AssisTV';
+    // broncode (GPL-3.0) staat op de eigen website, niet op GitHub
+    const PROJECT_URL = 'ultimateiptvapp.com/source';
+    // GPL-3.0: het oorspronkelijke project en de maker blijven hier genoemd (zonder link)
     let container = null;
 
     function init(el) {
@@ -37,7 +37,7 @@ const AboutUI = (() => {
         const right = add('div', 'about-support');
         add('div', 'about-support-title', I18n.t('about.support'), right);
         add('div', 'about-support-text', I18n.t('about.supportText'), right);
-        add('div', 'about-link', ORIGIN_URL, right);
+        add('div', 'about-link', PROJECT_URL, right);
 
         add('div', 'about-keys', I18n.t('about.keys'));
         container.appendChild(box);

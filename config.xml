@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
-        id="https://larsoss.github.io/ultimate-iptv"
+        id="https://ultimateiptvapp.com/app"
         version="1.8.0"
         viewmodes="maximized">
     <tizen:application id="UltIptv001.UltimateIPTV" package="UltIptv001" required_version="6.0"/>

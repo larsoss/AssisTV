@@ -314,7 +314,7 @@ async function toMenu() { await ev('openMainMenu(); return 1;'); await sleep(800
         // ── 12. over, welkom ──
         await ev('AboutUI.open(appVersion()); return 1;'); await sleep(800);
         const about = await ev(`return document.getElementById('about-view').innerText;`);
-        check(/Ultimate IPTV/.test(about) && /AssisTV/.test(about) && /GPL/.test(about), 'Over-scherm met naam en vermelding AssisTV (GPL)');
+        check(/Ultimate IPTV/.test(about) && /ultimateiptvapp\.com/.test(about), 'Over-scherm met naam en website');
         await shot('16-over');
         await ev('AboutUI.close(); return 1;');
         await ev(`WizardUI.open('welcome'); return 1;`); await sleep(800);

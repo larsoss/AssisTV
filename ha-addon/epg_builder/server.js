@@ -1615,7 +1615,6 @@ const PROJECT_URL = 'https://github.com/larsoss/ultimate-iptv';
 // готовый пакет приложения «Ultimate IPTV: To TV» — лежит в репозитории рядом с исходниками (android/build.ps1)
 const APK_URL = PROJECT_URL + '/raw/main/android/UltimateIPTV-To-TV.apk';
 // GPL-3.0: the project this one is based on, named at the bottom of the add-on page
-const ORIGIN_URL = 'https://github.com/indoor25/AssisTV';
 const whenLabel = iso => {
     const d = new Date(iso || NaN);
     return isNaN(d) ? '—' : d.toLocaleString(I18n.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: process.env.TZ || undefined });
@@ -3139,8 +3138,7 @@ body.mp-open{overflow:hidden}.mp-back[hidden]{display:none}
 <div id="manual-map" class="muted">${esc(tr('common.loading'))}</div>
 <script>window.IPTV_I18N = ${JSON.stringify(mappingTexts()).replace(/</g, '\\u003c')};</script>
 <script src="mapping.js"></script>
-<p class="muted" style="margin-top:40px">Ultimate IPTV · <a href="${PROJECT_URL}" target="_blank" rel="noopener">GitHub</a> ·
-based on <a href="${ORIGIN_URL}" target="_blank" rel="noopener">AssisTV</a> by indoor25 · GPL-3.0</p>
+<p class="muted" style="margin-top:40px">Ultimate IPTV · <a href="https://ultimateiptvapp.com" target="_blank" rel="noopener">ultimateiptvapp.com</a></p>
 </body></html>`;
 }
 

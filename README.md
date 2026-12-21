@@ -1,179 +1,41 @@
 <p align="center"><img src="docs/logo/ultimateiptv-wordmark.png" width="420" alt="Ultimate IPTV"></p>
-<p align="center">
-  <a href="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml"><img src="https://github.com/larsoss/ultimate-iptv/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
-</p>
 
-# Ultimate IPTV — IPTV-плеер для Samsung TV с управлением из Home Assistant
+# Ultimate IPTV
 
-🇬🇧 **[English version](README.en.md)** · вся документация по-английски — в [docs/en/](docs/en/)
+🇬🇧 **[English version](README.en.md)**
 
-Свой IPTV-плеер для телевизоров Samsung (Tizen) и дополнение (аддон) для Home Assistant к нему.
+IPTV-speler voor **LG (webOS)**, **Samsung (Tizen)** en **Windows**, met een add-on voor **Home Assistant**.
 
-> **Ultimate IPTV — бесплатная программа с открытым кодом.** Она не содержит и не продаёт каналы, фильмы или
-> подписки: вы подключаете свои источники, которыми имеете право пользоваться. Сайты, продающие
-> «подписки Ultimate IPTV», к проекту отношения не имеют.
+Website, downloads en activeren: **[ultimateiptvapp.com](https://ultimateiptvapp.com)**
 
-## Как это выглядит
+> Ultimate IPTV is een mediaspeler. Hij levert en verkoopt geen zenders, films of abonnementen:
+> je koppelt je eigen afspeellijst (M3U of Xtream) waar je recht op hebt.
 
-<p align="center">
-  <a href="docs/screenshots/ru-home.jpg"><img src="docs/screenshots/ru-home.jpg" width="420" alt="Главный экран"></a>
-  <a href="docs/screenshots/ru-list-epg.jpg"><img src="docs/screenshots/ru-list-epg.jpg" width="420" alt="Список каналов и программа"></a><br>
-  <a href="docs/screenshots/ru-menu.jpg"><img src="docs/screenshots/ru-menu.jpg" width="420" alt="Меню каналов поверх эфира"></a>
-  <a href="docs/screenshots/ru-info.jpg"><img src="docs/screenshots/ru-info.jpg" width="420" alt="Описание передачи (▲)"></a><br>
-  <a href="docs/screenshots/ru-bar.jpg"><img src="docs/screenshots/ru-bar.jpg" width="420" alt="Панель плеера (▼)"></a>
-  <a href="docs/screenshots/ru-card.jpg"><img src="docs/screenshots/ru-card.jpg" width="420" alt="Карточка на дашборде Home Assistant"></a><br>
-  <a href="docs/screenshots/ru-vod.jpg"><img src="docs/screenshots/ru-vod.jpg" width="420" alt="Фильмы из плагина-источника"></a>
-  <a href="docs/screenshots/ru-vod-card.jpg"><img src="docs/screenshots/ru-vod-card.jpg" width="420" alt="Карточка фильма"></a><br>
-</p>
+## Wat hij kan
 
-<p align="center"><sub>Снимки со стенда: каналы — пример плейлиста, фильмы — плагин <a href="plugins/archive-org/README.md">Internet Archive</a>. Страница аддона в Home Assistant — <a href="docs/screenshots/ru-addon.jpg">здесь</a>.</sub></p>
+- Live tv met zendergids (EPG), favorieten en snel zappen
+- Films en series met posters, afleveringen en "gekeken"-vinkjes
+- Ondertitels (OpenSubtitles met je eigen API-sleutel) en keuze van geluidsspoor
+- Trakt-koppeling voor je kijkgeschiedenis
+- Instellen met je telefoon: scan de QR-code op de tv en vul alles in op je telefoon
+- Windows-app met omzetting van Dolby/AC3-geluid, zodat elke zender geluid heeft
+- Home Assistant: tv aanzetten, zender kiezen, films starten vanaf een dashboardkaart of met je stem
 
-## Зачем он нужен
+## Platforms
 
-Готовые IPTV-плееры для Samsung (OTT Player и подобные) хорошо показывают каналы, но управлять ими
-извне нельзя: нельзя сказать «включи Первый канал в спальне» и нельзя узнать из умного дома,
-что сейчас идёт. Этот плеер умеет всё, что умеют обычные, плюс полностью управляется из Home Assistant:
-кнопками на панели, автоматизациями, а также голосом или сообщением в чат голосового помощника (Assist).
+| Platform | Installeren |
+|---|---|
+| LG webOS | LG Content Store |
+| Samsung Tizen | Samsung-pakket (.wgt) via het installatieprogramma in `installer/` |
+| Windows 10/11 | [Downloaden](https://ultimateiptvapp.com/download) |
+| Home Assistant | add-on in `ha-addon/` |
 
-## Как это выглядит в жизни
+## Proef en abonnement
 
-Вы говорите колонке или пишете в чат Home Assistant обычными словами:
+Elke installatie krijgt 7 dagen gratis proef. Daarna activeer je op
+[ultimateiptvapp.com/activate](https://ultimateiptvapp.com/activate):
+6 maanden €3,99 · 1 jaar €5,99 · levenslang €19,99.
 
-| Вы | Что происходит |
-|----|----------------|
-| «Включи Первый канал в спальне» | телевизор в спальне включается сам, запускается плеер и канал |
-| «Что сейчас идёт?» | «На канале ICTV — „Факты“, до 20:00» |
-| «Включи с начала» | передача, которая уже идёт, начинается с её начала (из архива) |
-| «Когда сегодня футбол?» | находит передачу по всем каналам; «напомни» — напомнит за 5 минут |
-| «Включи Интерстеллар в 4К» | находит фильм во всех источниках и включает в нужном качестве |
-| «Какой рейтинг у фильма Дюна?» | оценки Кинопоиска и TMDB и короткий пересказ |
-| «Добавь в избранное» | фильм, который сейчас идёт, попадает в избранное |
-| «Найди мне фильмы на основе моего избранного» | на экране поверх картинки появляется страница с постерами, рейтингом и описанием — выбираете пультом или говорите «включи второй» |
-| «Ещё варианты» | новая подборка, без того, что уже показывали и что вы уже смотрели |
-| «Выключи телевизор через полчаса» | таймер сна |
+## Support
 
-Все примеры с пояснениями — в **[docs/usage.md](docs/usage.md)**.
-
-## Что умеет
-
-**Телевидение**
-
-- **Свой плейлист** (M3U) от вашего IPTV-провайдера, несколько плейлистов с переключением.
-- **Программа передач** (EPG) на каждый канал, из одного или нескольких источников XMLTV; описание передачи по кнопке ▲.
-- **Логотипы каналов** — из EPG, можно заменить своим.
-- **Группы и порядок каналов**: главный экран с плитками, свой порядок каналов (сохраняется).
-- **Архив** (прошедшие передачи), если его даёт провайдер: перемотка, пауза, «с начала», перемотка прямо в эфире.
-- **Таймер сна**: телевизор выключится сам, звук в последнюю минуту плавно затихает.
-- **Напоминания о передачах**: плашка на экране и голос за 5 минут до начала.
-- **Родительский контроль**: группы каналов под PIN-кодом.
-
-**Фильмы и сериалы**
-
-- **Источники-плагины**: видеопортал провайдера и другие; новый источник ставится одним файлом,
-  без переустановки приложения на телевизоре. Готовый пример без ключей —
-  [Internet Archive](plugins/archive-org/README.md): классика кино из общественного достояния.
-- Поиск, фильтры, «продолжить просмотр», выбор серии, качества и озвучки.
-- **Рейтинги Кинопоиска и TMDB**, жанры, описание; **рецензии зрителей** — отдельным экраном.
-- **Избранное** — общее на все телевизоры, все источники и карточку Home Assistant.
-- **Подборка по избранному**: помощник с ИИ подбирает фильмы под ваш вкус и показывает их страницей
-  с постерами поверх изображения; просмотренное больше не предлагается.
-
-**Управление**
-
-- **Пульт Samsung**: обычные и медиа-кнопки, работает и на новых пультах без цветных кнопок.
-- **Языки**: русский, английский, украинский, немецкий. Добавить свой — [lang/README.md](lang/README.md).
-- **Home Assistant**:
-  - карточка на панели: что идёт, каналы, громкость, архив, фильмы и избранное, включение телевизора;
-  - каждый телевизор — отдельное устройство в HA (канал, передача, громкость, кнопки);
-  - **голос и чат через Assist** с любым ИИ (Google Gemini, OpenAI, DeepSeek, локальная модель…);
-  - несколько телевизоров: команда уходит на нужный по названию или комнате, выключенный включается сам.
-
-## Как это устроено
-
-```
- Провайдер IPTV                 Home Assistant (Raspberry Pi или другой компьютер)
- ─────────────                  ───────────────────────────────────────────────────
- плейлист M3U  ────────►  ┌──  аддон «Ultimate IPTV»  ───────────┐
- программа EPG ────────►  │    готовит каналы и программу  │
- фильмы        ────────►  │    знает все телевизоры        │
-                          │                                │
-                          │    Mosquitto (MQTT)  ◄── карточка IPTV, Assist, автоматизации
-                          └────────────┬───────────────────┘
-                                       │  домашняя сеть
-                        ┌──────────────┴──────────────┐
-                 Samsung TV (плеер)            Samsung TV (плеер)
-```
-
-- Программа передач от провайдера огромная (сотни мегабайт) — телевизор её не переварит.
-  Поэтому её разбирает аддон на сервере Home Assistant и отдаёт телевизору маленький готовый файл.
-- Телевизор сам находит аддон, регистрируется и получает плейлисты. Команды из Home Assistant
-  приходят ему через MQTT-брокер Mosquitto.
-- Голосовой помощник ничего не знает о телевизорах: он вызывает готовые скрипты, а аддон сам решает,
-  какой телевизор включить, где искать фильм и что ответить.
-
-## Что понадобится
-
-| Что | Зачем |
-|-----|-------|
-| Телевизор Samsung на Tizen, 2017 года и новее (2017–2020 — особой сборкой `-Legacy`) | на нём работает плеер |
-| Home Assistant OS (Raspberry Pi 4/5, мини-ПК, виртуальная машина) | аддон и управление; нужен раздел «Приложения» (раньше — «Дополнения») |
-| Плейлист IPTV (ссылка на M3U) от провайдера | каналы |
-| Ссылка на программу передач (XMLTV, `.xml` или `.xml.gz`) | EPG; часто её даёт сам провайдер |
-| Компьютер с Windows, macOS или Linux | один раз собрать и установить приложение на телевизор |
-| Бесплатная учётная запись Samsung | сертификат для установки приложения на свой телевизор |
-
-Необязательно, но приятно: бесплатные ключи **TMDB** и **Кинопоиска** (рейтинги и рецензии) и
-ИИ-помощник в Home Assistant (голос и чат).
-
-## Установка — шаг за шагом
-
-Делайте по порядку, каждый шаг — отдельная инструкция. Репозиторий аддона добавляется в Home Assistant
-одной кнопкой:
-
-[![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Flarsoss%2Fultimate-iptv)
-
-
-1. **[Аддон в Home Assistant](docs/install-ha-addons.md)** — Mosquitto, интеграция Samsung TV,
-   аддон «Ultimate IPTV», ваши плейлисты и EPG.
-2. **[Приложение на телевизор](docs/install-tv.md)** — программа-установщик для Windows
-   ([скачать UltimateIPTV-Installer.exe](https://github.com/larsoss/ultimate-iptv/releases/latest/download/UltimateIPTV-Installer.exe)):
-   включаете на телевизоре режим разработчика, остальное она делает сама. Без Tizen Studio.
-3. **[Карточка на панель Home Assistant](docs/ha-dashboards.md)** — управление с телефона и компьютера.
-4. **[Голос и чат (Assist)](docs/assist.md)** — чтобы можно было написать или сказать «включи Первый канал».
-
-Дальше:
-
-- **[docs/usage.md](docs/usage.md)** — как пользоваться: пульт, архив, фильмы, избранное, карточка, голос;
-- [docs/addon-iptv.md](docs/addon-iptv.md) — все настройки аддона, сопоставление каналов с программой,
-  родительский контроль, запросы MQTT для своих автоматизаций;
-- [docs/vod-plugins.md](docs/vod-plugins.md) — источники фильмов: как поставить плагин и как написать свой;
-- [docs/voice-search.md](docs/voice-search.md) — как плеер понимает названия каналов на слух (по-английски);
-- [docs/backup.md](docs/backup.md) — обновление плеера и аддона, резервные копии.
-
-## Что лежит в репозитории
-
-| Папка / файл | Что это |
-|--------------|---------|
-| `index.html`, `js/`, `css/`, `config.xml`, `libs/` | приложение для телевизора |
-| `ha-addon/epg_builder/` | аддон Home Assistant |
-| `ha-addon/deploy.ps1` | установка и обновление аддона одной командой с компьютера (для тех, кто правит код) |
-| `ha-config/iptv-assist-scripts.yaml` | скрипты Home Assistant для голоса и чата |
-| `ha-config/iptv-voice-duck.yaml` | пример автоматизации: приглушать телевизор, пока колонка слушает команду |
-| `ha-config/lovelace-tv-view.example.yaml` | пример вкладки панели Home Assistant с карточкой |
-| `repository.yaml` | чтобы добавить репозиторий в магазин приложений Home Assistant |
-| `lang/` | переводы интерфейса (ru, en, uk, de) и как добавить язык |
-| `docs/`, `docs/en/` | инструкции по-русски и по-английски |
-| `tools/` | сборка пакета для TV (`build-wgt.ps1`) и проверки без телевизора: поиск каналов, программа передач, источники фильмов, переводы |
-
-## Авторы и лицензия
-
-Ultimate IPTV основан на **[AssisTV](https://github.com/indoor25/AssisTV) от indoor25** — свободной
-программе под [лицензией GPL-3.0](LICENSE). Ultimate IPTV распространяется под той же лицензией, исходный код
-открыт. Ошибки и идеи — в [Issues](https://github.com/larsoss/ultimate-iptv/issues).
-
-## Пароли и личные данные
-
-В репозитории их нет. Ссылка на плейлист (обычно с личным токеном), ключи источников фильмов и
-рейтингов вводятся в настройках аддона в Home Assistant, пароль MQTT телевизор получает от аддона сам.
-В коде и в примерах вместо настоящих адресов стоит `example.com`.
+support@ultimateiptvapp.com

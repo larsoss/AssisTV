@@ -131,16 +131,18 @@ const MainMenuUI = (() => {
     /** Licentie (js/license.js): tijdens de proef een duidelijke regel bovenaan, anders niets. */
     function setLicence(l) {
         if (!trialEl) return;
-        const show = l && l.status === 'trial';
+        const ending = l && l.status === 'active' && l.paidUntil && l.daysLeft <= 14;
+        const show = l && (l.status === 'trial' || ending);
         trialEl.classList.toggle('hidden', !show);
         if (!show) return;
         trialEl.innerHTML = '';
         const a = document.createElement('span');
         a.className = 'menu-trial-days';
-        a.textContent = l.daysLeft <= 1 ? I18n.t('licence.trialLast') : I18n.t('licence.trialDays', { n: l.daysLeft });
+        a.textContent = ending ? I18n.t('licence.planEnding', { n: l.daysLeft })
+            : l.daysLeft <= 1 ? I18n.t('licence.trialLast') : I18n.t('licence.trialDays', { n: l.daysLeft });
         const b = document.createElement('span');
         b.className = 'menu-trial-how';
-        b.textContent = I18n.t('licence.trialHow', { price: String(l.price || '20.00').replace('.00', ''), code: l.code });
+        b.textContent = I18n.t('licence.trialHow', { from: License.money((l.prices || {})['6m'] || '3.99'), code: l.code });
         trialEl.appendChild(a);
         trialEl.appendChild(b);
     }

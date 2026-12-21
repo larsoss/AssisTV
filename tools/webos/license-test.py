@@ -45,7 +45,7 @@ with sync_playwright() as p:
     check(st["status"] == "trial" and st["daysLeft"] == 7 and len(st["code"]) == 9, "first start: registered, trial 7 days " + json.dumps(st))
     check(vis("main-menu") and not vis("license-view"), "trial: app usable, main menu open")
     trial = pg.evaluate("document.querySelector('.menu-trial').innerText")
-    check("nog 7 dagen" in trial and st["code"] in trial, "main menu shows the trial clearly: " + repr(trial))
+    check("nog 7 dagen" in trial and st["code"] in trial and "€3,99" in trial, "main menu shows the trial clearly: " + repr(trial))
     pg.screenshot(path=os.path.join(shots, "lic-1-proef.png"))
     devid = pg.evaluate("localStorage.getItem('ultimateiptv.deviceid')")
 
@@ -67,6 +67,8 @@ with sync_playwright() as p:
     qr_url = pg.evaluate("License.state().url")
     check(qr_url.endswith("/activate?code=" + st["code"]), "QR goes to the payment page with the code filled in: " + qr_url)
     check(pg.evaluate("document.querySelector('.license-code').innerText") == st["code"], "payment screen: code shown")
+    txt = pg.evaluate("document.querySelector('.license-text').innerText")
+    check("€3,99" in txt and "€5,99" in txt and "€19,99" in txt, "payment screen lists the three plans: " + repr(txt))
     pg.screenshot(path=os.path.join(shots, "lic-2-betalen.png"))
     before = pg.evaluate("MainMenuUI.isOpen() ? 'menu' : 'x'")
     key("ArrowRight"); key("Enter", 800)
@@ -81,7 +83,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(3000)
 
     # betalen op de telefoon (testbetaling) → scherm verdwijnt vanzelf
-    req = urllib.request.Request(LIC + "/pay/start", data=f"code={st['code']}&method=test&lang=nl".encode(), method="POST",
+    req = urllib.request.Request(LIC + "/pay/start", data=f"code={st['code']}&method=test&lang=nl&plan=1y".encode(), method="POST",
                                  headers={"content-type": "application/x-www-form-urlencoded"})
     class NoRedir(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *a, **k): return None
@@ -93,6 +95,21 @@ with sync_playwright() as p:
     check("Bedankt" in toast, "thank-you message: " + repr(toast))
     check(pg.evaluate("document.querySelector('.menu-trial').classList.contains('hidden')"), "activated: no trial line in the main menu")
     pg.screenshot(path=os.path.join(shots, "lic-3-geactiveerd.png"))
+    lic = pg.evaluate("License.state()")
+    check(lic["plan"] == "1y" and lic["paidUntil"] and 364 <= lic["daysLeft"] <= 366, "plan 1 year, ~365 days " + json.dumps({k: lic[k] for k in ("plan", "daysLeft")}))
+    info = pg.evaluate("settingsInfo()")
+    check(any(r[0] == "Licentie" and r[1].startswith("Actief tot") for r in info), "settings: 'Actief tot …' " + json.dumps(info[1], ensure_ascii=False))
+
+    # abonnement afgelopen → weer op slot met de juiste titel; levenslang kopen → weer open
+    d1(f"UPDATE devices SET paid_until = 1000 WHERE code = '{st['code']}'")
+    pg.evaluate("License.refresh()"); pg.wait_for_timeout(2500)
+    check(vis("license-view") and pg.evaluate("document.querySelector('.license-title').innerText") == "Je abonnement is afgelopen", "plan ended → locked, 'Je abonnement is afgelopen'")
+    req2 = urllib.request.Request(LIC + "/pay/start", data=f"code={st['code']}&method=test&lang=nl&plan=life".encode(), method="POST",
+                                  headers={"content-type": "application/x-www-form-urlencoded"})
+    try: urllib.request.build_opener(NoRedir).open(req2)
+    except urllib.error.HTTPError: pass
+    pg.wait_for_timeout(7000)
+    check(not vis("license-view") and pg.evaluate("License.state().plan") == "life" and not pg.evaluate("License.state().paidUntil"), "lifetime bought → unlocked, no end date")
 
     # geactiveerd + offline → blijft geactiveerd
     pg.evaluate("() => localStorage.setItem('ultimateiptv.licence.server', 'http://127.0.0.1:9')")

@@ -36,7 +36,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
   .b-expired { background: rgba(255,138,122,.18); color: var(--err); }
   .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .paid { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; user-select: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); }
-  .paid input { width: 20px; height: 20px; accent-color: #6fd3a0; }
+  .paid select { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 14px; }
   .sm { padding: 8px 13px; font-size: 14px; }
   .danger { color: var(--err); }
   .note { grid-column: 2 / 4; }
@@ -114,16 +114,21 @@ export const ADMIN_HTML = `<!DOCTYPE html>
     var now = Date.now();
     $('list').innerHTML = list.map(function (r) {
       var left = Math.max(0, Math.ceil((r.trial_ends - now) / 86400000));
-      var badge = r.status === 'active' ? '<span class="badge b-active">Betaald' + (r.activated_by ? ' · ' + esc(r.activated_by) : '') + '</span>'
-        : r.status === 'expired' ? '<span class="badge b-expired">Proef verlopen</span>' : '<span class="badge b-trial">Proef · nog ' + left + ' d</span>';
+      var pn = { '6m': '6 mnd', '1y': '1 jaar', life: 'levenslang' };
+      var badge = r.status === 'active' ? '<span class="badge b-active">Betaald · ' + (pn[r.plan] || 'levenslang') + (r.activated_by ? ' · ' + esc(r.activated_by) : '') + '</span>'
+        : r.status === 'expired' ? '<span class="badge b-expired">' + (r.ended === 'plan' ? 'Abonnement verlopen' : 'Proef verlopen') + '</span>'
+        : '<span class="badge b-trial">Proef · nog ' + left + ' d</span>';
       return '<div class="dev" data-code="' + esc(r.code) + '">' +
         '<div><div class="code">' + esc(r.code) + '</div>' + badge + '</div>' +
         '<div class="meta"><b>' + esc(r.model || r.platform || 'tv') + '</b> · ' + esc(r.platform || '') + (r.app_version ? ' · app ' + esc(r.app_version) : '') +
           '<br>Eerste start ' + d(r.created_at) + ' · laatst gezien ' + d(r.last_seen) +
-          (r.activated_at ? '<br>Betaald op ' + d(r.activated_at) : '<br>Proef tot ' + d(r.trial_ends)) +
+          (r.activated_at ? '<br>Betaald op ' + d(r.activated_at) + (r.paid_until ? ' · geldig tot ' + d(r.paid_until) : ' · levenslang') : '<br>Proef tot ' + d(r.trial_ends)) +
           (r.last_payment ? ' · laatste betaling: ' + esc(r.last_payment) : '') + '</div>' +
         '<div class="acts">' +
-          '<label class="paid"><input type="checkbox" data-act="paid"' + (r.activated_at ? ' checked' : '') + '> Betaald</label>' +
+          '<label class="paid">Abonnement <select data-act="plan">' +
+            [['none', 'Niet betaald'], ['6m', '6 maanden'], ['1y', '1 jaar'], ['life', 'Levenslang']].map(function (o) {
+              return '<option value="' + o[0] + '"' + ((r.activated_at ? r.plan : 'none') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select></label>' +
           (r.activated_at ? '' : '<button class="btn sm" data-act="ext">+7 dagen proef</button>') +
           '<button class="btn sm danger" data-act="del">Verwijderen</button>' +
           '<span class="confirm"><span class="small">Zeker?</span><button class="btn sm danger" data-act="delyes">Ja, verwijder</button><button class="btn sm" data-act="delno">Nee</button></span>' +
@@ -135,7 +140,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
   $('list').addEventListener('change', function (e) {
     var el = e.target, card = el.closest('.dev'); if (!card) return;
     var code = card.getAttribute('data-code');
-    if (el.getAttribute('data-act') === 'paid') api('update', { code: code, paid: el.checked }).then(function () { say(el.checked ? code + ' staat op betaald' : code + ' staat op niet betaald'); load(); });
+    if (el.getAttribute('data-act') === 'plan') api('update', { code: code, plan: el.value }).then(function () { say(code + ': ' + el.options[el.selectedIndex].text.toLowerCase()); load(); });
     if (el.getAttribute('data-act') === 'note') api('update', { code: code, note: el.value }).then(function () { say('Notitie bewaard'); });
   });
   $('list').addEventListener('click', function (e) {

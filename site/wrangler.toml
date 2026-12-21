@@ -25,7 +25,6 @@ remote = true
 
 [vars]
 MODE = "test"              # test: testbetaling-knop, geen echt geld. live: alleen PayPal/iDEAL.
-PRICE_EUR = "20.00"
 TRIAL_DAYS = "7"
 SITE_URL = "https://ultimateiptvapp.com"
 SUPPORT_EMAIL = "support@ultimateiptvapp.com"

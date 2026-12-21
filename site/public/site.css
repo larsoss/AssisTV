@@ -143,3 +143,35 @@ footer { max-width: 1180px; margin: 40px auto 0; padding: 32px clamp(16px, 4vw, 
   .feats, .steps, .shots, .lic { grid-template-columns: 1fr; }
   .amount { font-size: 52px; }
 }
+
+/* abonnementen */
+.center { text-align: center; }
+.mt { margin-top: 36px; }
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 26px 0 8px; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 30px 26px 26px; border-radius: 22px;
+  background: var(--glass); border: 1px solid var(--line); }
+.plan.hot { background: linear-gradient(160deg, rgba(232,119,46,.22), rgba(255,255,255,.04)); border-color: rgba(255,154,77,.55);
+  box-shadow: 0 20px 60px rgba(232,119,46,.18); }
+.plan .pop { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, var(--orange), var(--orange2));
+  color: #1a0f08; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+.pname { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.plan.hot .pname { color: var(--orange); }
+.pprice { font-size: 38px; font-weight: 800; line-height: 1.1; }
+.pprice small { font-size: 15px; font-weight: 600; color: var(--muted); }
+.pill { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: rgba(232,119,46,.16); color: #ffb27a; }
+.pill.ok { background: rgba(111,211,160,.14); color: var(--ok); }
+.plan .btn { margin-top: auto; }
+.checks { list-style: none; padding: 0; margin: 18px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; color: var(--muted); font-size: 15px; }
+.checks li::before { content: '✓ '; color: var(--orange); font-weight: 800; }
+.disc .card { border-left: 3px solid var(--orange2); margin: 0; }
+.disc p { color: #ddd3ca; margin: 0; }
+/* kiesbare kaarten op de activatiepagina */
+.planpick { border: 0; padding: 0; margin: 0; }
+.planpick .plans { margin: 18px 0; gap: 12px; }
+label.plan { cursor: pointer; padding: 24px 18px 18px; }
+label.plan input { position: absolute; opacity: 0; pointer-events: none; }
+label.plan:hover { border-color: rgba(255,154,77,.5); }
+label.plan:has(input:checked) { outline: 3px solid var(--orange); outline-offset: -1px; background: linear-gradient(160deg, rgba(232,119,46,.28), rgba(255,255,255,.05)); }
+label.plan:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(255,154,77,.6); }
+label.plan .pprice { font-size: 28px; }
+@media (max-width: 760px) { .plans { grid-template-columns: 1fr; } .plan .pop { left: auto; right: 18px; transform: none; } }

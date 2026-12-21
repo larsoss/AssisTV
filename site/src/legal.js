@@ -64,14 +64,14 @@ export const legal = {
 <p>Ultimate IPTV is alleen een mediaspeler. Er zitten geen zenders, films, series of andere inhoud in en wij verkopen geen IPTV-abonnementen. Je bent zelf verantwoordelijk voor de afspeellijst die je toevoegt en dat je die mag gebruiken.</p>
 <h2>2. Proefperiode</h2>
 <p>Elke tv kan de app ${env.TRIAL_DAYS} dagen gratis met alle functies gebruiken. De proefperiode is gekoppeld aan de tv en begint bij het eerste gebruik.</p>
-<h2>3. Licentie en prijs</h2>
-<p>Na de proefperiode kun je de app op die tv activeren voor eenmalig €${env.PRICE_EUR} (incl. eventuele btw). De licentie geldt voor die ene tv, voor onbepaalde tijd, en is niet overdraagbaar naar een andere tv. Updates zijn gratis.</p>
+<h2>3. Abonnementen en prijzen</h2>
+<p>Na de proefperiode kun je de app op die tv activeren met een van deze abonnementen (prijzen incl. eventuele btw): 6 maanden voor €3,99, 1 jaar voor €5,99 of levenslang voor €19,99. Je betaalt telkens één keer vooruit; er is geen automatische verlenging en er wordt nooit iets automatisch afgeschreven. Verleng je tijdens een lopend abonnement, dan komt de nieuwe periode erachteraan. Een abonnement geldt voor die ene tv en is niet overdraagbaar naar een andere tv. Updates zijn gratis.</p>
 <h2>4. Herroepingsrecht</h2>
 <p>De licentie is digitale inhoud die direct na betaling wordt geleverd. Door te betalen vraag je om directe levering en ga je ermee akkoord dat je daardoor geen herroepingsrecht meer hebt. Werkt de app op jouw tv niet zoals beschreven? Mail ons binnen 14 dagen, dan zoeken we een oplossing of betalen we terug.</p>
 <h2>5. Beschikbaarheid</h2>
 <p>We doen ons best om de app en de licentieserver goed te laten werken, maar kunnen niet garanderen dat alles altijd zonder storingen werkt, of dat diensten van derden (zoals je IPTV-aanbieder, Trakt of OpenSubtitles) beschikbaar blijven.</p>
 <h2>6. Aansprakelijkheid</h2>
-<p>Onze aansprakelijkheid is beperkt tot het bedrag dat je voor de licentie hebt betaald, behalve bij opzet of grove nalatigheid.</p>
+<p>Onze aansprakelijkheid is beperkt tot het bedrag dat je voor het abonnement hebt betaald, behalve bij opzet of grove nalatigheid.</p>
 <h2>7. Misbruik</h2>
 <p>Het omzeilen van de licentiecontrole is niet toegestaan. Bij misbruik kunnen we een licentie intrekken.</p>
 <h2>8. Recht en contact</h2>
@@ -83,14 +83,14 @@ export const legal = {
 <p>Ultimate IPTV is only a media player. It contains no channels, movies, series or other content, and we do not sell IPTV subscriptions. You are responsible for the playlist you add and for being allowed to use it.</p>
 <h2>2. Trial</h2>
 <p>Each TV can use the app free for ${env.TRIAL_DAYS} days with every feature. The trial is linked to the TV and starts on first use.</p>
-<h2>3. Licence and price</h2>
-<p>After the trial you can activate the app on that TV for a one-time €${env.PRICE_EUR} (including any VAT). The licence is for that one TV, for an unlimited period, and cannot be transferred to another TV. Updates are free.</p>
+<h2>3. Plans and prices</h2>
+<p>After the trial you can activate the app on that TV with one of these plans (prices including any VAT): 6 months for €3.99, 1 year for €5.99 or lifetime for €19.99. You always pay once in advance; there is no automatic renewal and nothing is ever charged automatically. If you extend during a running plan, the new period is added after it. A plan is for that one TV and cannot be transferred to another TV. Updates are free.</p>
 <h2>4. Right of withdrawal</h2>
 <p>The licence is digital content delivered immediately after payment. By paying you request immediate delivery and agree that you thereby lose your right of withdrawal. If the app does not work on your TV as described, email us within 14 days and we will find a solution or refund you.</p>
 <h2>5. Availability</h2>
 <p>We do our best to keep the app and licence server working, but cannot guarantee uninterrupted operation, or that third-party services (such as your IPTV provider, Trakt or OpenSubtitles) remain available.</p>
 <h2>6. Liability</h2>
-<p>Our liability is limited to the amount you paid for the licence, except in case of intent or gross negligence.</p>
+<p>Our liability is limited to the amount you paid for the plan, except in case of intent or gross negligence.</p>
 <h2>7. Misuse</h2>
 <p>Circumventing the licence check is not allowed. We may revoke a licence in case of misuse.</p>
 <h2>8. Law and contact</h2>

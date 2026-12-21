@@ -788,11 +788,13 @@ function appVersion() {
 
 function licenceInfo() {
     const l = License.state();
-    const st = l.status === 'active' ? I18n.t('licence.active') : l.status === 'expired' ? I18n.t('licence.expired')
+    const until = l.paidUntil ? new Date(l.paidUntil).toLocaleDateString(I18n.locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const st = l.status === 'active' ? (l.paidUntil ? I18n.t('licence.activeUntil', { date: until }) : I18n.t('licence.active'))
+        : l.status === 'expired' ? I18n.t(l.ended === 'plan' ? 'licence.planEnded' : 'licence.expired')
         : l.status === 'trial' ? (l.daysLeft <= 1 ? I18n.t('licence.trialLast') : I18n.t('licence.trialDays', { n: l.daysLeft }))
         : I18n.t('licence.unknown');
     const rows = [[I18n.t('licence.title'), st]];
-    if (l.code) rows.push([I18n.t('licence.code'), l.code + (l.status === 'active' ? '' : '  ·  ' + l.url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))]);
+    if (l.code) rows.push([I18n.t('licence.code'), l.code + (l.status === 'active' && !l.paidUntil ? '' : '  ·  ' + l.url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))]);
     return rows;
 }
 

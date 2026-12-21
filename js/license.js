@@ -69,14 +69,19 @@ const License = (() => {
 
     function now() { return Date.now() + ((info && info.offset) || 0); }
 
-    /** Huidige stand: { status: 'trial'|'active'|'expired'|'unknown', daysLeft, code, url }. */
+    const PRICES = { '6m': '3.99', '1y': '5.99', life: '19.99' };
+
+    /** Huidige stand: { status: 'trial'|'active'|'expired'|'unknown', ended: 'trial'|'plan'|null, plan, paidUntil, daysLeft, code, url, prices }. */
     function state() {
-        if (!info || !info.code) return { status: 'unknown', daysLeft: 0, code: '', url: server() + '/activate' };
-        let status = info.status;
-        if (status === 'trial' && now() >= info.trialEnds) status = 'expired';
-        const daysLeft = status === 'trial' ? Math.max(1, Math.ceil((info.trialEnds - now()) / DAY)) : 0;
-        return { status, daysLeft, code: info.code, url: info.activateUrl || server() + '/activate?code=' + info.code,
-            price: info.price || '20.00', checkedAt: info.checkedAt || 0 };
+        const prices = (info && info.prices) || PRICES;
+        if (!info || !info.code) return { status: 'unknown', ended: null, plan: null, daysLeft: 0, code: '', url: server() + '/activate', prices };
+        let status = info.status, ended = info.ended || null;
+        if (status === 'trial' && now() >= info.trialEnds) { status = 'expired'; ended = 'trial'; }
+        if (status === 'active' && info.paidUntil && now() >= info.paidUntil) { status = 'expired'; ended = 'plan'; }
+        const daysLeft = status === 'trial' ? Math.max(1, Math.ceil((info.trialEnds - now()) / DAY))
+            : status === 'active' && info.paidUntil ? Math.max(1, Math.ceil((info.paidUntil - now()) / DAY)) : 0;
+        return { status, ended, plan: info.plan || null, paidUntil: info.paidUntil || null, daysLeft, code: info.code,
+            url: info.activateUrl || server() + '/activate?code=' + info.code, prices, checkedAt: info.checkedAt || 0 };
     }
 
     function emit() {
@@ -101,9 +106,10 @@ const License = (() => {
         if (!d || !d.code) return;
         const before = JSON.stringify(state());
         info = {
-            code: d.code, status: d.status, trialEnds: d.trialEnds,
+            code: d.code, status: d.status, ended: d.ended || null, trialEnds: d.trialEnds,
+            plan: d.plan || null, paidUntil: d.paidUntil || null,
             activateUrl: d.activateUrl || (info && info.code === d.code ? info.activateUrl : null),
-            price: d.price || (info && info.price) || '20.00',
+            prices: d.prices || (info && info.prices) || null,
             offset: d.serverTime ? d.serverTime - Date.now() : (info && info.offset) || 0,
             checkedAt: Date.now()
         };
@@ -116,7 +122,7 @@ const License = (() => {
         if (busy) return busy;
         busy = (async () => {
             try {
-                if (info && info.code && info.status === 'active') {
+                if (info && info.code && info.status === 'active' && !info.paidUntil) {
                     take(await request('/api/v1/status?code=' + encodeURIComponent(info.code)));
                 } else {
                     const id = await deviceId();
@@ -142,7 +148,7 @@ const License = (() => {
         // elke minuut: verloopt de proef terwijl de app open is? elke 6 uur: opnieuw bij de server melden
         timer = setInterval(() => {
             const s = state();
-            if (s.status === 'trial' && now() >= info.trialEnds) emit();
+            if ((s.status === 'trial' && now() >= info.trialEnds) || (s.status === 'active' && info.paidUntil && now() >= info.paidUntil)) emit();
             if (!info || Date.now() - (info.checkedAt || 0) > RECHECK || s.status === 'unknown') refresh();
         }, 60000);
         emit();
@@ -150,7 +156,14 @@ const License = (() => {
 
     function onChange(fn) { listeners.push(fn); }
 
-    return { init, state, refresh, poll, onChange, deviceId, _reset: () => { info = null; save(); } };
+    /** Bedrag in de taal van de app: «€3,99» of «€3.99». */
+    function money(v) {
+        const n = Number(v || 0);
+        const lang = (typeof I18n !== 'undefined' && I18n.language && I18n.language()) || 'en';
+        return '€' + (lang === 'en' ? n.toFixed(2) : n.toFixed(2).replace('.', ','));
+    }
+
+    return { init, state, refresh, poll, onChange, deviceId, money, _reset: () => { info = null; save(); } };
 })();
 
 /**
@@ -195,8 +208,9 @@ const LicenseUI = (() => {
         };
         const head = add('div', 'license-head');
         head.innerHTML = '<img class="license-logo" src="icon.png" alt=""><span class="menu-brand">Ultimate <b>IPTV</b></span>';
-        add('div', 'license-title', I18n.t('licence.expiredTitle'));
-        add('div', 'license-text', I18n.t('licence.expiredText', { price: String(s.price || '20.00').replace('.00', '') }));
+        const p = s.prices || {};
+        add('div', 'license-title', I18n.t(s.ended === 'plan' ? 'licence.planEndedTitle' : 'licence.expiredTitle'));
+        add('div', 'license-text', I18n.t('licence.expiredText', { p6: License.money(p['6m']), p1y: License.money(p['1y']), plife: License.money(p.life) }));
         const steps = add('ol', 'license-steps');
         ['licence.step1', 'licence.step2', 'licence.step3'].forEach((k) => add('li', '', I18n.t(k), steps));
         const codeRow = add('div', 'license-code-row');

@@ -52,29 +52,57 @@ function safeEqual(a, b) {
 }
 
 // ---------- licentie ----------
+// Abonnementen per tv. Levenslang = activated_at gezet en paid_until NULL.
+export const PLANS = {
+  '6m': { price: '3.99', days: 182 },
+  '1y': { price: '5.99', days: 365 },
+  life: { price: '19.99', days: null },
+};
+const PLAN_IDS = Object.keys(PLANS);
+const prices = () => Object.fromEntries(PLAN_IDS.map((p) => [p, PLANS[p].price]));
+function money(lang, p) {
+  const n = Number(p);
+  try { return new Intl.NumberFormat(lang === 'en' ? 'en-IE' : lang, { style: 'currency', currency: 'EUR' }).format(n); }
+  catch { return '€' + n.toFixed(2); }
+}
+
 function licenceView(row, now = Date.now()) {
   if (!row) return null;
   let status = 'trial';
-  if (row.activated_at) status = 'active';
-  else if (now >= row.trial_ends) status = 'expired';
-  const daysLeft = status === 'trial' ? Math.max(1, Math.ceil((row.trial_ends - now) / DAY)) : 0;
-  return { code: row.code, status, trialEnds: row.trial_ends, daysLeft, activatedAt: row.activated_at || null, platform: row.platform, model: row.model };
+  let ended = null;   // 'trial' | 'plan': wat er afgelopen is
+  if (row.activated_at && (row.paid_until == null || now < row.paid_until)) status = 'active';
+  else if (row.activated_at) { status = 'expired'; ended = 'plan'; }
+  else if (now >= row.trial_ends) { status = 'expired'; ended = 'trial'; }
+  const daysLeft = status === 'trial' ? Math.max(1, Math.ceil((row.trial_ends - now) / DAY))
+    : status === 'active' && row.paid_until ? Math.max(1, Math.ceil((row.paid_until - now) / DAY)) : 0;
+  return { code: row.code, status, ended, trialEnds: row.trial_ends, daysLeft, activatedAt: row.activated_at || null,
+    plan: row.activated_at ? row.plan || 'life' : null, paidUntil: row.paid_until || null, platform: row.platform, model: row.model };
 }
 async function getByCode(env, code) {
   return env.DB.prepare('SELECT * FROM devices WHERE code = ?').bind(code).first();
 }
-async function activate(env, code, by, paymentId) {
+/** Abonnement toekennen. Verlengen telt op bij een lopend abonnement; levenslang blijft levenslang. */
+async function activate(env, code, by, paymentId, plan) {
   const now = Date.now();
-  await env.DB.prepare('UPDATE devices SET activated_at = COALESCE(activated_at, ?), activated_by = COALESCE(activated_by, ?) WHERE code = ?')
-    .bind(now, by, code).run();
+  const row = await getByCode(env, code);
+  if (!row || !PLANS[plan]) return;
+  const lifetime = row.activated_at && row.paid_until == null;
+  let until = null;
+  if (plan !== 'life' && !lifetime) {
+    const base = row.activated_at && row.paid_until && row.paid_until > now ? row.paid_until : now;
+    until = base + PLANS[plan].days * DAY;
+  }
+  const newPlan = lifetime ? 'life' : plan;
+  await env.DB.prepare('UPDATE devices SET activated_at = ?, activated_by = ?, plan = ?, paid_until = ? WHERE code = ?')
+    .bind(now, by, newPlan, until, code).run();
   if (paymentId) {
     await env.DB.prepare('UPDATE payments SET status = ?, updated_at = ? WHERE id = ?').bind('paid', now, paymentId).run();
   }
 }
-async function addPayment(env, { id, code, provider, status, detail }) {
+async function addPayment(env, { id, code, provider, status, detail, plan }) {
   const now = Date.now();
-  await env.DB.prepare('INSERT OR REPLACE INTO payments (id, code, provider, amount, currency, status, created_at, updated_at, detail) VALUES (?,?,?,?,?,?,?,?,?)')
-    .bind(id, code, provider, env.PRICE_EUR, 'EUR', status, now, now, detail ? JSON.stringify(detail) : null).run();
+  await env.DB.prepare('INSERT OR REPLACE INTO payments (id, code, provider, amount, currency, status, created_at, updated_at, detail, plan) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, code, provider, PLANS[plan].price, 'EUR', status, now, now, detail ? JSON.stringify(detail) : null, plan).run();
 }
 
 async function apiRegister(req, env) {
@@ -106,7 +134,7 @@ async function apiRegister(req, env) {
     await env.DB.prepare('UPDATE devices SET last_seen = ?, app_version = COALESCE(NULLIF(?, \'\'), app_version), model = COALESCE(NULLIF(?, \'\'), model) WHERE id_hash = ?')
       .bind(now, appVersion, model, idHash).run();
   }
-  return json({ ...licenceView(row, now), price: env.PRICE_EUR, activateUrl: `${env.SITE_URL}/activate?code=${row.code}`, serverTime: now });
+  return json({ ...licenceView(row, now), prices: prices(), activateUrl: `${env.SITE_URL}/activate?code=${row.code}`, serverTime: now });
 }
 
 async function apiStatus(url, env) {
@@ -114,7 +142,7 @@ async function apiStatus(url, env) {
   if (!code) return json({ error: 'bad_code' }, 400);
   const row = await getByCode(env, code);
   if (!row) return json({ error: 'not_found' }, 404);
-  return json({ ...licenceView(row), serverTime: Date.now() });
+  return json({ ...licenceView(row), prices: prices(), serverTime: Date.now() });
 }
 
 // ---------- betalen ----------
@@ -136,16 +164,17 @@ async function payStart(req, env, url) {
   const code = normCode(form.get('code'));
   const method = String(form.get('method') || '');
   const lang = HAND[form.get('lang')] ? form.get('lang') : 'en';
+  const plan = String(form.get('plan') || '');
   if (!code) return Response.redirect(`${url.origin}/${lang}/activate`, 303);
   const row = await getByCode(env, code);
-  if (!row) return Response.redirect(`${url.origin}/${lang}/activate?code=${code}`, 303);
-  if (row.activated_at) return Response.redirect(`${url.origin}/${lang}/activate?code=${code}`, 303);
   const back = `${url.origin}/${lang}/activate?code=${code}`;
+  if (!row || !PLANS[plan]) return Response.redirect(back, 303);
+  if (licenceView(row).plan === 'life') return Response.redirect(back, 303);
 
   if (method === 'test' && env.MODE === 'test') {
     const id = 'test_' + crypto.randomUUID();
-    await addPayment(env, { id, code, provider: 'test', status: 'created' });
-    await activate(env, code, 'test', id);
+    await addPayment(env, { id, code, provider: 'test', status: 'created', plan });
+    await activate(env, code, 'test', id, plan);
     return Response.redirect(back + '&paid=1', 303);
   }
   if (method === 'paypal' && paypalReady(env)) {
@@ -155,23 +184,23 @@ async function payStart(req, env, url) {
       headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
       body: JSON.stringify({
         intent: 'CAPTURE',
-        purchase_units: [{ custom_id: code, description: `Ultimate IPTV licence ${code}`, amount: { currency_code: 'EUR', value: env.PRICE_EUR } }],
+        purchase_units: [{ custom_id: `${code}|${plan}`, description: `Ultimate IPTV ${plan} ${code}`, amount: { currency_code: 'EUR', value: PLANS[plan].price } }],
         application_context: { brand_name: 'Ultimate IPTV', user_action: 'PAY_NOW', shipping_preference: 'NO_SHIPPING',
           return_url: `${url.origin}/pay/paypal/return?lang=${lang}`, cancel_url: back + '&failed=1' },
       }),
     });
     if (!r.ok) return Response.redirect(back + '&failed=1', 303);
     const order = await r.json();
-    await addPayment(env, { id: order.id, code, provider: 'paypal', status: 'created' });
+    await addPayment(env, { id: order.id, code, provider: 'paypal', status: 'created', plan });
     const approve = (order.links || []).find((l) => l.rel === 'approve');
     return Response.redirect(approve ? approve.href : back + '&failed=1', 303);
   }
   if (method === 'ideal' && idealReady(env)) {
     // bunq.me: bedrag + omschrijving met de code. Bevestiging komt via de bunq-callback (/pay/bunq/callback).
     const id = 'bunq_' + crypto.randomUUID();
-    await addPayment(env, { id, code, provider: 'bunq', status: 'pending' });
-    const desc = encodeURIComponent(`Ultimate IPTV ${code}`);
-    return Response.redirect(`https://bunq.me/${encodeURIComponent(env.BUNQME_USER)}/${env.PRICE_EUR}/${desc}`, 303);
+    await addPayment(env, { id, code, provider: 'bunq', status: 'pending', plan });
+    const desc = encodeURIComponent(`Ultimate IPTV ${code} ${plan.toUpperCase()}`);
+    return Response.redirect(`https://bunq.me/${encodeURIComponent(env.BUNQME_USER)}/${PLANS[plan].price}/${desc}`, 303);
   }
   return Response.redirect(back + '&failed=1', 303);
 }
@@ -188,9 +217,10 @@ async function paypalReturn(url, env) {
   });
   const res = await r.json().catch(() => ({}));
   const cap = res?.purchase_units?.[0]?.payments?.captures?.[0];
-  const ok = res.status === 'COMPLETED' && cap?.amount?.value === env.PRICE_EUR && cap?.amount?.currency_code === 'EUR';
+  const plan = PLANS[pay.plan] ? pay.plan : 'life';
+  const ok = res.status === 'COMPLETED' && cap?.amount?.value === PLANS[plan].price && cap?.amount?.currency_code === 'EUR';
   if (ok) {
-    await activate(env, pay.code, 'paypal', orderId);
+    await activate(env, pay.code, 'paypal', orderId, plan);
     return Response.redirect(back + '&paid=1', 303);
   }
   await env.DB.prepare('UPDATE payments SET status = ?, updated_at = ?, detail = ? WHERE id = ?')
@@ -205,15 +235,26 @@ async function bunqCallback(req, env, url) {
   const body = await req.json().catch(() => null);
   const p = body?.NotificationUrl?.object?.Payment;
   if (!p) return new Response('ok');
-  const amount = p.amount?.value;
-  const m = String(p.description || '').toUpperCase().match(/([A-Z2-9]{4})-?([A-Z2-9]{4})/);
-  const code = m ? `${m[1]}-${m[2]}` : null;
-  if (code && Number(amount) >= Number(env.PRICE_EUR) && p.amount?.currency === 'EUR') {
-    const row = await getByCode(env, code);
-    if (row) {
+  const amount = Number(p.amount?.value);
+  const desc = String(p.description || '').toUpperCase();
+  // alle kandidaten (XXXX-XXXX of XXXXXXXX als los woord) proberen; «ULTIMATE» is geen code
+  let code = null, row = null;
+  for (const mm of desc.matchAll(/\b([A-Z2-9]{4})-?([A-Z2-9]{4})\b/g)) {
+    const c = `${mm[1]}-${mm[2]}`;
+    row = await getByCode(env, c);
+    if (row) { code = c; break; }
+  }
+  // plan uit de omschrijving; anders het duurste plan dat het bedrag dekt
+  let plan = (desc.match(/\b(6M|1Y|LIFE)\b/) || [])[1];
+  plan = plan ? plan.toLowerCase() : null;
+  if (!plan || amount < Number(PLANS[plan].price)) {
+    plan = PLAN_IDS.filter((x) => amount >= Number(PLANS[x].price)).sort((x, y) => Number(PLANS[y].price) - Number(PLANS[x].price))[0] || null;
+  }
+  if (code && plan && p.amount?.currency === 'EUR') {
+    {
       const id = 'bunq_' + p.id;
-      await addPayment(env, { id, code, provider: 'bunq', status: 'paid', detail: { bunqId: p.id, amount } });
-      await activate(env, code, 'bunq', id);
+      await addPayment(env, { id, code, provider: 'bunq', status: 'paid', detail: { bunqId: p.id, amount }, plan });
+      await activate(env, code, 'bunq', id, plan);
     }
   }
   return new Response('ok');
@@ -311,7 +352,7 @@ const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</sv
 
 function layout({ t, lang, machine, env, path, title, body, url }) {
   const L = (p) => `/${lang}${p}`;
-  const v = { price: env.PRICE_EUR.replace('.00', ''), email: env.SUPPORT_EMAIL };
+  const v = { email: env.SUPPORT_EMAIL };
   const langOpts = [...HAND_LANGS.map((l) => [l, HAND[l]['lang.name']]), ...Object.entries(AUTO_LANGS)]
     .map(([l, n]) => `<option value="${l}"${l === lang ? ' selected' : ''}>${esc(n)}</option>`).join('');
   const alternates = HAND_LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${env.SITE_URL}/${l}${path}">`).join('');
@@ -352,8 +393,31 @@ ${alternates}
 </html>`;
 }
 
+function priceVars(lang) {
+  const m = (p) => money(lang, PLANS[p].price);
+  return { from: m('6m'), life: m('life'), p6: m('6m'), p1y: m('1y'), plife: m('life') };
+}
+
+function planCards(t, lang, { selectable = false, selected = '1y' } = {}) {
+  return `<div class="plans">${PLAN_IDS.map((p) => {
+    const price = money(lang, PLANS[p].price);
+    const monthly = PLANS[p].days ? money(lang, (Number(PLANS[p].price) / (PLANS[p].days / 30.44)).toFixed(2)) : null;
+    const tag = p === '1y' ? `<span class="pop">${esc(t['plan.popular'])}</span>` : '';
+    const sub = monthly ? `<span class="pill">${esc(fmt(t['plan.month'], { x: monthly }))}</span>` : `<span class="pill ok">✓ ${esc(t['plan.once'])}</span>`;
+    const inner = `${tag}<span class="pname">${esc(t[`plan.${p}`])}</span><span class="pprice">${esc(price)} <small>${esc(t[`plan.${p}.per`])}</small></span>${sub}`;
+    return selectable
+      ? `<label class="plan${p === '1y' ? ' hot' : ''}"><input type="radio" name="plan" value="${p}"${p === selected ? ' checked' : ''}>${inner}</label>`
+      : `<div class="plan${p === '1y' ? ' hot' : ''}">${inner}<a class="btn${p === '1y' ? ' primary' : ''}" href="/${lang}/activate">${esc(fmt(t['plan.cta'], { plan: t[`plan.${p}`] }))}</a></div>`;
+  }).join('')}</div>`;
+}
+
+function faqList(t, lang, nums) {
+  const v = { ...priceVars(lang) };
+  return `<div class="faq">${nums.map((n) => `<details><summary>${esc(t[`faq.q${n}`])}</summary><p>${esc(fmt(t[`faq.a${n}`], v))}</p></details>`).join('')}</div>`;
+}
+
 function homePage(t, lang, env) {
-  const v = { price: env.PRICE_EUR.replace('.00', '') };
+  const v = priceVars(lang);
   const L = (p) => `/${lang}${p}`;
   const feats = ['live', 'vod', 'subs', 'trakt', 'phone', 'lang']
     .map((k) => `<article class="feat"><div class="fi">${icon(k)}</div><h3>${esc(t[`f.${k}.title`])}</h3><p>${esc(t[`f.${k}.text`])}</p></article>`).join('');
@@ -369,6 +433,7 @@ function homePage(t, lang, env) {
   </div>
   <div class="hero-shot"><div class="tv"><img src="/img/screen-home.jpg" alt="" loading="eager" width="1280" height="720"></div></div>
 </section>
+<section class="block disc"><div class="card"><h3>${esc(t['disc.title'])}</h3><p>${esc(t['disc.text'])}</p></div></section>
 <section class="block"><h2>${esc(t['features.title'])}</h2><div class="feats">${feats}</div></section>
 <section class="block shots">
   <div class="tv"><img src="/img/screen-movies.jpg" alt="" loading="lazy" width="1280" height="720"></div>
@@ -378,12 +443,12 @@ function homePage(t, lang, env) {
 <section class="block"><h2>${esc(t['steps.title'])}</h2><ol class="steps">${steps}</ol></section>
 <section class="block price" id="price">
   <h2>${esc(t['price.title'])}</h2>
-  <div class="pricecard">
-    <div class="amount">${esc(fmt(t['price.amount'], v))}<span>${esc(t['price.per'])}</span></div>
-    <ul>${[1, 2, 3, 4].map((n) => `<li>${esc(t[`price.l${n}`])}</li>`).join('')}</ul>
-    <a class="btn primary" href="${L('/activate')}">${esc(t['price.cta'])}</a>
-  </div>
-</section>`;
+  <p class="center small">${esc(t['price.sub'])}</p>
+  ${planCards(t, lang)}
+  <ul class="checks">${[1, 2, 3, 4].map((n) => `<li>${esc(t[`price.l${n}`])}</li>`).join('')}</ul>
+</section>
+<section class="block narrow"><h2>${esc(t['home.faq'])}</h2>${faqList(t, lang, [5, 1, 6, 3])}
+  <p class="center"><a href="${L('/support')}">${esc(t['faq.more'])} →</a></p></section>`;
 }
 
 function installPage(t) {
@@ -399,7 +464,7 @@ function installPage(t) {
 }
 
 async function activatePage(t, lang, env, url) {
-  const v = { price: env.PRICE_EUR.replace('.00', ''), terms: `<a href="/${lang}/terms">${esc(t['footer.terms'].toLowerCase())}</a>` };
+  const termsLink = `<a href="/${lang}/terms">${esc(t['footer.terms'].toLowerCase())}</a>`;
   const raw = url.searchParams.get('code');
   const code = normCode(raw);
   const row = code ? await getByCode(env, code) : null;
@@ -413,14 +478,17 @@ async function activatePage(t, lang, env, url) {
   </form>`;
   let result = '';
   if (raw && !row) result = `<p class="err">${esc(t['act.notfound'])}</p>`;
+  if (!row) result += `<h2 class="mt">${esc(t['price.title'])}</h2><p class="small">${esc(t['price.sub'])}</p>${planCards(t, lang)}`;
   if (row) {
     const lv = licenceView(row);
-    const st = lv.status === 'active' ? t['act.status.active'] : lv.status === 'expired' ? t['act.status.expired']
+    const date = lv.paidUntil ? new Date(lv.paidUntil).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const st = lv.status === 'active' ? (lv.plan === 'life' ? t['act.status.active'] : fmt(t['act.status.until'], { date }))
+      : lv.status === 'expired' ? (lv.ended === 'plan' ? t['act.status.ended'] : t['act.status.expired'])
       : lv.daysLeft <= 1 ? t['act.status.trial1'] : fmt(t['act.status.trial'], { days: lv.daysLeft });
     const info = `<dl class="lic"><div><dt>${esc(t['act.code'])}</dt><dd class="mono">${esc(row.code)}</dd></div>
       <div><dt>${esc(t['act.device'])}</dt><dd>${esc(row.model || row.platform || 'TV')}</dd></div>
       <div><dt>${esc(t['act.status'])}</dt><dd class="st-${lv.status}">${esc(st)}</dd></div></dl>`;
-    if (lv.status === 'active') {
+    if (lv.status === 'active' && lv.plan === 'life') {
       result = `<div class="card">${info}<p class="ok">${esc(t['act.active.text'])}</p></div>`;
     } else {
       const btns = [];
@@ -428,24 +496,28 @@ async function activatePage(t, lang, env, url) {
       if (idealReady(env)) btns.push(`<button class="btn primary" name="method" value="ideal">${esc(t['act.pay.ideal'])}</button>`);
       if (paypalReady(env)) btns.push(`<button class="btn" name="method" value="paypal">${esc(t['act.pay.paypal'])}</button>`);
       if (env.MODE === 'test') btns.push(`<button class="btn test" name="method" value="test">${esc(t['act.pay.test'])}</button>`);
+      const active = lv.status === 'active';
       const pay = btns.length
-        ? `<form method="post" action="/pay/start" class="paybtns">${hidden}${btns.join('')}</form>
+        ? `<form method="post" action="/pay/start">${hidden}
+             <fieldset class="planpick"><legend class="sr">${esc(t['act.pay.choose'])}</legend>${planCards(t, lang, { selectable: true, selected: active ? 'life' : '1y' })}</fieldset>
+             <div class="paybtns">${btns.join('')}</div></form>
            ${env.MODE === 'test' ? `<p class="note">${esc(t['act.pay.testnote'])}</p>` : ''}
-           ${idealReady(env) ? `<p class="note">${esc(fmt(t['act.ideal.text'], v))}</p>` : ''}
-           <p class="small">${fmt(esc(t['act.terms']).replace('{terms}', '%%T%%'), {}).replace('%%T%%', v.terms)}</p>`
+           ${idealReady(env) ? `<p class="note">${esc(t['act.ideal.text'])}</p>` : ''}
+           <p class="small">${esc(t['act.terms']).replace('{terms}', termsLink)}</p>`
         : `<p class="note">${esc(t['act.pay.unavailable'])}</p>`;
-      result = `<div class="card">${info}<h2>${esc(fmt(t['act.pay.title'], v))}</h2><p>${esc(t['act.pay.text'])}</p>${pay}</div>`;
+      result = `<div class="card">${info}${active ? `<p class="ok">${esc(t['act.active.text'])}</p>` : ''}
+        <h2>${esc(active ? t['act.pay.extend'] : t['act.pay.title'])}</h2><p>${esc(t['act.pay.text'])}</p>${pay}</div>`;
     }
   }
   return `<section class="block narrow"><h1>${esc(t['act.title'])}</h1><p class="lead">${esc(t['act.text'])}</p>${msg}${form}${result}</section>`;
 }
 
-function supportPage(t, env) {
-  const v = { price: env.PRICE_EUR.replace('.00', ''), email: `<a href="mailto:${esc(env.SUPPORT_EMAIL)}">${esc(env.SUPPORT_EMAIL)}</a>` };
-  const faq = [1, 2, 3, 4].map((n) => `<details><summary>${esc(t[`faq.q${n}`])}</summary><p>${esc(fmt(t[`faq.a${n}`], v))}</p></details>`).join('');
+function supportPage(t, env, lang) {
+  const email = `<a href="mailto:${esc(env.SUPPORT_EMAIL)}">${esc(env.SUPPORT_EMAIL)}</a>`;
   return `<section class="block narrow"><h1>${esc(t['support.title'])}</h1>
-    <p class="lead">${esc(t['support.text']).replace('{email}', v.email)}</p>
-    <h2>${esc(t['support.faq'])}</h2><div class="faq">${faq}</div></section>`;
+    <p class="lead">${esc(t['support.text']).replace('{email}', email)}</p>
+    <h2>${esc(t['support.faq'])}</h2>${faqList(t, lang, [8, 7, 6, 5, 1, 2, 3, 4])}
+    <div class="card"><h3>${esc(t['disc.title'])}</h3><p>${esc(t['disc.text'])}</p></div></section>`;
 }
 
 function legalPage(kind, lang, env) {
@@ -467,21 +539,21 @@ async function admin(req, env, url) {
   if (path === '/admin/api/devices') {
     const q = String(url.searchParams.get('q') || '').trim();
     const like = '%' + q.replace(/[%_]/g, '') + '%';
-    const r = await env.DB.prepare(`SELECT d.code, d.platform, d.model, d.app_version, d.created_at, d.trial_ends, d.activated_at, d.activated_by,
+    const r = await env.DB.prepare(`SELECT d.code, d.platform, d.model, d.app_version, d.created_at, d.trial_ends, d.activated_at, d.activated_by, d.plan, d.paid_until,
         d.last_seen, d.note,
         (SELECT provider || ':' || status FROM payments p WHERE p.code = d.code ORDER BY p.updated_at DESC LIMIT 1) AS last_payment
       FROM devices d
       WHERE ? = '' OR d.code LIKE ? OR IFNULL(d.model,'') LIKE ? OR IFNULL(d.note,'') LIKE ?
       ORDER BY d.created_at DESC LIMIT 1000`).bind(q, like, like, like).all();
     const now = Date.now();
-    const rows = r.results.map((d) => ({ ...d, status: d.activated_at ? 'active' : now >= d.trial_ends ? 'expired' : 'trial' }));
+    const rows = r.results.map((d) => { const lv = licenceView(d, now); return { ...d, status: lv.status, ended: lv.ended, plan: lv.plan }; });
     const stats = await env.DB.prepare(`SELECT COUNT(*) AS total,
-        SUM(CASE WHEN activated_at IS NOT NULL THEN 1 ELSE 0 END) AS active,
-        SUM(CASE WHEN activated_at IS NULL AND trial_ends > ? THEN 1 ELSE 0 END) AS trial,
-        SUM(CASE WHEN activated_at IS NULL AND trial_ends <= ? THEN 1 ELSE 0 END) AS expired,
+        SUM(CASE WHEN activated_at IS NOT NULL AND (paid_until IS NULL OR paid_until > ?1) THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN activated_at IS NULL AND trial_ends > ?1 THEN 1 ELSE 0 END) AS trial,
+        SUM(CASE WHEN (activated_at IS NULL AND trial_ends <= ?1) OR (activated_at IS NOT NULL AND paid_until <= ?1) THEN 1 ELSE 0 END) AS expired,
         (SELECT COUNT(*) FROM payments WHERE status = 'paid' AND provider IN ('paypal','bunq')) AS paid_real
-      FROM devices`).bind(now, now).first();
-    return json({ rows, stats, mode: env.MODE, price: env.PRICE_EUR });
+      FROM devices`).bind(now).first();
+    return json({ rows, stats, mode: env.MODE, plans: PLANS });
   }
   if (!code) return json({ error: 'bad_code' }, 400);
   const row = await getByCode(env, code);
@@ -489,10 +561,14 @@ async function admin(req, env, url) {
 
   if (path === '/admin/api/update' && req.method === 'POST') {
     const stmts = [];
-    if (typeof body.paid === 'boolean') {
-      stmts.push(body.paid
-        ? env.DB.prepare('UPDATE devices SET activated_at = COALESCE(activated_at, ?), activated_by = COALESCE(activated_by, ?) WHERE code = ?').bind(Date.now(), 'admin', code)
-        : env.DB.prepare('UPDATE devices SET activated_at = NULL, activated_by = NULL WHERE code = ?').bind(code));
+    if (body.plan === 'none' || body.paid === false) {
+      stmts.push(env.DB.prepare('UPDATE devices SET activated_at = NULL, activated_by = NULL, plan = NULL, paid_until = NULL WHERE code = ?').bind(code));
+    } else if (PLANS[body.plan] || body.paid === true) {
+      const plan = PLANS[body.plan] ? body.plan : 'life';
+      // admin kiest een nieuw abonnement vanaf vandaag (niet optellen bij een lopend)
+      const until = plan === 'life' ? null : Date.now() + PLANS[plan].days * DAY;
+      stmts.push(env.DB.prepare('UPDATE devices SET activated_at = ?, activated_by = ?, plan = ?, paid_until = ? WHERE code = ?')
+        .bind(Date.now(), 'admin', plan, until, code));
     }
     if (typeof body.note === 'string') stmts.push(env.DB.prepare('UPDATE devices SET note = ? WHERE code = ?').bind(body.note.slice(0, 200) || null, code));
     if (Number.isFinite(body.extendDays) && body.extendDays !== 0) {
@@ -558,7 +634,7 @@ export default {
       if (route === '/') body = homePage(t, lang, env);
       else if (route === '/install') body = installPage(t);
       else if (route === '/activate') body = await activatePage(t, lang, env, url);
-      else if (route === '/support') body = supportPage(t, env);
+      else if (route === '/support') body = supportPage(t, env, lang);
       else body = legalPage(route.slice(1), lang, env);
       const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : t[`nav.${route.slice(1)}`]} — Ultimate IPTV`;
       const html = layout({ t, lang, machine, env, path: route, title, body, url });

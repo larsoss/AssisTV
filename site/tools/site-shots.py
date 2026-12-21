@@ -4,6 +4,8 @@
 import sys, os, subprocess, threading, http.server, functools, socketserver
 from playwright.sync_api import sync_playwright
 STAGE, OUT = sys.argv[1], sys.argv[2]; PORT = 8779
+STORE = sys.argv[3] if len(sys.argv) > 3 else None
+if STORE: os.makedirs(STORE, exist_ok=True)
 os.makedirs(os.path.join(STAGE, "site", "p"), exist_ok=True); os.makedirs(OUT, exist_ok=True)
 cols = ["0x6b2d16:0xe8772e", "0x1d2b4a:0x4f7bd8", "0x3a1f3d:0xb24f8f", "0x1f3b33:0x3fae8c", "0x40301a:0xd9a441",
         "0x18283a:0x2b9bd1", "0x2a1a12:0xc2563a", "0x16302c:0x7fc9b0"]
@@ -41,24 +43,36 @@ with sync_playwright() as p:
     def key(k, w=450): pg.keyboard.press(k); pg.wait_for_timeout(w)
     def shot(name):
         png = os.path.join(STAGE, name + ".png"); pg.screenshot(path=png)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", png, "-vf", "scale=1280:720", "-q:v", "3",
-                        os.path.join(OUT, name + ".jpg")], check=True)
+        if not name.startswith("store-"):
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", png, "-vf", "scale=1280:720", "-q:v", "3",
+                            os.path.join(OUT, name + ".jpg")], check=True)
+        if STORE:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", png, "-q:v", "2",
+                            os.path.join(STORE, name.replace("store-", "").replace("screen-", "") + ".jpg")], check=True)
     pg.goto(base + "/index.html"); pg.wait_for_timeout(1200)
     pg.evaluate("""() => { localStorage.clear(); localStorage.setItem('tizeniptv.settings.v1', JSON.stringify({ownType:'m3u', ownName:'My IPTV',
         ownUrl:'%s/site/list.m3u'})) }""" % base)
     pg.reload(); pg.wait_for_timeout(3500)
     pg.evaluate("() => { const c = document.querySelector('.clock, #clock'); }")
-    shot("screen-home")
+    shot("screen-home"); shot("store-1-home")
     key("Enter", 2500)
     for _ in range(4):
         if pg.evaluate("!!document.querySelector('#vod-view .vod-tile.focused')"): break
         key("ArrowDown")
     key("ArrowRight"); key("ArrowRight")
-    shot("screen-movies")
+    shot("screen-movies"); shot("store-2-movies")
+    key("Enter", 1500); shot("store-3-details")
+    pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {bubbles: true});
+        Object.defineProperty(e, 'keyCode', {get: () => 461}); document.dispatchEvent(e); }"""); pg.wait_for_timeout(600)
     key("ArrowLeft"); key("ArrowLeft"); key("ArrowLeft"); key("ArrowLeft"); key("ArrowDown"); key("Enter", 2500)
     key("ArrowDown", 300); key("Enter", 1500)
     for _ in range(3): key("ArrowDown", 250)
     key("ArrowRight", 250); key("ArrowRight", 250)
-    shot("screen-episodes")
+    shot("screen-episodes"); shot("store-4-episodes")
+    pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {bubbles: true});
+        Object.defineProperty(e, 'keyCode', {get: () => 461}); document.dispatchEvent(e); }"""); pg.wait_for_timeout(600)
+    pg.evaluate("NavRail.focus()"); pg.wait_for_timeout(200)
+    key("ArrowDown"); key("Enter", 1500); key("ArrowUp", 300)
+    shot("store-5-live")
     b.close()
 print("ok")

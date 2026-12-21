@@ -29,7 +29,7 @@ TRIAL_DAYS = "7"
 SITE_URL = "https://ultimateiptvapp.com"
 SUPPORT_EMAIL = "support@ultimateiptvapp.com"
 OWNER_NAME = "Ultimate IPTV"
-BUNQME_USER = ""           # bunq.me-naam voor iDEAL (bv. larsaltorf) — leeg = iDEAL nog niet aan
+BUNQME_USER = "ultimateiptvapp" # bunq.me/ultimateiptvapp — iDEAL verschijnt pas als ook BUNQ_CALLBACK_SECRET gezet is
 PAYPAL_ENV = "sandbox"     # sandbox | live
 
 # Geheimen (niet in dit bestand, met `wrangler secret put`):

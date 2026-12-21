@@ -20,7 +20,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_ID = 'io.github.larsoss.ultimateiptv';
+const APP_ID = 'com.ultimateiptvapp.player';
 // JS-сервис приложения (Node на телевизоре): страница «Instellen met telefoon», tools/webos/service
 const SERVICE_ID = APP_ID + '.service';
 const SERVICE_FILES = ['services.json', 'package.json', 'service.js', 'phone-setup.js'];
@@ -167,6 +167,7 @@ function main() {
         fs.rmSync(path.join(stage, 'config.xml'));
         fs.copyFileSync(path.join(__dirname, 'icon-80.png'), path.join(stage, 'icon.png'));
         fs.copyFileSync(path.join(__dirname, 'icon-130.png'), path.join(stage, 'largeIcon.png'));
+        fs.copyFileSync(path.join(root, 'store', 'lg', 'splash-1920x1080.png'), path.join(stage, 'splash.png'));
         fs.writeFileSync(path.join(stage, 'appinfo.json'), JSON.stringify({
             id: APP_ID,
             version,
@@ -176,7 +177,9 @@ function main() {
             title: 'Ultimate IPTV',
             icon: 'icon.png',
             largeIcon: 'largeIcon.png',
-            bgColor: '#000000',
+            bgColor: '#0b0908',
+            splashBackground: 'splash.png',
+            appDescription: 'IPTV player for your own M3U and Xtream playlists',
             resolution: '1920x1080',
             // BACK (461) приходит в приложение, а не закрывает его
             disableBackHistoryAPI: true,

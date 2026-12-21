@@ -2,17 +2,17 @@
 /**
  * webOS JS service of the Ultimate IPTV app (LG): the phone setup page (phone-setup.js).
  *
- *   luna://io.github.larsoss.ultimateiptv.service/start  {subscribe: true, labels, prefill}
+ *   luna://com.ultimateiptvapp.player.service/start  {subscribe: true, labels, prefill}
  *       → {returnValue, url}            the address for the QR code
  *       → {returnValue, config: {...}}  each time the phone sends the form
  *       → {returnValue, config: {settings: {...}}}  each time the phone saves «all settings»
  *     the page lives as long as this subscription (the app cancels it when the QR screen closes)
- *   luna://io.github.larsoss.ultimateiptv.service/stop  {}
+ *   luna://com.ultimateiptvapp.player.service/stop  {}
  */
 const Service = require('webos-service');
 const PhoneSetup = require('./phone-setup.js');
 
-const service = new Service('io.github.larsoss.ultimateiptv.service');
+const service = new Service('com.ultimateiptvapp.player.service');
 let current = null;       // {stop, url} of the running page
 let subscribers = [];
 let keepAlive = null;     // activity: without it webOS stops an idle service after a few seconds

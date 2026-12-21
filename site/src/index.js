@@ -157,7 +157,8 @@ async function paypalToken(env) {
   return { base, token: (await r.json()).access_token };
 }
 const paypalReady = (env) => !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
-const idealReady = (env) => !!env.BUNQME_USER;
+// iDEAL pas tonen als bunq ons ook laat weten dat er betaald is (callback), anders blijft de tv op slot na betalen
+const idealReady = (env) => !!(env.BUNQME_USER && env.BUNQ_CALLBACK_SECRET);
 
 async function payStart(req, env, url) {
   const form = await req.formData();

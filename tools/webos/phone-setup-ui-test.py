@@ -19,7 +19,7 @@ with sync_playwright() as p:
       window.__calls = [];
       window.PalmServiceBridge = function () { var self = this;
         this.call = function (uri, params) { var p = JSON.parse(params); window.__calls.push(uri);
-          if (uri.indexOf('ultimateiptv.service/start') > 0) { window.__svc = self; window.__prefill = p.prefill; window.__labels = p.labels; window.__settings = p.settings;
+          if (uri.indexOf('.player.service/start') > 0) { window.__svc = self; window.__prefill = p.prefill; window.__labels = p.labels; window.__settings = p.settings;
             setTimeout(function(){ self.onservicecallback(JSON.stringify({returnValue:true, url:'http://192.168.4.44:8823/s/abcdef123456'})); }, 50); }
         };
         this.cancel = function () { window.__cancelled = (window.__cancelled||0) + 1; };

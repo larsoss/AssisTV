@@ -7,7 +7,7 @@ code is LG-specific: `js/platform/webos-shim.js` provides the Tizen APIs the pla
 ## Build
 
 ```
-node tools/webos/build-ipk.js                      → .buildResult/io.github.larsoss.ultimateiptv_<version>_all.ipk
+node tools/webos/build-ipk.js                      → .buildResult/com.ultimateiptvapp.player_<version>_all.ipk
 node tools/webos/build-ipk.js --defaults my.js     → with your own js/local-defaults.js (add-on URL, MQTT)
 ```
 
@@ -20,7 +20,7 @@ writes `appinfo.json` (version from `config.xml`).
 **Rooted TV (Homebrew Channel, SSH as root)** — the app is added next to the others, no reboot, no reset:
 
 ```
-scp .buildResult/io.github.larsoss.ultimateiptv_*_all.ipk root@<tv>:/tmp/ultimateiptv.ipk
+scp .buildResult/com.ultimateiptvapp.player_*_all.ipk root@<tv>:/tmp/ultimateiptv.ipk
 scp tools/webos/install-on-tv.sh root@<tv>:/tmp/
 ssh root@<tv> sh /tmp/install-on-tv.sh
 ```

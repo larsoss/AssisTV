@@ -2,7 +2,7 @@
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
         id="https://larsoss.github.io/ultimate-iptv"
-        version="1.7.3"
+        version="1.8.0"
         viewmodes="maximized">
     <tizen:application id="UltIptv001.UltimateIPTV" package="UltIptv001" required_version="6.0"/>
     <name>Ultimate IPTV</name>

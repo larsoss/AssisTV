@@ -3,7 +3,7 @@
 # no reboot, no reset, other apps (CleanYourTV, …) untouched.
 #   scp ultimateiptv.ipk install-on-tv.sh root@<tv>:/tmp/ && ssh root@<tv> sh /tmp/install-on-tv.sh
 IPK=${1:-/tmp/ultimateiptv.ipk}
-ID=io.github.larsoss.ultimateiptv
+ID=com.ultimateiptvapp.player
 [ -f "$IPK" ] || { echo "no $IPK"; exit 1; }
 luna-send -i luna://com.webos.appInstallService/dev/install \
   "{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"$IPK\",\"subscribe\":true}" > /tmp/ultimateiptv-install.log 2>&1 &

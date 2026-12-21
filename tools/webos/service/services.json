@@ -1,9 +1,9 @@
 {
-    "id": "io.github.larsoss.ultimateiptv.service",
+    "id": "com.ultimateiptvapp.player.service",
     "description": "Ultimate IPTV: set up the playlist from a phone (local web page while the QR code is shown)",
     "services": [
         {
-            "name": "io.github.larsoss.ultimateiptv.service"
+            "name": "com.ultimateiptvapp.player.service"
         }
     ]
 }

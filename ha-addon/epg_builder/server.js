@@ -82,7 +82,7 @@ const DEFAULT_APP_ID = 'UltIptv001.UltimateIPTV';
 // players installed before the rename report no app id; they keep the app ids of that build
 const LEGACY_APP_ID = { tizen: 'TzIptvPl01.IPTVTizen', webos: 'io.github.indoor25.assistv' };
 // плеер на LG webOS (tools/webos/build-ipk.js); такой телевизор сам сообщает platform: 'webos' при регистрации
-const WEBOS_APP_ID = 'io.github.larsoss.ultimateiptv';
+const WEBOS_APP_ID = 'com.ultimateiptvapp.player';
 // ответы iptv/request читаются вслух: больше трёх названий превращаются в минуту озвучки
 const VOICE_RESULTS = 3;
 // родительский контроль (parental.js): PIN и группы меняются только через панель HA — ingress приходит с этого адреса; INGRESS_IP — для проверки на компьютере

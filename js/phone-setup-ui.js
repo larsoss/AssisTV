@@ -12,7 +12,7 @@
  * QR screen is opened again, or with close().
  */
 const PhoneSetupUI = (() => {
-    const SERVICE = 'luna://io.github.larsoss.ultimateiptv.service/';
+    const SERVICE = 'luna://com.ultimateiptvapp.player.service/';
     let container = null;
     let sub = null;
     let onConfig = () => {};

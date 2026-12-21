@@ -231,42 +231,65 @@ function pickLang(req, url) {
   return { lang: 'en', explicit: false };
 }
 
-async function strings(env, lang) {
-  if (HAND[lang]) return { t: HAND[lang], machine: false };
+const pending = new Set();
+async function srcStrings() {
   const src = { ...en };
   delete src['lang.name'];
-  const srcHash = (await sha256(JSON.stringify(src))).slice(0, 16);
+  return { src, srcHash: (await sha256(JSON.stringify(src))).slice(0, 16) };
+}
+
+// Eerste bezoeker in een nieuwe taal krijgt meteen Engels; de vertaling wordt op de achtergrond gemaakt
+// en bewaard, zodat de volgende keer de vertaalde pagina komt.
+async function strings(env, lang, ctx) {
+  if (HAND[lang]) return { t: HAND[lang], machine: false };
+  const { srcHash } = await srcStrings();
   try {
     const hit = await env.DB.prepare('SELECT json FROM translations WHERE lang = ? AND src_hash = ?').bind(lang, srcHash).first();
     if (hit) return { t: { ...en, ...JSON.parse(hit.json), 'lang.name': AUTO_LANGS[lang] }, machine: true };
   } catch {}
-  if (!env.AI) return { t: en, machine: false, fallback: true };
-  try {
-    const keys = Object.keys(src);
-    const out = {};
-    let done = 0;
-    // In stukjes vertalen; placeholders {price} enz. beschermen.
-    const batch = 12;
-    for (let i = 0; i < keys.length; i += batch) {
-      const part = keys.slice(i, i + batch);
-      const res = await Promise.all(part.map((k) => {
-        const text = src[k].replace(/\{(\w+)\}/g, '[[$1]]');
-        return env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: 'en', target_lang: lang })
-          .then((r) => { if (r && r.translated_text) { done++; return r.translated_text; } return src[k]; }).catch(() => src[k]);
-      }));
-      part.forEach((k, j) => {
-        let v = String(res[j]).replace(/\[\[\s*(\w+)\s*\]\]/g, '{$1}');
-        for (const ph of src[k].match(/\{\w+\}/g) || []) if (!v.includes(ph)) v = src[k];
-        out[k] = v;
-      });
-    }
-    // Mislukt (AI niet bereikbaar)? Niet bewaren en gewoon Engels tonen, zonder 'automatisch vertaald'.
-    if (done < keys.length * 0.8) return { t: en, machine: false, fallback: true };
+  if (env.AI && ctx && !pending.has(lang)) {
+    pending.add(lang);
+    ctx.waitUntil(translateAndStore(env, lang).catch((e) => console.error('translate', lang, String(e))).finally(() => pending.delete(lang)));
+  }
+  return { t: en, machine: false, fallback: true };
+}
+
+// Workers (gratis plan) mogen max. 50 subverzoeken per bezoek doen. Daarom vertalen we per bezoek
+// hooguit 40 teksten en bewaren we tussenstanden; na een paar bezoeken is de taal compleet.
+const CHUNK = 40;
+async function translateAndStore(env, lang) {
+  const { src, srcHash } = await srcStrings();
+  const keys = Object.keys(src);
+  const partKey = srcHash + ':part';
+  const prev = await env.DB.prepare('SELECT json FROM translations WHERE lang = ? AND src_hash = ?').bind(lang, partKey).first();
+  const out = prev ? JSON.parse(prev.json) : {};
+  const todo = keys.filter((k) => !(k in out)).slice(0, CHUNK);
+  let firstErr = null;
+  const batch = 10;
+  for (let i = 0; i < todo.length; i += batch) {
+    const part = todo.slice(i, i + batch);
+    await Promise.all(part.map((k) => {
+      const text = src[k].replace(/\{(\w+)\}/g, '[[$1]]');
+      return env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: 'en', target_lang: lang })
+        .then((r) => {
+          if (!r || !r.translated_text) return;
+          let v = String(r.translated_text).replace(/\[\[\s*(\w+)\s*\]\]/g, '{$1}');
+          for (const ph of src[k].match(/\{\w+\}/g) || []) if (!v.includes(ph)) v = src[k];
+          out[k] = v;
+        })
+        .catch((e) => { firstErr = firstErr || String(e); });
+    }));
+  }
+  const left = keys.filter((k) => !(k in out)).length;
+  console.log('translate', lang, keys.length - left, '/', keys.length, firstErr || '');
+  if (left === 0) {
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO translations (lang, src_hash, json, created_at) VALUES (?,?,?,?)').bind(lang, srcHash, JSON.stringify(out), Date.now()),
+      env.DB.prepare('DELETE FROM translations WHERE lang = ? AND src_hash = ?').bind(lang, partKey),
+    ]);
+  } else {
     await env.DB.prepare('INSERT OR REPLACE INTO translations (lang, src_hash, json, created_at) VALUES (?,?,?,?)')
-      .bind(lang, srcHash, JSON.stringify(out), Date.now()).run();
-    return { t: { ...en, ...out, 'lang.name': AUTO_LANGS[lang] }, machine: true };
-  } catch {
-    return { t: en, machine: false, fallback: true };
+      .bind(lang, partKey, JSON.stringify(out), Date.now()).run();
   }
 }
 
@@ -466,9 +489,10 @@ const SEC_HEADERS = {
 };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
+    if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
     try {
       if (req.method === 'OPTIONS' && p.startsWith('/api/')) {
         return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST', 'access-control-allow-headers': 'content-type' } });
@@ -495,7 +519,7 @@ export default {
       if (!pages.includes(route)) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
       if (!explicit) return Response.redirect(`${url.origin}/${lang}${route === '/' ? '/' : route}${url.search}`, 302);
 
-      const { t, machine } = await strings(env, lang);
+      const { t, machine } = await strings(env, lang, ctx);
       let body;
       if (route === '/') body = homePage(t, lang, env);
       else if (route === '/install') body = installPage(t);
@@ -505,7 +529,7 @@ export default {
       const title = route === '/' ? null : `${route === '/privacy' ? t['footer.privacy'] : route === '/terms' ? t['footer.terms'] : t[`nav.${route.slice(1)}`]} — Ultimate IPTV`;
       const html = layout({ t, lang, machine, env, path: route, title, body, url });
       return new Response(html, {
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': route === '/activate' ? 'no-store' : 'public, max-age=300', 'content-language': lang, vary: 'accept-language, cookie', ...SEC_HEADERS },
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': route === '/activate' || !HAND[lang] && !machine ? 'no-store' : 'public, max-age=300', 'content-language': lang, vary: 'accept-language, cookie', ...SEC_HEADERS },
       });
     } catch (e) {
       console.error(e && e.stack || e);

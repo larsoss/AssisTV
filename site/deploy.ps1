@@ -7,7 +7,7 @@ Set-Location $PSScriptRoot
 if (-not (Test-Path node_modules)) { npm install --no-audit --no-fund }
 npx wrangler whoami | Out-Host
 npx wrangler d1 migrations apply ultimateiptv --remote | Out-Host
-npx wrangler deploy | Out-Host
+npx wrangler deploy 2>&1 | Out-String | Tee-Object -FilePath deploy-last.txt | Out-Host
 if ($Setup) {
   $secretFile = Join-Path $PSScriptRoot 'GEHEIM-admin-token.txt'
   if (-not (Test-Path $secretFile)) {

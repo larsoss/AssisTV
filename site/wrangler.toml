@@ -3,6 +3,10 @@
 name = "ultimateiptv"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+routes = [
+  { pattern = "ultimateiptvapp.com", custom_domain = true },
+  { pattern = "www.ultimateiptvapp.com", custom_domain = true },
+]
 
 [assets]
 directory = "public"

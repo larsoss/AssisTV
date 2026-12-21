@@ -47,6 +47,8 @@ const KEYS = { up: 38, down: 40, left: 37, right: 39, enter: 13, back: 461 };
 async function key(n, w) { await ev(`const e = new KeyboardEvent('keydown', {bubbles: true}); Object.defineProperty(e, 'keyCode', {get: () => ${KEYS[n]}}); document.dispatchEvent(e);`); await sleep(w || 600); }
 async function waitFor(expr, ms, step) { const end = Date.now() + (ms || 15000); while (Date.now() < end) { try { if (await ev('return !!(' + expr + ');')) return true; } catch (e) { /* bezig */ } await sleep(step || 500); } return false; }
 async function shot(n) { try { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }); fs.writeFileSync(path.join(SHOTS, n + '.jpg'), Buffer.from(r.data, 'base64')); } catch (e) { /* geen */ } }
+// «speelt»: de speler onthoudt de laatste media ook na het stoppen — daarom ook kijken of het filmscherm weg is
+const playing = `Player.isVod() && !VodUI.isOpen()`;
 const detailsOpen = `!document.querySelector('.vod-details').classList.contains('hidden') && document.querySelector('.vod-episodes.cards')`;
 
 (async () => {
@@ -56,7 +58,7 @@ const detailsOpen = `!document.querySelector('.vod-details').classList.contains(
     out('     Trakt ' + (linked ? 'gekoppeld: gekeken afleveringen gaan ook naar Trakt' : 'niet gekoppeld: vinkjes alleen op de tv (later koppelen stuurt ze alsnog)'));
 
     // naar Series en zoeken
-    await ev(`if (typeof closeOverlays === 'function') closeOverlays(); if (Player.isVod && Player.isVod()) leaveVodPlayback(); HomeUI.close(); VodUI.hide(); openMainMenu(); pickFromMainMenu('series'); return 1;`);
+    await ev(`if (typeof closeOverlays === 'function') closeOverlays(); if (Player.isVod() && !VodUI.isOpen()) leaveVodPlayback(); HomeUI.close(); VodUI.hide(); openMainMenu(); pickFromMainMenu('series'); return 1;`);
     check(await waitFor(`VodUI.getKind() === 'series' && document.querySelector('#vod-view .vod-tile')`, 30000), 'Series open');
     await ev('VodUI.search(); return 1;');
     await waitFor('VodUI.isEditing()', 10000);
@@ -82,7 +84,7 @@ const detailsOpen = `!document.querySelector('.vod-details').classList.contains(
     // alle afleveringen: start de eerste niet-gekeken, spoel naar het eind, laat aflopen (volgende start eventueel vanzelf)
     let played = 0;
     for (let round = 0; round < 60; round++) {
-        if (!(await ev(`return Player.isVod && Player.isVod();`))) {
+        if (!(await ev(`return ${playing};`))) {
             if (!(await waitFor(detailsOpen, 15000))) { await key('back', 1500); }
             // eerste zichtbare niet-gekeken kaart; anders de strook verder schuiven
             let clicked = false;
@@ -102,18 +104,18 @@ const detailsOpen = `!document.querySelector('.vod-details').classList.contains(
             // vraag "verder kijken of opnieuw" → OK
             if (await ev(`return !document.getElementById('notice').classList.contains('hidden');`).catch(() => false)) await key('enter', 1000);
         }
-        if (!(await waitFor(`Player.isVod() && Player.getDuration() > 60000`, 40000, 1000))) { check(false, 'aflevering start niet'); break; }
+        if (!(await waitFor(`${playing} && Player.getDuration() > 60000`, 40000, 1000))) { check(false, 'aflevering start niet'); break; }
         const m = await ev(`const x = Player.getCurrentMedia(); return { id: x.id, t: x.title, d: Player.getDuration() };`);
         played++;
         out('     ▶ ' + m.t);
         if (played === 1) await shot('03-aflevering-speelt');
         await ev(`Player.seekTo(${m.d} - 9000); return 1;`);
         // klaar: andere aflevering speelt of terug op de pagina
-        const done = await waitFor(`!Player.isVod() || (Player.getCurrentMedia() && Player.getCurrentMedia().id !== ${JSON.stringify(m.id)})`, 90000, 1000);
+        const done = await waitFor(`!(${playing}) || (Player.getCurrentMedia() && Player.getCurrentMedia().id !== ${JSON.stringify(m.id)})`, 90000, 1000);
         check(done, 'uitgekeken: ' + m.t);
         await sleep(2000);
     }
-    if (await ev(`return Player.isVod && Player.isVod();`)) { await ev('leaveVodPlayback(); return 1;'); await sleep(1500); }
+    if (await ev(`return ${playing};`)) { await ev('leaveVodPlayback(); return 1;'); await sleep(1500); }
     await waitFor(detailsOpen, 15000);
     await sleep(1500);
     // controleren over de hele strook: terug naar het begin en alles langs

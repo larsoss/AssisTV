@@ -26,9 +26,12 @@ const TracksUI = (() => {
     let pausedByUs = false;
     let onClose = () => {};
 
+    /** Taalcode («nl», «eng», «pt-BR») → naam; geen taalcode (gewone tekst) → ongewijzigd terug. */
     function langName(code) {
-        const c = String(code || '').toLowerCase().trim();
-        return LANGS[c] || LANGS[c.slice(0, 2)] || (c ? c.toUpperCase() : '');
+        const raw = String(code || '').trim();
+        const c = raw.toLowerCase();
+        if (!/^[a-z]{2,3}([-_][a-z0-9]{2,4})?$/.test(c)) return raw;
+        return LANGS[c] || LANGS[c.split(/[-_]/)[0]] || raw.toUpperCase();
     }
 
     function init(el) { container = el; }
@@ -51,8 +54,11 @@ const TracksUI = (() => {
             let label = it.label, sub = '';
             if (m && m[2].length < 60) {
                 const parts = m[2].split(' — ');
-                label = langName(parts[0]) || parts[0];
-                sub = m[1] + (parts[1] ? ' · ' + parts[1] : '');
+                const name = langName(parts[0]);
+                if (name !== parts[0].trim() || /^[A-Z]{2,3}$/.test(parts[0].trim())) {
+                    label = name;
+                    sub = m[1] + (parts[1] ? ' · ' + parts[1] : '');
+                }
             }
             return { label, sub, selected: !!it.selected, keepOpen: !!it.keepOpen, action: it.action };
         });

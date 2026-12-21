@@ -176,6 +176,12 @@ with sync_playwright() as p:
     pg.evaluate("__st = 'PAUSED'; __calls = []; TracksUI.open()"); pg.wait_for_timeout(200)
     pg.evaluate("TracksUI.close()")
     check(pg.evaluate("__calls.length") == 0, "already paused: stays paused after closing")
+    names = pg.evaluate("[TracksUI.langName('nl'), TracksUI.langName('eng'), TracksUI.langName('pt-BR'), TracksUI.langName('xx'), TracksUI.langName('Add an OpenSubtitles API key in Settings')]")
+    check(names == ["Nederlands", "English", "Português", "XX", "Add an OpenSubtitles API key in Settings"], "language names only for codes, plain text unchanged " + json.dumps(names, ensure_ascii=False))
+    pg.evaluate("Subtitles.menuItems = () => [{label: 'Off', selected: true, action(){}}, {label: 'Stream 1: NL', action(){}}, {label: 'Online: EN — Movie.2026.srt', action(){}}, {label: 'Online subtitles: add an OpenSubtitles API key in Settings', action(){}}]; __st = 'PLAYING'; TracksUI.open()")
+    subs = pg.evaluate("[...document.querySelectorAll('.tracks-col')[1].querySelectorAll('.tracks-item')].map(e => [e.querySelector('.tracks-label').innerText, (e.querySelector('.tracks-sub') || {}).innerText || ''])")
+    check(subs[1] == ["Nederlands", "Stream 1"] and subs[2] == ["English", "Online · Movie.2026.srt"] and subs[3][0].startswith("Online subtitles: add"), "subtitle rows: language big, source small; messages as written " + json.dumps(subs))
+    pg.evaluate("TracksUI.dismiss()")
 
     check(not errors, "no page errors " + json.dumps(errors[:3]))
     b.close()

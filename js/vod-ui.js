@@ -1368,7 +1368,7 @@ const VodUI = (() => {
             }
             const code = document.createElement('div');
             code.className = 'vod-ep-code';
-            code.textContent = num.e != null ? (num.s != null ? 'S' + num.s + ' · ' : '') + 'A' + num.e : String(i + 1);
+            code.textContent = num.e != null ? (num.s != null ? 'S' + num.s + ' · ' : '') + I18n.t('vod.epLetter') + num.e : String(i + 1);
             thumb.appendChild(code);
             if (ep.duration) {
                 const dur = document.createElement('div');

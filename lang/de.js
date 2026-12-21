@@ -318,6 +318,7 @@
         'vod.seriesEpisodes': 'Serie, {n} {n|Folge|Folgen}',
         'vod.episodesRange': 'Folgen {from}–{to} von {n}',
         'vod.episodeN': "Folge {n}",
+        'vod.epLetter': "F",
         'vod.minutes': "{n} Min.",
         'vod.epInProgress': "Begonnen · {p}%",
         'vod.epNotWatched': "Nicht gesehen",

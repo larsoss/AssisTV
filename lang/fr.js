@@ -317,6 +317,7 @@
         'vod.seriesEpisodes': "série, {n} {n|épisode|épisodes}",
         'vod.episodesRange': "épisodes {from}–{to} sur {n}",
         'vod.episodeN': "Épisode {n}",
+        'vod.epLetter': "É",
         'vod.minutes': "{n} min",
         'vod.epInProgress': "En cours · {p}%",
         'vod.epNotWatched': "Pas vu",

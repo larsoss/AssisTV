@@ -318,6 +318,7 @@
         'vod.seriesEpisodes': 'серіал, {n} {n|серія|серії|серій}',
         'vod.episodesRange': 'серії {from}–{to} з {n}',
         'vod.episodeN': "Серія {n}",
+        'vod.epLetter': "С",
         'vod.minutes': "{n} хв",
         'vod.epInProgress': "Почато · {p}%",
         'vod.epNotWatched': "Не переглянуто",

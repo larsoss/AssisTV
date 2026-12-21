@@ -301,6 +301,7 @@
         'vod.seriesEpisodes': "serie, {n} {n|aflevering|afleveringen}",
         'vod.episodesRange': "afleveringen {from}–{to} van {n}",
         'vod.episodeN': "Aflevering {n}",
+        'vod.epLetter': "A",
         'vod.minutes': "{n} min",
         'vod.epInProgress': "Bezig · {p}%",
         'vod.epNotWatched': "Niet gezien",

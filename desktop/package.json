@@ -2,7 +2,7 @@
   "name": "ultimate-iptv-desktop",
   "productName": "Ultimate IPTV",
   "version": "1.8.0",
-  "description": "Ultimate IPTV for Windows — the same player as on the TV",
+  "description": "Ultimate IPTV for Windows \u2014 the same player as on the TV",
   "main": "main.js",
   "author": "Ultimate IPTV",
   "license": "GPL-3.0-only",
@@ -31,6 +31,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "transcode.js",
       "app/**/*",
       "package.json"
     ],
@@ -45,6 +46,15 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Ultimate IPTV",
       "uninstallDisplayName": "Ultimate IPTV"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "ffmpeg",
+        "to": "ffmpeg",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

@@ -146,7 +146,7 @@
             fire('onbufferingcomplete');
         });
         v.addEventListener('timeupdate', function () {
-            if (state === 'PLAYING') fire('oncurrentplaytime', Math.round(v.currentTime * 1000));
+            if (state === 'PLAYING') fire('oncurrentplaytime', avplay.getCurrentTime());
         });
         v.addEventListener('ended', function () {
             if (state !== 'PLAYING') return;
@@ -261,13 +261,20 @@
             buffering = false;
         },
         getState: function () { return state; },
-        getCurrentTime: function () { return video ? Math.round((video.currentTime || 0) * 1000) : 0; },
+        getCurrentTime: function () {
+            var h = video && window.UltimateIptvTime ? window.UltimateIptvTime(video) : null;
+            if (h !== null && h !== undefined) return h;
+            return video ? Math.round((video.currentTime || 0) * 1000) : 0;
+        },
         getDuration: function () {
+            var hd = window.UltimateIptvDuration ? window.UltimateIptvDuration() : null;
+            if (hd) return hd;
             var d = video ? video.duration : 0;
             return isFinite(d) && d > 0 ? Math.round(d * 1000) : 0;
         },
         seekTo: function (ms, ok) {
             if (state === 'NONE' || state === 'IDLE') throw bad('seekTo');
+            if (window.UltimateIptvSeek && window.UltimateIptvSeek(el(), Math.max(0, ms))) { if (typeof ok === 'function') ok(); return; }
             el().currentTime = Math.max(0, ms) / 1000;
             if (typeof ok === 'function') ok();
         },

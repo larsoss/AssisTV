@@ -4,6 +4,19 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const { execFile } = require('child_process');
+const fs = require('fs');
+const transcode = require('./transcode.js');
+
+// ffmpeg (meegeleverd in resources/ffmpeg) voor Dolby/AC3/DTS/MP2-geluid → AAC
+const FFMPEG = app.isPackaged ? path.join(process.resourcesPath, 'ffmpeg', 'ffmpeg.exe') : path.join(__dirname, 'ffmpeg', 'ffmpeg.exe');
+let tc = null;
+function transcoder() {
+  if (!fs.existsSync(FFMPEG)) return Promise.resolve(null);
+  if (!tc) tc = transcode.startServer(FFMPEG, (m) => console.log('[transcode] ' + m));
+  return tc.then((t) => t.base);
+}
+ipcMain.handle('uiptv:transcoder', () => transcoder());
+ipcMain.handle('uiptv:probe', (e, url) => (fs.existsSync(FFMPEG) ? transcode.probe(FFMPEG, String(url), 8000) : null));
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -60,4 +73,4 @@ function create() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(create);
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (tc) tc.then((t) => t.close()); app.quit(); });

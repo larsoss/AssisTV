@@ -295,6 +295,7 @@ VodSources.register('xtream', {
                                 type: 'stream', fid: 'e' + e.id + '.' + (e.container_extension || 'mp4'),
                                 title: 'S' + pad(sn) + 'E' + pad(en) + (t ? ' · ' + t : ''),
                                 poster: (e.info && e.info.movie_image) || null,
+                                duration: Number(e.info && e.info.duration_secs) || null,
                                 request: { id: 'e' + e.id + '.' + (e.container_extension || 'mp4') }
                             });
                         });

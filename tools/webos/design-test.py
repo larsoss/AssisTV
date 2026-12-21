@@ -26,8 +26,9 @@ for n in ["NPO 1", "NPO 2", "RTL 4", "SBS 6"]:
     m3u += f'#EXTINF:-1 group-title="Nederland",{n}\n/stream1\n'
 for i, f in enumerate(films):
     m3u += f'#EXTINF:-1 tvg-logo="/prov/p/{i % 6}.png" group-title="Films",{f}\n/movie/u/p/{60 + i}.mp4\n'
-for e in range(1, 7):
-    m3u += f'#EXTINF:-1 tvg-logo="/prov/p/3.png" group-title="Series",Noorderlicht S01E0{e} Aflevering {e}\n/series/u/p/{800 + e}.mp4\n'
+for sn, n in ((1, 6), (2, 3)):
+    for e in range(1, n + 1):
+        m3u += f'#EXTINF:-1 tvg-logo="/prov/p/3.png" group-title="Series",Noorderlicht S0{sn}E0{e} Aflevering {e}\n/series/u/p/{800 + sn * 10 + e}.mp4\n'
 open(os.path.join(STAGE, "prov", "design.m3u"), "w").write(m3u)
 
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -101,6 +102,23 @@ with sync_playwright() as p:
     key("ArrowLeft"); key("ArrowLeft"); key("ArrowDown"); key("Enter", 2500)
     check(pg.evaluate("VodUI.getKind()") == "series" and rail()["active"] == "rail-series", "rail → Series")
     key("ArrowDown", 300); key("Enter", 1500)
+    check(pg.evaluate("document.querySelector('.vod-details').classList.contains('series-cards')"), "series: wide layout without the big poster")
+    cards = pg.evaluate("[...document.querySelectorAll('.vod-episodes.cards .vod-episode')].map(e => [e.querySelector('.vod-ep-code').innerText, e.querySelector('.vod-ep-title').innerText, !!e.querySelector('.vod-ep-thumb img')])")
+    check(len(cards) == 6 and cards[0][0] == "S1 · A1" and cards[0][1] == "Aflevering 1" and all(c[2] for c in cards), "episodes: 5 picture cards (+1 peeking) with number and title " + json.dumps(cards[:2]))
+    check(pg.evaluate("[...document.querySelectorAll('.vod-season')].map(e => e.innerText)") == ["Season 1", "Season 2"], "season chips")
+    check(pg.evaluate("document.querySelector('.vod-ep-sub').innerText") == "Not watched", "episode status line")
+    for _ in range(3): key("ArrowDown", 250)
+    check(pg.evaluate("!!document.querySelector('.vod-episode.focused')"), "▼ from the buttons → episode cards")
+    for _ in range(5): key("ArrowRight", 250)
+    check(pg.evaluate("document.querySelector('.vod-episode.focused .vod-ep-code').innerText") == "S1 · A6", "► scrolls the strip to episode 6")
+    check(len(pg.evaluate("[...document.querySelectorAll('.vod-episodes.cards .vod-episode:not(.peek)')]")) == 5, "strip still shows 5 cards at the end")
+    key("ArrowUp", 300)
+    check(pg.evaluate("!!document.querySelector('.vod-details-btn.focused')"), "▲ from the cards → buttons")
+    key("ArrowDown", 300)
+    key("ArrowDown", 300)
+    check(pg.evaluate("document.querySelector('.vod-episode.focused .vod-ep-code').innerText") == "S2 · A1", "▼ on the cards → first episode of the next season")
+    check(pg.evaluate("document.querySelector('.vod-season.current').innerText") == "Season 2", "season chip follows the focus")
+    key("ArrowLeft", 300); key("ArrowLeft", 300)
     shot("5-serie")
     pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {bubbles: true});
         Object.defineProperty(e, 'keyCode', {get: () => 461}); document.dispatchEvent(e); }"""); pg.wait_for_timeout(500)

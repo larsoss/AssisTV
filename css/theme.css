@@ -109,11 +109,40 @@ body.rail-open #clock, body.vod-open #clock.left { right: 40px; left: auto; }
 .vod-details-btn { border-radius: 32px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); font-weight: 600; padding: 16px 32px; }
 .vod-details-btn.focused { background: #ff9a4d; color: #1a0f08; border-color: #ffc08f; box-shadow: 0 0 30px rgba(255,154,77,0.45); }
 .vod-episodes { gap: 16px; }
-.vod-episode { padding: 20px 12px; border-radius: 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); font-weight: 600; }
-.vod-episode.watched { opacity: 0.7; }
-.vod-episode.watched::before { content: '✓'; display: inline-block; width: 30px; height: 30px; line-height: 30px; margin-right: 10px; border-radius: 15px;
-    background: #ff9a4d; color: #1a0f08; font-size: 18px; font-weight: 800; }
-.vod-episode.focused { background: linear-gradient(150deg, rgba(255,154,77,0.35), rgba(232,119,46,0.15)); border-color: #ff9a4d; box-shadow: 0 0 0 2px #ff9a4d; opacity: 1; }
+/* serie met afleveringen: geen grote poster links, de kaarten krijgen de hele breedte (zoals in het ontwerp) */
+.vod-details.series-cards .vod-details-poster { display: none; }
+.vod-details.series-cards { padding-right: 0; }
+.vod-details.series-cards .vod-details-info { padding-right: 0; }
+.vod-details.series-cards .vod-details-info > * { margin-right: 90px; }
+.vod-details.series-cards .vod-details-info > .vod-episodes.cards { margin-right: 0; }
+.vod-details.series-cards .vod-details-bg { opacity: 0.45; }
+.vod-seasons { display: flex; margin: 6px 0 18px; }
+.vod-season { margin-right: 14px; padding: 12px 26px; border-radius: 26px; font-size: 22px; font-weight: 600;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); color: #d9cfc6; }
+.vod-season.current { background: rgba(255,154,77,0.25); border-color: rgba(255,178,122,0.6); color: #fff; }
+.vod-episodes.cards { display: flex; flex-wrap: nowrap; gap: 0; padding: 8px 8px 0; margin-left: -8px; overflow: hidden; }
+.vod-details-info > .vod-details-desc.empty { display: none; }
+.vod-details-title + .vod-details-meta { margin-bottom: 28px; }
+.vod-episodes.cards .vod-episode { flex: 0 0 300px; width: 300px; margin-right: 26px; padding: 0; background: none; border: 0; border-radius: 0;
+    text-align: left; white-space: normal; overflow: visible; opacity: 1; box-shadow: none; }
+.vod-episodes.cards .vod-episode::before { content: none; display: none; }
+.vod-ep-thumb { position: relative; width: 300px; height: 169px; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(160deg, #3a2a20, #15110f); box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+.vod-ep-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vod-ep-thumb img.series-pic { opacity: 0.55; }
+.vod-episode.watched .vod-ep-thumb img { opacity: 0.5; }
+.vod-episode.focused .vod-ep-thumb { box-shadow: 0 0 0 4px #ff9a4d, 0 0 36px rgba(255,154,77,0.45); }
+.vod-ep-check { position: absolute; top: 10px; left: 10px; width: 38px; height: 38px; line-height: 38px; border-radius: 19px; text-align: center;
+    background: #ff9a4d; color: #1a0f08; font-size: 22px; font-weight: 800; }
+.vod-ep-code { position: absolute; left: 12px; bottom: 14px; padding: 4px 12px; border-radius: 8px; background: rgba(0,0,0,0.65); font-size: 18px; font-weight: 700; color: #fff; }
+.vod-ep-dur { position: absolute; right: 12px; bottom: 14px; padding: 4px 10px; border-radius: 8px; background: rgba(0,0,0,0.65); font-size: 16px; font-weight: 600; color: #fff; }
+.vod-episodes.cards .vod-episode-progress { height: 7px; }
+.vod-ep-title { margin-top: 14px; font-size: 22px; font-weight: 700; line-height: 28px; height: 28px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #f6f1ec; }
+.vod-episode.focused .vod-ep-title { color: #fff; }
+.vod-ep-sub { margin-top: 4px; font-size: 18px; color: #b9aea4; }
+.vod-episode.watched .vod-ep-sub { color: #ff9a4d; }
+.vod-episode.peek { opacity: 0.6; }
+.vod-episodes-more { margin-top: 14px; font-size: 19px; color: #9d9188; opacity: 1; }
 .vod-details-hint { left: 200px; color: #b9aea4; }
 .vod-picker { left: 152px; background: rgba(18,15,13,0.98); border-right: 1px solid rgba(255,255,255,0.08); }
 .vod-picker-item.focused { background: #ff9a4d; color: #1a0f08; font-weight: 700; }

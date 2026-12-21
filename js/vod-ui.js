@@ -30,8 +30,9 @@ const VodUI = (() => {
     // следующая выглядывает снизу — видно, что дальше есть ещё.
     const MAIN_ROWS = 1;          // полностью видимых лент на главной
     const LIST_ROWS = 1;          // полностью видимых рядов сетки
-    const EP_COLS = 6;
-    const EP_ROWS = 3;
+    // afleveringen als kaarten met plaatje (zoals in het ontwerp) in één doorlopende strook: 5 helemaal
+    // zichtbaar, de volgende kijkt rechts om de hoek. ◄► — afleveringen, ▼ — volgend seizoen, ▲ — knoppen.
+    const EP_VISIBLE = 5;
     const QUALITY_ORDER = ['auto', '2160', '1440', '1080', '720', '480'];
 
     let container = null;
@@ -1215,7 +1216,8 @@ const VodUI = (() => {
         info.appendChild(meta);
 
         const desc = document.createElement('div');
-        desc.className = 'vod-details-desc' + (isSeries(d) ? ' short' : '') + (d.zone === 'desc' ? ' focused' : '');
+        desc.className = 'vod-details-desc' + (isSeries(d) ? ' short' : '') + (d.zone === 'desc' ? ' focused' : '') +
+            (item.description ? '' : ' empty');
         desc.textContent = item.description || '';
         info.appendChild(desc);
 
@@ -1238,6 +1240,7 @@ const VodUI = (() => {
         else if (d.missing) message(btnRow, I18n.t('vod.watchMissingInfo'));
         info.appendChild(btnRow);
 
+        detailsEl.classList.toggle('series-cards', d.episodes.length > 0);
         if (d.episodes.length) renderEpisodes(d, info);
 
         // длинное описание (у hdrezka бывает на пол-экрана) читается прокруткой: ▲ с верхней строки
@@ -1279,42 +1282,121 @@ const VodUI = (() => {
         return true;
     }
 
+    /** Seizoen en afleveringnummer — uit de bron, of uit «S01E02» in de titel (M3U). */
+    function epNumbers(ep) {
+        if (ep.season != null && ep.episode != null) return { s: ep.season, e: ep.episode };
+        const m = /\bS(\d{1,2})\s*E(\d{1,3})\b/i.exec(ep.title || '') || /^E(\d{1,3})\b/i.exec(ep.title || '');
+        if (!m) return { s: null, e: null };
+        return m.length > 2 ? { s: Number(m[1]), e: Number(m[2]) } : { s: null, e: Number(m[1]) };
+    }
+
+    /** Titel van de aflevering zonder «S01E02 · » ervoor — het nummer staat apart op de kaart. */
+    function epName(ep) {
+        return String(ep.title || '').replace(/^\s*(S\d{1,2}\s*)?E\d{1,3}\b[\s·\-–:.]*/i, '');
+    }
+
     function renderEpisodes(d, parent) {
+        const seriesTitle = (d.full && d.full.title) || d.item.title;
+        const fallbackPic = (d.full && (d.full.posterHi || d.full.poster)) || d.item.poster || null;
+        // d.epFirstRow = eerste zichtbare aflevering van de strook (de naam is van het oude raster)
+        if (d.epIdx < d.epFirstRow) d.epFirstRow = d.epIdx;
+        else if (d.epIdx >= d.epFirstRow + EP_VISIBLE) d.epFirstRow = d.epIdx - EP_VISIBLE + 1;
+        d.epFirstRow = Math.max(0, Math.min(d.epFirstRow, d.episodes.length - EP_VISIBLE));
+        const from = d.epFirstRow;
+        const to = Math.min(d.episodes.length, from + EP_VISIBLE);
+        const drawTo = Math.min(d.episodes.length, to + 1);   // + één die half zichtbaar is
+
+        // seizoenen erboven; het seizoen van de gekozen (of eerste zichtbare) aflevering is oranje
+        const seasons = [];
+        d.episodes.forEach(ep => { const n = epNumbers(ep).s; if (n != null && seasons.indexOf(n) < 0) seasons.push(n); });
+        if (seasons.length) {
+            const cur = epNumbers(d.episodes[d.zone === 'episodes' ? d.epIdx : from] || {}).s;
+            const bar = document.createElement('div');
+            bar.className = 'vod-seasons';
+            seasons.forEach(n => {
+                const c = document.createElement('div');
+                c.className = 'vod-season' + (n === cur ? ' current' : '');
+                c.textContent = I18n.t('vod.season', { n });
+                c.addEventListener('click', () => {
+                    const i = d.episodes.findIndex(ep => epNumbers(ep).s === n);
+                    if (i >= 0) { d.zone = 'episodes'; d.epIdx = i; renderDetails(); }
+                });
+                bar.appendChild(c);
+            });
+            parent.appendChild(bar);
+        }
+
         const box = document.createElement('div');
-        box.className = 'vod-episodes';
-        const focusRow = Math.floor(d.epIdx / EP_COLS);
-        if (focusRow < d.epFirstRow) d.epFirstRow = focusRow;
-        else if (focusRow >= d.epFirstRow + EP_ROWS) d.epFirstRow = focusRow - EP_ROWS + 1;
-        const from = d.epFirstRow * EP_COLS;
-        const to = Math.min(d.episodes.length, from + EP_ROWS * EP_COLS);
-        for (let i = from; i < to; i++) {
+        box.className = 'vod-episodes cards';
+        for (let i = from; i < drawTo; i++) {
             const ep = d.episodes[i];
-            const el = document.createElement('div');
+            const num = epNumbers(ep);
             const watched = VodHistory.isWatched(idOf(ep.fid)) || WatchLog.has(idOf(ep.fid)) ||
-                (typeof TraktSync !== 'undefined' && TraktSync.isEpisodeWatched({ title: (d.full && d.full.title) || d.item.title, tmdb: d.full && d.full.tmdb },
-                    ep.season, ep.episode));
+                (typeof TraktSync !== 'undefined' && TraktSync.isEpisodeWatched({ title: seriesTitle, tmdb: d.full && d.full.tmdb },
+                    num.s != null ? num.s : ep.season, num.e != null ? num.e : ep.episode));
             const progress = VodHistory.getProgress(idOf(ep.fid));
+            const el = document.createElement('div');
             el.className = 'vod-episode' + (d.zone === 'episodes' && i === d.epIdx ? ' focused' : '') +
-                (watched ? ' watched' : '');
-            el.textContent = ep.title;
+                (watched ? ' watched' : '') + (i >= to ? ' peek' : '');
+
+            const thumb = document.createElement('div');
+            thumb.className = 'vod-ep-thumb';
+            const pic = ep.poster || fallbackPic;
+            if (pic) {
+                const img = document.createElement('img');
+                img.src = pic;
+                img.alt = '';
+                if (!ep.poster) img.className = 'series-pic';   // geen eigen plaatje: dat van de serie, gedempt
+                img.onerror = () => { img.style.visibility = 'hidden'; };
+                thumb.appendChild(img);
+            }
+            if (watched) {
+                const mark = document.createElement('div');
+                mark.className = 'vod-ep-check';
+                mark.textContent = '✓';
+                thumb.appendChild(mark);
+            }
+            const code = document.createElement('div');
+            code.className = 'vod-ep-code';
+            code.textContent = num.e != null ? (num.s != null ? 'S' + num.s + ' · ' : '') + 'A' + num.e : String(i + 1);
+            thumb.appendChild(code);
+            if (ep.duration) {
+                const dur = document.createElement('div');
+                dur.className = 'vod-ep-dur';
+                dur.textContent = I18n.t('vod.minutes', { n: Math.max(1, Math.round(ep.duration / 60)) });
+                thumb.appendChild(dur);
+            }
             if (progress && !watched) {
                 const bar = document.createElement('div');
                 bar.className = 'vod-episode-progress';
                 const fill = document.createElement('div');
                 fill.style.width = Math.round(progress * 100) + '%';
                 bar.appendChild(fill);
-                el.appendChild(bar);
+                thumb.appendChild(bar);
             }
+            el.appendChild(thumb);
+
+            const title = document.createElement('div');
+            title.className = 'vod-ep-title';
+            title.textContent = epName(ep) || I18n.t('vod.episodeN', { n: num.e != null ? num.e : i + 1 });
+            el.appendChild(title);
+            const sub = document.createElement('div');
+            sub.className = 'vod-ep-sub';
+            sub.textContent = watched ? I18n.t('vod.epWatched')
+                : progress ? I18n.t('vod.epInProgress', { p: Math.round(progress * 100) })
+                : I18n.t('vod.epNotWatched');
+            el.appendChild(sub);
+
             el.addEventListener('click', () => playEpisode(d, i, VodHistory.getResume(idOf(ep.fid))));
             box.appendChild(el);
         }
+        parent.appendChild(box);
         if (d.episodes.length > to || from > 0) {
             const more = document.createElement('div');
             more.className = 'vod-episodes-more';
             more.textContent = I18n.t('vod.episodesRange', { from: from + 1, to, n: d.episodes.length });
-            box.appendChild(more);
+            parent.appendChild(more);
         }
-        parent.appendChild(box);
     }
 
     function activateDetails() {
@@ -1650,14 +1732,19 @@ const VodUI = (() => {
             const n = d.episodes.length;
             if (key === 'left') d.epIdx = Math.max(0, d.epIdx - 1);
             else if (key === 'right') d.epIdx = Math.min(n - 1, d.epIdx + 1);
-            else if (key === 'down') d.epIdx = Math.min(n - 1, d.epIdx + EP_COLS);
-            else if (key === 'up') {
-                if (d.epIdx < EP_COLS) {
-                    // в нижнюю строку кнопок — на ту, что над серией
-                    const i = buttonInLine(focusedEl('.vod-episode.focused', 0), -1);
-                    d.zone = 'buttons';
-                    d.btnIdx = i >= 0 ? i : 0;
-                } else d.epIdx -= EP_COLS;
+            else if (key === 'down') {
+                // naar de eerste aflevering van het volgende seizoen (na het laatste: terug naar het eerste)
+                const cur = epNumbers(d.episodes[d.epIdx]).s;
+                if (cur != null) {
+                    let i = d.episodes.findIndex((ep, k) => k > d.epIdx && epNumbers(ep).s !== cur);
+                    if (i < 0) i = d.episodes.findIndex(ep => epNumbers(ep).s !== cur);
+                    if (i >= 0) d.epIdx = i;
+                }
+            } else if (key === 'up') {
+                // naar de onderste rij knoppen — de knop boven de gekozen kaart
+                const i = buttonInLine(focusedEl('.vod-episode.focused', 0), -1);
+                d.zone = 'buttons';
+                d.btnIdx = i >= 0 ? i : 0;
             }
         }
         renderDetails();

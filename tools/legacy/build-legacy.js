@@ -72,11 +72,14 @@ out.push(
     'html.no-grid .home-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; margin: 0 -6px; }',
     'html.no-grid .home-grid > * { margin: 6px; }',
     'html.no-grid .vod-grid { display: flex; flex-wrap: wrap; align-content: flex-start; margin-right: -24px; }',
-    'html.no-grid .vod-grid > * { width: 270px; height: 530px; margin: 0 24px 24px 0; }',
+    'html.no-grid .vod-grid > * { width: 220px; height: 450px; margin: 0 24px 24px 0; }',
     'html.no-grid .vod-episodes { display: flex; flex-wrap: wrap; }',
     'html.no-grid .vod-episodes > * { box-sizing: border-box; width: calc((100% - 70px) / 6); margin: 0 14px 14px 0; }',
     'html.no-grid .vod-episodes > :nth-child(6n) { margin-right: 0; }',
-    'html.no-grid .vod-episodes-more, html.no-grid .home-locked { width: 100% !important; margin-right: 0; }'
+    'html.no-grid .vod-episodes-more, html.no-grid .home-locked { width: 100% !important; margin-right: 0; }',
+    // afleveringen als kaarten (css/theme.css) zijn geen raster: vaste breedte, één rij
+    'html.no-grid .vod-episodes.cards { flex-wrap: nowrap; }',
+    'html.no-grid .vod-episodes.cards > .vod-episode { width: 300px; margin: 0 26px 0 0; }'
 );
 fs.writeFileSync(path.join(stage, 'css', 'legacy.css'), out.join('\n') + '\n');
 

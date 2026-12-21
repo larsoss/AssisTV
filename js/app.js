@@ -981,6 +981,7 @@ function noteWatched(media) {
 
 /** RETURN при просмотре фильма — обратно на карточку, позиция запоминается. */
 function leaveVodPlayback() {
+    TracksUI.dismiss();
     saveVodPosition();
     cancelScrub();
     Player.stop();
@@ -1544,8 +1545,13 @@ function openVodPlayerBar() {
     if (media.series) buttons.push({ icon: 'prev', label: I18n.t('bar.prevEpisode'), action: () => vodEpisodeStep(-1) });
     buttons.push(playPauseButton);
     if (media.series) buttons.push({ icon: 'next', label: I18n.t('bar.nextEpisode'), action: () => vodEpisodeStep(1) });
-    buttons.push(audioButton);
-    buttons.push(subtitlesButton(info, () => reopen()));
+    // geluid en ondertitels samen in één scherm (js/tracks-ui.js) — de film pauzeert zolang het open is
+    buttons.push({
+        icon: 'subtitles',
+        text: () => Subtitles.shortText(),
+        label: () => I18n.t('tracks.title'),
+        action: () => { PlayerBarUI.close(); TracksUI.open(); }
+    });
     if (VodUI.qualitiesOf(media.variants).length > 1) {
         buttons.push({
             icon: 'quality', text: () => VodUI.qualityLabel(media.quality),
@@ -1983,6 +1989,7 @@ async function main() {
     });
     SideMenuUI.init(document.getElementById('side-menu'));
     PlayerBarUI.init(document.getElementById('player-bar'));
+    TracksUI.init(document.getElementById('tracks-view'));
     Subtitles.init({ toast: (text, kind) => showToast(text, kind || 'ok', kind === 'error' ? 7000 : 3000) });
     HomeUI.init(document.getElementById('home-view'), {
         onSelect: playFromOverlay,
@@ -2220,6 +2227,7 @@ async function main() {
             else if (SettingsUI.isOpen()) { if (SettingsUI.isEditing()) SettingsUI.stopEditing(); else SettingsUI.close(); }
             // выбор плейлиста: geopend vanuit het hoofdmenu — terug naar het menu, anders диалог выхода
             else if (PlaylistDialogUI.isOpen()) { if (MainMenuUI.isOpen()) PlaylistDialogUI.close(); else ExitDialogUI.open(); }
+            else if (TracksUI.isOpen()) TracksUI.handleKey('back');
             else if (MainMenuUI.isOpen()) ExitDialogUI.open();
             else if (NavRail.isFocused()) NavRail.handleKey('back');
             else if (VodUI.isOpen()) VodUI.handleKey('back');
@@ -2241,6 +2249,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) return;
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(-1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(-1);
+            else if (TracksUI.isOpen()) TracksUI.handleKey('up');
             else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(-1);
             else if (NavRail.isFocused()) NavRail.handleKey('up');
             else if (VodUI.isOpen()) VodUI.handleKey('up');
@@ -2257,6 +2266,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) return;
             if (SettingsUI.isOpen()) SettingsUI.moveFocus(1);
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.moveFocus(1);
+            else if (TracksUI.isOpen()) TracksUI.handleKey('down');
             else if (MainMenuUI.isOpen()) MainMenuUI.moveVertical(1);
             else if (NavRail.isFocused()) NavRail.handleKey('down');
             else if (VodUI.isOpen()) VodUI.handleKey('down');
@@ -2276,6 +2286,7 @@ async function main() {
             if (ExitDialogUI.isOpen()) ExitDialogUI.moveFocus(-1);
             else if (SettingsUI.isOpen()) SettingsUI.changeValue(-1);
             else if (PlaylistDialogUI.isOpen()) return;
+            else if (TracksUI.isOpen()) TracksUI.handleKey('left');
             else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(-1);
             else if (NavRail.isFocused()) return;
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('left'); }
@@ -2295,6 +2306,7 @@ async function main() {
             else if (SettingsUI.isOpen()) SettingsUI.changeValue(1);
             // окно плейлистов — общее для ТВ и фильмов (и единственное, когда аддона нет): ► — настройки
             else if (PlaylistDialogUI.isOpen()) openSettings();
+            else if (TracksUI.isOpen()) TracksUI.handleKey('right');
             else if (MainMenuUI.isOpen()) MainMenuUI.moveHorizontal(1);
             else if (NavRail.isFocused()) NavRail.handleKey('right');
             else if (VodUI.isOpen()) { if (!VodUI.isEditing()) VodUI.handleKey('right'); }
@@ -2311,6 +2323,7 @@ async function main() {
             // OK в поле с открытой клавиатурой — закончить ввод; иначе — открыть поле/нажать кнопку
             else if (SettingsUI.isOpen()) { if (SettingsUI.isEditing()) SettingsUI.stopEditing(); else SettingsUI.activateFocused(); }
             else if (PlaylistDialogUI.isOpen()) PlaylistDialogUI.activateFocused();
+            else if (TracksUI.isOpen()) TracksUI.handleKey('enter');
             else if (MainMenuUI.isOpen()) MainMenuUI.activate();
             else if (NavRail.isFocused()) NavRail.handleKey('enter');
             else if (VodUI.isOpen()) VodUI.handleKey('enter');

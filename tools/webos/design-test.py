@@ -151,6 +151,32 @@ with sync_playwright() as p:
     check(vis("settings-view"), "rail → Settings")
     shot("8-instellingen")
 
+    # geluid en ondertitels (js/tracks-ui.js): pauze bij openen, kolommen, kiezen, verder bij sluiten
+    pg.evaluate("""() => { SettingsUI.close && SettingsUI.isOpen() && SettingsUI.close();
+        window.__calls = []; window.__st = 'PLAYING'; window.__aud = 1;
+        Player.getState = () => window.__st;
+        Player.pause = () => { __calls.push('pause'); __st = 'PAUSED'; };
+        Player.resume = () => { __calls.push('resume'); __st = 'PLAYING'; };
+        Player.getAudioTracks = () => [{index: 1, language: 'dut'}, {index: 2, language: 'eng'}, {index: 3, language: 'tur'}];
+        Player.getCurrentAudioIndex = () => __aud;
+        Player.setAudioTrack = i => { __calls.push('audio' + i); __aud = i; };
+        TracksUI.open(); }""")
+    pg.wait_for_timeout(300)
+    check(pg.evaluate("TracksUI.isOpen() && __calls.join() === 'pause'"), "audio/subtitles: opening pauses the film")
+    cols = pg.evaluate("[...document.querySelectorAll('.tracks-col')].map(c => [c.querySelector('.tracks-head').innerText, [...c.querySelectorAll('.tracks-label')].map(e => e.innerText)])")
+    check(cols[0][1] == ["Nederlands", "English", "Türkçe"] and len(cols[1][1]) >= 1 and cols[1][0].lower().startswith("subtitles"), "two columns: audio languages and subtitles " + json.dumps(cols))
+    check(pg.evaluate("!!document.querySelector('.tracks-col.active .tracks-item.focused')") and pg.evaluate("document.querySelector('.tracks-col.active .tracks-head').innerText").lower().startswith("subtitles"), "focus starts in the subtitles column")
+    check(pg.evaluate("!document.querySelector('.tracks-paused').classList.contains('hidden')"), "'Paused' badge shown")
+    shot("9-geluid-ondertitels")
+    key("ArrowLeft", 200); key("ArrowDown", 200); key("Enter", 300)
+    check(pg.evaluate("__calls.join()") == "pause,audio2" and pg.evaluate("document.querySelector('.tracks-item.selected .tracks-label').innerText") == "English", "◄ to audio, ▼ OK → English chosen, still paused")
+    pg.evaluate("""() => { const e = new KeyboardEvent('keydown', {bubbles: true});
+        Object.defineProperty(e, 'keyCode', {get: () => 461}); document.dispatchEvent(e); }"""); pg.wait_for_timeout(300)
+    check(not pg.evaluate("TracksUI.isOpen()") and pg.evaluate("__calls.join()") == "pause,audio2,resume", "RETURN closes and playback continues")
+    pg.evaluate("__st = 'PAUSED'; __calls = []; TracksUI.open()"); pg.wait_for_timeout(200)
+    pg.evaluate("TracksUI.close()")
+    check(pg.evaluate("__calls.length") == 0, "already paused: stays paused after closing")
+
     check(not errors, "no page errors " + json.dumps(errors[:3]))
     b.close()
 srv.shutdown()
